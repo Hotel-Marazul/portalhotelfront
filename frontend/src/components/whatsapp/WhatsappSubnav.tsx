@@ -40,13 +40,13 @@ export default function WhatsappSubnav() {
 
   const tabs = [
     { href: "/whatsapp", label: "Conversas", count },
-    { href: "/whatsapp/aprendizado", label: "Aprendizado da IA" },
+    { href: "/whatsapp/aprendizado", label: <span>Aprendizado<span className="max-[599px]:hidden"> da IA</span></span> },
     ...(user?.role === "admin" ? [{ href: "/whatsapp/configuracoes", label: "Configurações" }] : []),
   ];
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule pr-4 pl-5">
-      <nav aria-label="Seções do WhatsApp" className="flex min-h-[52px] items-stretch gap-0.5">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule pr-4 pl-5 max-[599px]:pl-2">
+      <nav aria-label="Seções do WhatsApp" className="flex min-h-[52px] min-w-0 items-stretch gap-0.5 overflow-x-auto">
         {tabs.map((tab) => {
           const active = pathname === tab.href;
           return (
@@ -55,7 +55,7 @@ export default function WhatsappSubnav() {
               href={tab.href}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "inline-flex items-center gap-1.5 px-3 text-sm no-underline transition-colors",
+                "inline-flex shrink-0 items-center gap-1.5 px-3 text-sm whitespace-nowrap no-underline transition-colors",
                 active ? "font-semibold text-fg shadow-[inset_0_-2px_0_var(--fg)]" : "text-fg-2 hover:text-fg",
               )}
             >

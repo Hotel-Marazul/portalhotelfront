@@ -448,8 +448,8 @@ export default function WhatsappWorkspace() {
                     <option value="not_lead">Não era lead</option>
                   </select>
                 </label>
-                <button type="button" onClick={() => void dismissConversation()} title="Tirar da fila sem responder" className="h-8 rounded-control px-2.5 text-[13px] text-fg-2 transition-colors hover:bg-muted hover:text-fg">
-                  Não precisa resposta
+                <button type="button" onClick={() => void dismissConversation()} title="Tirar da fila sem responder" className="h-8 rounded-control px-2.5 text-[13px] whitespace-nowrap text-fg-2 transition-colors hover:bg-muted hover:text-fg">
+                  Não precisa<span className="max-[599px]:hidden"> resposta</span>
                 </button>
                 <button type="button" onClick={() => setDetailsOpen(true)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border px-2.5 text-[13px] text-fg transition-colors hover:bg-bg min-[1200px]:hidden">
                   <PanelRight aria-hidden="true" className="size-3.5" />
