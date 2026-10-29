@@ -66,9 +66,10 @@ test("o mês divide a receita pelas noites e deixa canceladas de fora", async ()
   assert.equal(body.goal, null);
   assert.equal(body.monthlyGoal, null);
 
-  // Período anterior: os mesmos dias logo antes do início, que cobrem o mês anterior inteiro.
+  // Mês inteiro compara com o mês anterior inteiro.
+  assert.equal(body.previousPeriod.from, monthStart(previous));
   assert.equal(body.previousPeriod.to, lastDay(previous));
-  assert.equal(body.previousPeriod.days, days);
+  assert.equal(body.previousPeriod.days, daysInMonth(previous));
   assert.equal(body.previousPeriod.revenue, 1000);
   assert.equal(body.previousPeriod.averageDailyRate, 250);
   assert.equal(body.previousYear, null);

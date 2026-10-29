@@ -41,11 +41,15 @@ A Gestão SHALL mostrar, para o período, receita, ocupação, diária média, R
 ## MODIFIED Requirements
 
 ### Requirement: Comparações
-A receita, a diária média e o RevPAR SHALL comparar com o mesmo número de dias imediatamente antes do início do período, cortado no mesmo número de dias contados. A comparação com as mesmas datas do ano anterior SHALL aparecer só quando elas têm ao menos uma noite vendida. A ocupação SHALL comparar com o ano anterior quando existir e, sem ele, com o período anterior.
+A receita, a diária média e o RevPAR SHALL comparar com o mesmo número de dias imediatamente antes do início do período, cortado no mesmo número de dias contados; quando o período é um mês inteiro, SHALL comparar com o mês anterior inteiro (com o mesmo corte). A comparação com as mesmas datas do ano anterior SHALL aparecer só quando elas têm ao menos uma noite vendida. A ocupação SHALL comparar com o ano anterior quando existir e, sem ele, com o período anterior.
 
 #### Scenario: Período anterior
 - **WHEN** o período vai de 1/out a 15/out
 - **THEN** a nota da receita compara com as noites de 16/set a 30/set
+
+#### Scenario: Mês inteiro
+- **WHEN** o período é outubro inteiro
+- **THEN** a nota da receita compara com setembro e diz "vs set"
 
 #### Scenario: Sem ano anterior
 - **WHEN** não há noites vendidas nas mesmas datas do ano anterior

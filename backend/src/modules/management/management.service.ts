@@ -153,11 +153,16 @@ export async function periodReport(from: string, to: string, range: PeriodRange)
   const includesToday = from <= range.today && range.today <= to;
   // Se o período contém hoje, os indicadores param em hoje, e as comparações no mesmo número de dias.
   const cut = includesToday ? periodDayCount(from, range.today) : length;
-  const before = previousPeriod(from, to);
+  // Mês inteiro compara com o mês anterior inteiro; outro período, com os mesmos dias logo antes.
+  const month = wholeMonth(from, to);
+  const before = month
+    ? { from: monthStart(shiftMonth(month, -1)), to: addCivilDays(monthStart(month), -1) }
+    : previousPeriod(from, to);
   const [current, previous, lastYear, goals] = await Promise.all([
     periodNumbers(from, to, rooms, cut),
-    periodNumbers(before.from, before.to, rooms, cut),
-    periodNumbers(shiftYear(from, -1), shiftYear(to, -1), rooms, cut),
+    // Sem hoje no período, os comparados contam inteiros (setembro inteiro contra agosto inteiro).
+    periodNumbers(before.from, before.to, rooms, includesToday ? cut : undefined),
+    periodNumbers(shiftYear(from, -1), shiftYear(to, -1), rooms, includesToday ? cut : undefined),
     revenueGoals(periodMonths(from, to))
   ]);
   const previousYear = comparison(lastYear);
@@ -208,7 +213,7 @@ export async function periodReport(from: string, to: string, range: PeriodRange)
   const owed = await balances(current.stays.map((stay) => stay.id));
   const toReceive = roundMoney(owed.reduce((total, row) => total + row.balance, 0));
   const overdue = roundMoney(owed.filter((row) => row.overdue).reduce((total, row) => total + row.balance, 0));
-  const goalMonth = wholeMonth(from, to);
+  const goalMonth = month;
 
   return {
     from,
