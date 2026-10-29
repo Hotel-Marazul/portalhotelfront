@@ -12,4 +12,12 @@
 
 ## 3. Verificação
 
-- [ ] 3.1 Conferir no navegador o mês atual, uma quinzena e um ano sem rolagem na largura de 1440, e rodar o build de produção do frontend. Registrar o que não puder ser visto.
+- [x] 3.1 Conferir no navegador o mês atual, uma quinzena e um ano sem rolagem na largura de 1440, e rodar o build de produção do frontend. Registrar o que não puder ser visto.
+
+## Revisão no navegador (3.1)
+
+2026-10-29, logado como gerente no container (`localhost:3002`), com `/api/management/*` simulado no XHR da página (o banco local não tem reservas):
+- Mês atual (31 barras), 1–15/out/2025 escolhido pelo calendário com o ano trocado para 2025 (15 barras, URL `?de=2025-10-01&ate=2025-10-15`), 1/ago–31/out (14 barras por semana) e "Este ano" (12 barras por mês).
+- Sem rolagem na janela de 1920×837. Com o corpo em 1440 de largura e 837 de altura, o painel passa 17 px (a nota "vencidos" quebra); em 900 de altura sobram cerca de 45 px. Um 1440×900 real não foi visto: a janela do Chrome está maximizada e não redimensiona.
+- Celular (390 px) não foi visto, pelo mesmo motivo.
+- Build de produção do frontend e as suítes do backend (unidade e integração) e do frontend passaram.
