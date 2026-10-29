@@ -17,6 +17,15 @@ Objetivo: chegar no proposal.md com todas as decisões tomadas. Nada de change e
 
    Nunca pergunte ao usuário algo que o repositório responde ("qual a tabela?", "qual o endpoint?").
 
+   Com o que leu, marque sim/não em cada área. Todo "sim" vira uma linha da seção `## Impacto` do `design.md`, com o risco e como desfazer:
+   - backend (rotas, serviços, jobs) · frontend (telas, componentes) · agents (FastAPI);
+   - banco: tabela, coluna, índice ou migration em `backend/src/db/`;
+   - papéis afetados: `receptionist`, `admin`;
+   - preço: `calculateReservationTotal`, `pricing_rules`;
+   - contrato de API que o frontend ou o agents já consome;
+   - produção: Caddy, Compose, variáveis de ambiente, volume;
+   - rollback: dá para reverter o commit sem migrar dado de volta?
+
 2. **Separe o que sobrou em decisões.** Só pergunte o que depende de negócio, prioridade ou gosto:
    - quem usa (recepção = `receptionist`, gerente = `admin`) e em que tela;
    - regra de negócio em caso limite (cancelamento, sobreposição, hóspede adicional, estorno);
@@ -33,7 +42,7 @@ Objetivo: chegar no proposal.md com todas as decisões tomadas. Nada de change e
 
    Só siga depois de um "sim" explícito.
 
-5. **Abra a change.** Use o nome kebab-case (`add-…`, `harden-…`, `fix-…`) e escreva proposal, design (se houver decisão técnica), specs e tasks conforme `openspec instructions <artifact> --change <nome>`. Em `tasks.md`, cada tarefa é um passo que vira um commit no master. Rode `openspec validate <nome> --strict` e commite o plano (`docs(openspec): plan …`).
+5. **Abra a change.** Use o nome kebab-case (`add-…`, `harden-…`, `fix-…`) e escreva proposal, design (se houver decisão técnica), specs e tasks conforme `openspec instructions <artifact> --change <nome>`. Em `tasks.md`, cada tarefa é um passo que vira um commit no master. Fatie na vertical: cada tarefa atravessa as camadas que precisa (banco, API, tela, teste) e funciona sozinha depois do commit. Refatoração larga (renomear coluna, trocar tipo compartilhado) segue expand → migrar → contract: adiciona o novo ao lado do antigo, migra os usos em lotes, remove o antigo por último. Rode `openspec validate <nome> --strict` e commite o plano (`docs(openspec): plan …`).
 
 ## Regras
 
