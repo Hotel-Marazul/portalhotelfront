@@ -14,6 +14,16 @@ agents/            FastAPI + Python 3.12 (porta 5050)
 .mente/            Knowledge base Obsidian — domínio + técnico
 ```
 
+## Quanto processo cada pedido leva
+
+| Pedido | Caminho |
+|---|---|
+| Bug com causa clara, texto, cor, ajuste de tela | Sem change. Commit direto com teste se tocar lógica. |
+| Feature ou mudança de comportamento | `openspec-grill` → change em `openspec/changes/` → tarefas → `openspec-verify` |
+| Regra de preço/reserva, permissão, schema do banco ou arquitetura | Igual à feature, com `design.md` obrigatório (seção Impacto), `openspec-observe` antes do verify e a decisão registrada em `.mente/tecnico/` |
+
+Na dúvida entre duas linhas, use a de baixo.
+
 ## Regras críticas
 
 ### DB e transações
@@ -34,6 +44,7 @@ agents/            FastAPI + Python 3.12 (porta 5050)
 
 ### Segurança
 - Nunca commitar credenciais em `.env.example` ou `docker-compose.yaml`
+- Nunca remover, trocar ou mascarar credencial/configuração existente supondo que "deve estar em outro lugar" — pergunte antes
 - `AGENTS_API_KEY` (≥32 caracteres) é obrigatório no agents service; ele não chama o backend nem altera reservas
 - Rate limit dedicado em `/User/login` — não confiar apenas no global
 
