@@ -1,23 +1,24 @@
-"use client";
-
+import type { Metadata } from "next";
 import "../styles/globals.css";
-import { usePathname } from "next/navigation";
-import AppShell from "../components/layout/AppShell";
+import RootShell from "../components/layout/RootShell";
 import Toaster from "../components/ui/Toast";
 import { geistMono, hankenGrotesk } from "../styles/fonts";
+
+// Título da aba. O ícone vem de app/favicon.ico, app/icon.png e app/apple-icon.png.
+export const metadata: Metadata = {
+  title: "Hotel Marazul",
+  applicationName: "Hotel Marazul",
+};
 
 export default function RootLayout({
   children
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const pathname = usePathname();
-  const isPublicRoute = pathname === "/login" || pathname === "/";
-
   return (
     <html lang="pt-BR" className={`${hankenGrotesk.variable} ${geistMono.variable}`}>
       <body>
-        {isPublicRoute ? children : <AppShell>{children}</AppShell>}
+        <RootShell>{children}</RootShell>
         <Toaster />
       </body>
     </html>
