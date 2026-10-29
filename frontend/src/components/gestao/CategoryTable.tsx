@@ -10,7 +10,7 @@ export default function CategoryTable({ categories }: { categories: ManagementCa
   const highest = Math.max(0, ...categories.map((category) => category.revenue));
 
   return (
-    <section aria-labelledby="por-categoria" className="flex min-h-0 flex-col gap-1.5">
+    <section aria-labelledby="por-categoria" className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="por-categoria" className="m-0 text-[15px] font-semibold">Por categoria</h2>
         <Link href="/categoria" className="text-[13px] text-fg-3 underline-offset-4 hover:text-accent">Ajustar tarifas</Link>
@@ -18,7 +18,7 @@ export default function CategoryTable({ categories }: { categories: ManagementCa
       {categories.length === 0 ? (
         <p className="m-0 text-[13px] text-fg-3">Nenhuma categoria com quartos em operação.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto min-[1200px]:overflow-visible">
           <table className="w-full min-w-[520px] border-collapse">
             <thead>
               <tr>
@@ -51,7 +51,7 @@ export default function CategoryTable({ categories }: { categories: ManagementCa
                         <span aria-hidden="true" className="h-1.5 flex-1 overflow-hidden rounded-[3px] bg-muted">
                           <span className="block h-full bg-accent" style={{ width: `${share}%` }} />
                         </span>
-                        <span className="w-[82px] text-right font-mono text-[13px]" title={formatWholeCurrency(category.revenue)}>
+                        <span className="w-[88px] whitespace-nowrap text-right font-mono text-[13px]" title={formatWholeCurrency(category.revenue)}>
                           {formatCompactCurrency(category.revenue)}
                         </span>
                       </span>

@@ -9,6 +9,7 @@ import { formatCurrency } from "../../utils/format";
 import { formatReservationCalendarDate } from "../../utils/reservation";
 import { CommandBarTrigger } from "../../components/command/CommandBar";
 import GestaoHeader from "../../components/gestao/GestaoHeader";
+import AttentionList from "../../components/gestao/AttentionList";
 import BookedAheadCalendar from "../../components/gestao/BookedAheadCalendar";
 import CategoryTable from "../../components/gestao/CategoryTable";
 import RevenueChart from "../../components/gestao/RevenueChart";
@@ -22,6 +23,7 @@ import {
   pointsChangeNote,
   relativeChangeNote,
   resolveMonthParam,
+  type AttentionAlert,
   type BookedAhead,
   type ManagementMonth,
 } from "../../components/gestao/gestao-data";
@@ -59,6 +61,7 @@ function GestaoContent() {
   const enabled = isAdmin && month !== null;
 
   const report = useCachedFetch<ManagementMonth>(`/api/management/month?month=${month ?? ""}`, { cacheKey: `gestao:month:${month}`, enabled });
+  const attention = useCachedFetch<{ alerts: AttentionAlert[] }>("/api/management/attention", { cacheKey: "gestao:attention", enabled: isAdmin });
   const ahead = useCachedFetch<BookedAhead>("/api/management/booked-ahead", { cacheKey: "gestao:booked-ahead", enabled: isAdmin });
 
   // Mês fora do intervalo que o backend aceita (antes da primeira reserva, por exemplo): volta ao atual.
@@ -70,6 +73,7 @@ function GestaoContent() {
   const status = reportState.kind;
   const data = reportState.kind === "ready" ? reportState.data : null;
   const aheadState = indicatorState(ahead);
+  const attentionState = indicatorState(attention);
 
   if (!isAdmin || !month) {
     return <div aria-busy="true" className="flex-1"><span className="sr-only">Carregando</span></div>;
@@ -155,6 +159,7 @@ function GestaoContent() {
         </div>
         <div className="flex min-w-0 flex-col gap-[26px] min-[900px]:min-h-0">
           <BookedAheadCalendar status={aheadState.kind} data={aheadState.kind === "ready" ? aheadState.data : null} />
+          <AttentionList status={attentionState.kind} alerts={attentionState.kind === "ready" ? attentionState.data.alerts : []} />
         </div>
       </div>
     </div>
