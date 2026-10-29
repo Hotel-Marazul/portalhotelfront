@@ -6,7 +6,7 @@
 ## 2. Otimizar
 
 - [x] 2.1 Converter as fotos referenciadas em `tratadas/` para JPEG e atualizar as referências e a imagem OpenGraph; verificar o build e conferir a qualidade visual.
-- [x] 2.2 Persistir `/app/.next/cache` em volume com dono `node` e subir `minimumCacheTTL` para 30 dias; verificar que o cache é gravado e sobrevive à recriação do container.
+- [x] 2.2 Persistir `/app/.next/cache/images` em volume com dono `node` e subir `minimumCacheTTL` para 30 dias; verificar que o cache é gravado e sobrevive à recriação do container.
 
 ## 3. Medir depois
 

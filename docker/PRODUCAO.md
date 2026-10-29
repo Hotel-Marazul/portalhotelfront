@@ -66,3 +66,18 @@ docker compose -f docker-compose.prod.yaml --env-file .env.production exec db ps
 O pgAdmin não sobe em produção.
 
 Faça backup diário com `pg_dump` e guarde a cópia fora da VPS.
+
+## Fotos da landing
+
+O `next/image` guarda as fotos redimensionadas no volume `marazul_frontend-image-cache` por 30 dias. Esse cache sobrevive ao deploy. A chave do cache é o nome do arquivo, não o conteúdo. Por isso, **foto nova vai com nome novo** (`piscina-v3.jpg`, não um `piscina-v2.jpg` sobrescrito). Os navegadores também guardam cada foto por 30 dias, então limpar o volume não atualiza quem já visitou.
+
+Para limpar o cache mesmo assim:
+
+```bash
+docker compose -f docker-compose.prod.yaml --env-file .env.production stop frontend
+docker compose -f docker-compose.prod.yaml --env-file .env.production rm -f frontend
+docker volume rm marazul_frontend-image-cache
+docker compose -f docker-compose.prod.yaml --env-file .env.production up -d frontend
+```
+
+Com o volume vazio, a primeira leva de visitantes deixa a CPU alta por alguns segundos enquanto as fotos são refeitas. Para medir o impacto, use o teste de carga em `scripts/load/`, nunca contra a produção em horário de uso.
