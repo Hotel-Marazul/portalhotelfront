@@ -453,7 +453,7 @@ export default function WhatsappWorkspace() {
                 </button>
                 <button type="button" onClick={() => setDetailsOpen(true)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border px-2.5 text-[13px] text-fg transition-colors hover:bg-bg min-[1200px]:hidden">
                   <PanelRight aria-hidden="true" className="size-3.5" />
-                  Detalhes
+                  <span className="max-[399px]:sr-only">Detalhes</span>
                 </button>
               </div>
             </header>
