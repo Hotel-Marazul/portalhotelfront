@@ -22,7 +22,7 @@ interface SegmentedProps<T extends string> {
 // Trilho em --muted: o texto fora da seleção usa --fg-2, porque --fg-3 não passa de 4,5:1 sobre ele.
 export const trackClass = "inline-flex rounded-control bg-muted p-[3px]";
 export const trackItemClass =
-  "inline-flex min-h-[30px] items-center gap-1.5 rounded-bar px-3 text-[13px] text-fg-2 transition-colors hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 data-[state=active]:bg-surface data-[state=active]:font-medium data-[state=active]:text-fg data-[state=active]:shadow-tab data-[state=on]:bg-surface data-[state=on]:font-medium data-[state=on]:text-fg data-[state=on]:shadow-tab";
+  "inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-bar px-3 text-[13px] whitespace-nowrap text-fg-2 transition-colors hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 data-[state=active]:bg-surface data-[state=active]:font-medium data-[state=active]:text-fg data-[state=active]:shadow-tab data-[state=on]:bg-surface data-[state=on]:font-medium data-[state=on]:text-fg data-[state=on]:shadow-tab";
 
 export default function Segmented<T extends string>({ value, onChange, options, label, className }: SegmentedProps<T>) {
   return (

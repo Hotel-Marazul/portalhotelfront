@@ -12,7 +12,7 @@ const VariantContext = createContext<TabsVariant>("track");
 
 const lineListClass = "flex gap-0.5 border-b border-rule";
 const lineItemClass =
-  "inline-flex h-10 items-center gap-1.5 px-2.5 text-[13px] text-fg-2 transition-colors hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 data-[state=active]:font-semibold data-[state=active]:text-fg data-[state=active]:shadow-[inset_0_-2px_0_var(--fg)]";
+  "inline-flex h-10 shrink-0 items-center gap-1.5 px-2.5 text-[13px] whitespace-nowrap text-fg-2 transition-colors hover:text-fg disabled:cursor-not-allowed disabled:opacity-50 data-[state=active]:font-semibold data-[state=active]:text-fg data-[state=active]:shadow-[inset_0_-2px_0_var(--fg)]";
 
 export const Tabs = TabsPrimitive.Root;
 
