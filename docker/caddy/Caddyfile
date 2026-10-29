@@ -31,8 +31,11 @@ app.{$DOMAIN} {
 	import common
 
 	# O webhook do WhatsApp chega pela rede interna (evolution -> backend), nunca por aqui.
+	# Precisa ser um handle antes do @api: um "respond" solto roda depois dos handle e nunca dispara.
 	@webhook path /api/whatsapp/webhook
-	respond @webhook 404
+	handle @webhook {
+		respond 404
+	}
 
 	@api path /api/* /health
 	handle @api {
