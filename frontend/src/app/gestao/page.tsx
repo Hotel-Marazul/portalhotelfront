@@ -9,6 +9,7 @@ import { formatCurrency } from "../../utils/format";
 import { formatReservationCalendarDate } from "../../utils/reservation";
 import { CommandBarTrigger } from "../../components/command/CommandBar";
 import GestaoHeader from "../../components/gestao/GestaoHeader";
+import CategoryTable from "../../components/gestao/CategoryTable";
 import RevenueChart from "../../components/gestao/RevenueChart";
 import {
   formatCompactCurrency,
@@ -145,6 +146,8 @@ function GestaoContent() {
           {status === "loading" && <BlockSkeleton height="h-[214px]" />}
           {status === "error" && <p role="alert" className="m-0 text-[13px] text-danger">Não foi possível carregar a receita por dia.</p>}
           {data && <RevenueChart data={data} onGoalSaved={report.refetch} />}
+          {status === "loading" && <BlockSkeleton height="h-56" />}
+          {data && <CategoryTable categories={data.categories} />}
         </div>
         <div className="flex min-w-0 flex-col gap-[26px] min-[900px]:min-h-0" />
       </div>
