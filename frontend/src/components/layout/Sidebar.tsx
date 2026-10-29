@@ -1,54 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, BedDouble, CalendarDays, LayoutDashboard, LogOut, MessageCircle, Sun, Tags, Users, type LucideIcon } from "lucide-react";
-import apiClient from "../../services/api";
+import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { navItemsFor } from "../../config/navigation";
-import { clearCurrentUser, displayNameFromEmail, initialsFromName, ROLE_LABELS, useCurrentUser } from "../../hooks/useCurrentUser";
+import { displayNameFromEmail, initialsFromName, ROLE_LABELS, useCurrentUser } from "../../hooks/useCurrentUser";
 import { useWhatsappWaiting } from "../../hooks/useWhatsappWaiting";
-import { clearAgentConversationStorage, requestCache } from "../../utils/cache";
 import { cx } from "../ui/cx";
-
-const NAV_ICONS: Record<string, LucideIcon> = {
-  gestao: LayoutDashboard,
-  dashboard: Sun,
-  reservas: CalendarDays,
-  hospedes: Users,
-  quartos: BedDouble,
-  categorias: Tags,
-  whatsapp: MessageCircle,
-};
+import { isActivePath, NAV_ICONS, useLogout } from "./nav-shared";
 
 export default function Sidebar() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
+  const handleLogout = useLogout();
   const { user } = useCurrentUser();
   const { count: whatsappCount } = useWhatsappWaiting();
   const name = user ? displayNameFromEmail(user.email) : "";
 
-  const isActive = (path: string) => pathname === path || pathname.startsWith(`${path}/`);
-
-  async function handleLogout() {
-    try {
-      await apiClient.post("/api/User/logout");
-    } catch {
-      // Mesmo com erro de rede, redireciona para evitar sessão inconsistente no cliente.
-    } finally {
-      requestCache.clear();
-      clearAgentConversationStorage();
-      clearCurrentUser();
-      router.replace("/login");
-    }
-  }
+  const isActive = (path: string) => isActivePath(pathname, path);
 
   return (
     <aside
       aria-label="Menu lateral"
       className={cx(
-        "relative flex h-full shrink-0 flex-col border-r border-border-soft bg-bg text-fg transition-[width] duration-200 ease-in-out motion-reduce:transition-none",
+        "relative hidden h-full shrink-0 flex-col border-r md:flex border-border-soft bg-bg text-fg transition-[width] duration-200 ease-in-out motion-reduce:transition-none",
         open ? "w-[232px]" : "w-[76px]",
       )}
       onKeyDown={(event) => { if (event.key === "Escape") setOpen(false); }}
