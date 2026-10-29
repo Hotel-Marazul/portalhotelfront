@@ -186,7 +186,7 @@ export default function LearningPage() {
   const bookedPercent = learning ? percentOf(learning.leads.booked, learning.leads.total) : null;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5 px-8 pt-[22px] pb-6 max-[899px]:px-4">
+    <div className="flex flex-col gap-5 px-8 pt-[22px] pb-6 max-[899px]:px-4 min-[1100px]:min-h-0 min-[1100px]:flex-1">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-3">
         <div className="flex flex-col gap-0.5">
           <h1 className="m-0 text-[22px] font-semibold tracking-[-0.02em]">Aprendizado da IA</h1>
@@ -236,8 +236,8 @@ export default function LearningPage() {
         <Kpi label="Correções de prioridade" status={kpiStatus} value={learning?.corrections.toLocaleString("pt-BR")} />
       </KpiRow>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 gap-10 min-[1100px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <div className="flex min-h-0 flex-col gap-6 min-[1100px]:overflow-y-auto">
+      <div className="grid grid-cols-1 gap-10 min-[1100px]:min-h-0 min-[1100px]:flex-1 min-[1100px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <div className="flex flex-col gap-6 min-[1100px]:min-h-0 min-[1100px]:overflow-y-auto">
           <section aria-labelledby="propostas-titulo" className="flex flex-col gap-2.5">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3">
               <h2 id="propostas-titulo" className={sectionTitle}>
@@ -309,7 +309,7 @@ export default function LearningPage() {
           )}
         </div>
 
-        <div className="flex min-h-0 flex-col gap-6 min-[1100px]:overflow-y-auto">
+        <div className="flex flex-col gap-6 min-[1100px]:min-h-0 min-[1100px]:overflow-y-auto">
           <section aria-labelledby="acerta-titulo" className="flex flex-col gap-1.5">
             <h2 id="acerta-titulo" className={sectionTitle}>A fila acerta?</h2>
             {!learning?.accuracy.length ? <p className="m-0 text-[13px] text-fg-2">Sem atendimentos no período.</p> : (

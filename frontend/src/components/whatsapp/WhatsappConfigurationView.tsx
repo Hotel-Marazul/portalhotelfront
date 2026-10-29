@@ -48,7 +48,7 @@ function StateChip({ tone, children }: { tone: string; children: ReactNode }) {
   );
 }
 
-const columnClass = "flex min-h-0 flex-col gap-3.5 min-[1100px]:overflow-y-auto";
+const columnClass = "flex flex-col gap-3.5 min-[1100px]:min-h-0 min-[1100px]:overflow-y-auto";
 const sectionTitle = "m-0 text-[15px] font-semibold";
 
 export default function WhatsappConfigurationView(props: Props) {
@@ -79,7 +79,7 @@ export default function WhatsappConfigurationView(props: Props) {
   ];
 
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-1 gap-10 min-[1100px]:grid-cols-3">
+    <div className="grid grid-cols-1 gap-10 min-[1100px]:min-h-0 min-[1100px]:flex-1 min-[1100px]:grid-cols-3">
       <section aria-labelledby="conexao-titulo" className={columnClass}>
         <div className="flex items-center justify-between gap-2.5">
           <h2 id="conexao-titulo" className={sectionTitle}>Número do hotel</h2>

@@ -106,7 +106,7 @@ export default function WhatsappConfiguration() {
 
   if (loading && !configuration) {
     return (
-      <div className="grid flex-1 grid-cols-1 gap-10 min-[1100px]:grid-cols-3" aria-busy="true" aria-label="Carregando configuração">
+      <div className="grid grid-cols-1 gap-10 min-[1100px]:flex-1 min-[1100px]:grid-cols-3" aria-busy="true" aria-label="Carregando configuração">
         {[0, 1, 2].map((index) => <span key={index} className="h-48 animate-pulse rounded-block bg-muted motion-reduce:animate-none" />)}
       </div>
     );
