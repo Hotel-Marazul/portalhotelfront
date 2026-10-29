@@ -18,7 +18,8 @@ services:
       DOMAIN: ${DOMAIN:?DOMAIN is required, e.g. hotelmarazul.com}
       ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is required for Let's Encrypt.}
     volumes:
-      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # A pasta, não o arquivo: o git troca o arquivo a cada deploy e um bind de arquivo ficaria na versão velha.
+      - ./docker/caddy:/etc/caddy:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:

@@ -133,6 +133,8 @@ deploy:
     - test -f "$DEPLOY_ENV_FILE" || { echo "Falta $DEPLOY_ENV_FILE na VPS"; exit 1; }
     - docker compose -f docker-compose.prod.yaml --env-file "$DEPLOY_ENV_FILE" config --quiet
     - docker compose -f docker-compose.prod.yaml --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans
+    # O Caddy não é recriado quando só o Caddyfile muda: recarrega sem derrubar conexões.
+    - docker compose -f docker-compose.prod.yaml --env-file "$DEPLOY_ENV_FILE" exec -T caddy caddy reload --config /etc/caddy/Caddyfile
     - docker image prune -f
     # Espera o backend responder antes de dar o deploy como feito.
     - |
