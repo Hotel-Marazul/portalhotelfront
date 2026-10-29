@@ -17,15 +17,15 @@ import {
   formatCompactCurrency,
   formatRate,
   formatWholeCurrency,
-  managementHeading,
+  periodHeading,
   moneyChangeNote,
-  monthShort,
   pointsChangeNote,
+  previousPeriodLabel,
   relativeChangeNote,
-  resolveMonthParam,
+  resolvePeriodParams,
   type AttentionAlert,
   type BookedAhead,
-  type ManagementMonth,
+  type ManagementPeriod,
 } from "../../components/gestao/gestao-data";
 import { indicatorState } from "../../components/today/today-data";
 import { Kpi, KpiRow, type KpiTone } from "../../components/ui/Kpi";
@@ -56,17 +56,20 @@ function GestaoContent() {
     if (userStatus === "ready" && user?.role !== "admin") router.replace("/dashboard");
   }, [router, user, userStatus]);
 
-  const currentMonth = now ? formatReservationCalendarDate(now).slice(0, 7) : null;
-  const month = currentMonth ? resolveMonthParam(searchParams.get("mes"), { currentMonth }) : null;
-  const enabled = isAdmin && month !== null;
+  const today = now ? formatReservationCalendarDate(now) : null;
+  const period = today
+    ? resolvePeriodParams({ de: searchParams.get("de"), ate: searchParams.get("ate"), mes: searchParams.get("mes") }, today)
+    : null;
+  const enabled = isAdmin && period !== null;
+  const query = period ? `from=${period.from}&to=${period.to}` : "";
 
-  const report = useCachedFetch<ManagementMonth>(`/api/management/month?month=${month ?? ""}`, { cacheKey: `gestao:month:${month}`, enabled });
+  const report = useCachedFetch<ManagementPeriod>(`/api/management/period?${query}`, { cacheKey: `gestao:period:${query}`, enabled });
   const attention = useCachedFetch<{ alerts: AttentionAlert[] }>("/api/management/attention", { cacheKey: "gestao:attention", enabled: isAdmin });
   const ahead = useCachedFetch<BookedAhead>("/api/management/booked-ahead", { cacheKey: "gestao:booked-ahead", enabled: isAdmin });
 
-  // Mês fora do intervalo que o backend aceita (antes da primeira reserva, por exemplo): volta ao atual.
+  // Período fora dos limites do backend (antes da primeira reserva, por exemplo): volta ao mês atual.
   useEffect(() => {
-    if (report.error?.startsWith("Erro 400") && searchParams.get("mes")) router.replace("/gestao");
+    if (report.error?.startsWith("Erro 400") && searchParams.toString()) router.replace("/gestao");
   }, [report.error, router, searchParams]);
 
   const reportState = indicatorState(report);
@@ -75,18 +78,18 @@ function GestaoContent() {
   const aheadState = indicatorState(ahead);
   const attentionState = indicatorState(attention);
 
-  if (!isAdmin || !month) {
+  if (!isAdmin || !period || !today) {
     return <div aria-busy="true" className="flex-1"><span className="sr-only">Carregando</span></div>;
   }
 
   const kpis = data?.kpis;
-  const previous = data?.previousMonth ?? null;
+  const previous = data?.previousPeriod ?? null;
   const previousYear = data?.previousYear ?? null;
-  const previousLabel = previous ? monthShort(previous.month, month) : "";
+  const previousLabel = previous ? previousPeriodLabel(previous, period.from) : "";
   const revenueNote = kpis && previous ? relativeChangeNote(kpis.revenue, previous.revenue, previousLabel) : null;
   const occupancyNote = kpis
     ? previousYear
-      ? pointsChangeNote(kpis.occupancy, previousYear.occupancy, previousYear.month.slice(0, 4))
+      ? pointsChangeNote(kpis.occupancy, previousYear.occupancy, previousYear.from.slice(0, 4))
       : pointsChangeNote(kpis.occupancy, previous?.occupancy ?? null, previousLabel)
     : null;
   const rateNote = kpis?.averageDailyRate != null && previous?.averageDailyRate != null
@@ -97,7 +100,7 @@ function GestaoContent() {
 
   return (
     <div className="flex flex-col gap-6 px-5 py-6 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:gap-[22px] min-[900px]:px-9 min-[900px]:py-7">
-      <GestaoHeader month={month} data={data} heading={data ? managementHeading(data) : null} />
+      <GestaoHeader period={period} today={today} data={data} heading={data ? periodHeading(data) : null} />
 
       <CommandBarTrigger className="shrink-0" />
 

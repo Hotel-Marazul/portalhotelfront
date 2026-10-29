@@ -1,34 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Download } from "lucide-react";
 import api from "../../services/api";
-import { cx } from "../ui/cx";
-import { exportFileName, formatCompactCurrency, monthName, monthNavigation, type ManagementMonth } from "./gestao-data";
+import PeriodPicker from "./PeriodPicker";
+import { exportFileName, formatCompactCurrency, type ManagementPeriod } from "./gestao-data";
 
-const ARROW = "grid size-9 place-items-center rounded-control border border-border text-fg-2 transition-colors hover:border-fg-3 hover:text-fg";
-
-/** Título do mês, setas de navegação (o mês vai na URL) e Exportar em CSV. */
-export default function GestaoHeader({ month, data, heading }: {
-  month: string;
-  data: ManagementMonth | null;
+/** Título do período, seletor de início e fim (o período vai na URL) e Exportar em CSV. */
+export default function GestaoHeader({ period, today, data, heading }: {
+  period: { from: string; to: string };
+  today: string;
+  data: ManagementPeriod | null;
   heading: { title: string; detail: string; showForecast: boolean } | null;
 }) {
+  const router = useRouter();
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
-  const nav = data ? monthNavigation(month, data.firstMonth, data.lastMonth) : { previous: null, next: null };
 
   // O CSV vem pela API autenticada; o nome do arquivo é montado aqui porque o cabeçalho não atravessa a origem.
   const exportCsv = async () => {
     setExporting(true);
     setExportError(false);
     try {
-      const response = await api.get<Blob>(`/api/management/export?month=${month}`, { responseType: "blob" });
+      const response = await api.get<Blob>(`/api/management/export?from=${period.from}&to=${period.to}`, { responseType: "blob" });
       const url = URL.createObjectURL(response.data);
       const link = document.createElement("a");
       link.href = url;
-      link.download = exportFileName(month);
+      link.download = exportFileName(period.from, period.to);
       link.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -50,22 +49,14 @@ export default function GestaoHeader({ month, data, heading }: {
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <nav aria-label="Mês" className="flex items-center gap-1">
-          {nav.previous ? (
-            <Link href={`/gestao?mes=${nav.previous}`} aria-label={`Ver ${monthName(nav.previous)}`} className={ARROW}>
-              <ChevronLeft aria-hidden="true" className="size-4" />
-            </Link>
-          ) : (
-            <span aria-hidden="true" className={cx(ARROW, "opacity-40")}><ChevronLeft className="size-4" /></span>
-          )}
-          {nav.next ? (
-            <Link href={`/gestao?mes=${nav.next}`} aria-label={`Ver ${monthName(nav.next)}`} className={ARROW}>
-              <ChevronRight aria-hidden="true" className="size-4" />
-            </Link>
-          ) : (
-            <span aria-hidden="true" className={cx(ARROW, "opacity-40")}><ChevronRight className="size-4" /></span>
-          )}
-        </nav>
+        <PeriodPicker
+          from={period.from}
+          to={period.to}
+          today={today}
+          firstDay={data?.firstDay}
+          lastDay={data?.lastDay}
+          onApply={(from, to) => router.push(`/gestao?de=${from}&ate=${to}`)}
+        />
         <button
           type="button"
           onClick={exportCsv}

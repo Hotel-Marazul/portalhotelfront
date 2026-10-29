@@ -100,6 +100,9 @@ test('period label and heading', () => {
   assert.equal(periodHeading({ ...base, from: '2026-09-01', to: '2026-09-30', days: 30, includesToday: false, daysElapsed: null }).detail, 'Mês fechado · 30 dias');
   assert.equal(periodHeading({ ...base, from: '2026-09-01', to: '2026-09-15', days: 15, includesToday: false, daysElapsed: null }).title, '1 set – 15 set 2026');
   assert.equal(periodHeading({ ...base, from: '2026-11-01', to: '2026-11-30', days: 30, includesToday: false, daysElapsed: null }).detail, 'Só noites já reservadas');
+  assert.equal(periodHeading({ ...base, from: '2026-01-01', to: '2026-12-31', days: 365, includesToday: true, daysElapsed: 300 }).title, '2026 até agora');
+  assert.deepEqual(periodHeading({ ...base, from: '2025-01-01', to: '2025-12-31', days: 365, includesToday: false, daysElapsed: null }),
+    { title: '2025', detail: 'Ano fechado · 365 dias', showForecast: false });
 });
 
 test('comparison label, chart title and axis labels', () => {

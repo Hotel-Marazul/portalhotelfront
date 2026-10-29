@@ -369,7 +369,8 @@ export function formatPeriod(from: string, to: string): string {
 /** Cabeçalho: "Outubro até agora" e "27 de 31 dias · fechamento previsto em" quando o período contém hoje. */
 export function periodHeading(data: Pick<ManagementPeriod, "from" | "to" | "today" | "days" | "includesToday" | "daysElapsed">): { title: string; detail: string; showForecast: boolean } {
   const month = wholeMonthOf(data.from, data.to);
-  const name = month ? capitalize(MONTHS[Number(month.slice(5, 7)) - 1]) : null;
+  const year = data.from.endsWith("-01-01") && data.to === `${data.from.slice(0, 4)}-12-31` ? data.from.slice(0, 4) : null;
+  const name = month ? capitalize(MONTHS[Number(month.slice(5, 7)) - 1]) : year;
   if (data.includesToday) {
     return {
       title: name ? `${name} até agora` : `${formatPeriod(data.from, data.to)}`,
@@ -377,8 +378,8 @@ export function periodHeading(data: Pick<ManagementPeriod, "from" | "to" | "toda
       showForecast: true,
     };
   }
-  const title = name ? `${name} de ${data.from.slice(0, 4)}` : formatPeriod(data.from, data.to);
-  if (data.to < data.today) return { title, detail: `${month ? "Mês fechado" : "Período fechado"} · ${data.days} dias`, showForecast: false };
+  const title = month && name ? `${name} de ${data.from.slice(0, 4)}` : year ?? formatPeriod(data.from, data.to);
+  if (data.to < data.today) return { title, detail: `${month ? "Mês fechado" : year ? "Ano fechado" : "Período fechado"} · ${data.days} dias`, showForecast: false };
   return { title, detail: "Só noites já reservadas", showForecast: false };
 }
 
