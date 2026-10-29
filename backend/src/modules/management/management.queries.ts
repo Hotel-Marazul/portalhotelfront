@@ -121,6 +121,16 @@ export async function revenueGoal(month: string): Promise<number | null> {
   return rows[0] ? Number(rows[0].amount) : null;
 }
 
+/** Metas dos meses pedidos (YYYY-MM), só os que têm meta. */
+export async function revenueGoals(months: string[]): Promise<Map<string, number>> {
+  const rows = await query<{ month: string; amount: string }>(
+    `SELECT to_char(month, 'YYYY-MM') AS month, amount::text AS amount
+     FROM management_revenue_goals WHERE month = ANY($1::date[])`,
+    [months.map((month) => `${month}-01`)]
+  );
+  return new Map(rows.map((row) => [row.month, Number(row.amount)]));
+}
+
 /** Grava a meta do mês, ou remove com `null`. */
 export async function saveRevenueGoal(month: string, amount: number | null, userId: string | null): Promise<void> {
   if (amount === null) {

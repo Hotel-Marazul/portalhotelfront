@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { formatHotelDate } from "../../src/utils/reservation.js";
-import { addCivilDays, daysInMonth, monthStart, shiftMonth } from "../../src/modules/management/management-metrics.js";
+import { addCivilDays, daysInMonth, monthEndExclusive, monthStart, shiftMonth } from "../../src/modules/management/management-metrics.js";
 import { startManagementFixture, type StayInput, type TestUser } from "./management-fixture.js";
 
 let fixture: Awaited<ReturnType<typeof startManagementFixture>>;
@@ -16,6 +16,9 @@ const currentMonth = formatHotelDate(new Date()).slice(0, 7);
 const month = shiftMonth(currentMonth, -1);
 const previous = shiftMonth(currentMonth, -2);
 const lastYear = shiftMonth(month, -12);
+const lastDay = (value: string) => addCivilDays(monthEndExclusive(value), -1);
+/** Query de um mês inteiro. */
+const wholeMonth = (value: string) => `from=${monthStart(value)}&to=${lastDay(value)}`;
 
 before(async () => {
   fixture = await startManagementFixture();
@@ -32,16 +35,21 @@ before(async () => {
 after(() => fixture.close());
 
 test("o mês divide a receita pelas noites e deixa canceladas de fora", async () => {
-  const response = await request(`/api/management/month?month=${month}`, admin);
+  const response = await request(`/api/management/period?${wholeMonth(month)}`, admin);
   assert.equal(response.status, 200);
   const body = await response.json();
   const days = daysInMonth(month);
 
-  assert.equal(body.month, month);
-  assert.equal(body.isCurrent, false);
+  assert.equal(body.from, monthStart(month));
+  assert.equal(body.to, lastDay(month));
+  assert.equal(body.days, days);
+  assert.equal(body.granularity, "day");
+  assert.equal(body.groups.length, days);
+  assert.equal(body.includesToday, false);
   assert.equal(body.daysElapsed, null);
-  assert.equal(body.firstMonth, previous);
-  assert.equal(body.days.length, days);
+  assert.equal(body.firstDay, monthStart(previous));
+  assert.equal(body.goalMonth, month);
+  assert.equal(body.daily.length, days);
   assert.equal(body.kpis.rooms, 3);
   assert.equal(body.kpis.revenue, 550);
   assert.equal(body.kpis.roomNights, 2);
@@ -51,21 +59,19 @@ test("o mês divide a receita pelas noites e deixa canceladas de fora", async ()
   assert.equal(body.kpis.occupancy, Math.round((2 / (3 * days)) * 1000) / 10);
   assert.equal(body.kpis.toReceive, 1050);
   assert.equal(body.kpis.overdue, 1050);
-  assert.equal(body.days[0].revenue, 300);
-  assert.equal(body.days[0].realized, true);
-  assert.equal(body.days[9].revenue, 250);
+  assert.equal(body.daily[0].revenue, 300);
+  assert.equal(body.daily[0].realized, true);
+  assert.equal(body.daily[9].revenue, 250);
+  assert.deepEqual(body.groups[0], { start: monthStart(month), end: monthStart(month), realized: 300, booked: 0, roomNights: 1, previousYearRevenue: null, goal: null });
   assert.equal(body.goal, null);
+  assert.equal(body.monthlyGoal, null);
 
-  assert.deepEqual(body.previousMonth, {
-    month: previous,
-    days: daysInMonth(previous),
-    revenue: 1000,
-    occupancy: body.previousMonth.occupancy,
-    averageDailyRate: 250,
-    revpar: body.previousMonth.revpar
-  });
+  // Período anterior: os mesmos dias logo antes do início, que cobrem o mês anterior inteiro.
+  assert.equal(body.previousPeriod.to, lastDay(previous));
+  assert.equal(body.previousPeriod.days, days);
+  assert.equal(body.previousPeriod.revenue, 1000);
+  assert.equal(body.previousPeriod.averageDailyRate, 250);
   assert.equal(body.previousYear, null);
-  assert.ok(body.days.every((day: { previousYearRevenue: number | null }) => day.previousYearRevenue === null));
 
   const luxo = body.categories.find((row: { id: string }) => row.id === categories.a);
   const simples = body.categories.find((row: { id: string }) => row.id === categories.b);
@@ -81,24 +87,52 @@ test("o mês divide a receita pelas noites e deixa canceladas de fora", async ()
 
 test("comparação com o ano anterior só aparece com dado", async () => {
   await insertStay({ room: rooms.b1, checkIn: addCivilDays(monthStart(lastYear), 2), checkOut: addCivilDays(monthStart(lastYear), 4), total: 360, status: "Concluída", paid: 360 });
-  const body = await (await request(`/api/management/month?month=${month}`, admin)).json();
-  assert.equal(body.firstMonth, lastYear);
-  assert.equal(body.previousYear.month, lastYear);
+  const body = await (await request(`/api/management/period?${wholeMonth(month)}`, admin)).json();
+  assert.equal(body.firstDay, monthStart(lastYear));
+  assert.equal(body.previousYear.from, monthStart(lastYear));
   assert.equal(body.previousYear.revenue, 360);
-  assert.equal(body.days[2].previousYearRevenue, 180);
-  assert.equal(body.days[0].previousYearRevenue, 0);
+  assert.equal(body.groups[2].previousYearRevenue, 180);
+  assert.equal(body.groups[0].previousYearRevenue, 0);
 });
 
-test("sem mês, vale o atual; fora do intervalo ou mal formado dá 400", async () => {
-  const current = await (await request("/api/management/month", admin)).json();
-  assert.equal(current.month, currentMonth);
-  assert.equal(current.isCurrent, true);
-  assert.equal(current.daysElapsed, Number(formatHotelDate(new Date()).slice(8, 10)));
+test("sem datas, vale o mês atual; fora dos limites ou mal formado dá 400", async () => {
+  const today = formatHotelDate(new Date());
+  const current = await (await request("/api/management/period", admin)).json();
+  assert.equal(current.from, monthStart(currentMonth));
+  assert.equal(current.to, lastDay(currentMonth));
+  assert.equal(current.includesToday, true);
+  assert.equal(current.daysElapsed, Number(today.slice(8, 10)));
 
-  assert.equal((await request(`/api/management/month?month=${shiftMonth(lastYear, -1)}`, admin)).status, 400);
-  assert.equal((await request(`/api/management/month?month=${shiftMonth(currentMonth, 12)}`, admin)).status, 200);
-  assert.equal((await request(`/api/management/month?month=${shiftMonth(currentMonth, 13)}`, admin)).status, 400);
-  assert.equal((await request("/api/management/month?month=2026-13", admin)).status, 400);
+  const period = (from: string, to: string) => request(`/api/management/period?from=${from}&to=${to}`, admin);
+  assert.equal((await period(addCivilDays(monthStart(lastYear), -1), monthStart(lastYear))).status, 400);
+  assert.equal((await period(today, current.lastDay)).status, 200);
+  assert.equal((await period(today, addCivilDays(current.lastDay, 1))).status, 400);
+  assert.equal((await period(monthStart(month), monthStart(previous))).status, 400);
+  assert.equal((await period(monthStart(lastYear), addCivilDays(monthStart(lastYear), 366))).status, 400);
+  assert.equal((await period(monthStart(lastYear), addCivilDays(monthStart(lastYear), 365))).status, 200);
+  assert.equal((await period("2026-02-30", "2026-03-01")).status, 400);
+  assert.equal((await request(`/api/management/period?from=${monthStart(month)}`, admin)).status, 400);
+});
+
+test("uma quinzena compara com os 15 dias antes; um trimestre agrupa por semana; um ano, por mês", async () => {
+  const from = monthStart(month);
+  const half = await (await request(`/api/management/period?from=${from}&to=${addCivilDays(from, 14)}`, admin)).json();
+  assert.equal(half.days, 15);
+  assert.equal(half.goalMonth, null);
+  assert.equal(half.previousPeriod.from, addCivilDays(from, -15));
+  assert.equal(half.previousPeriod.to, addCivilDays(from, -1));
+  // A noite de 1 dia antes (R$ 300) e a de 2 dias antes (R$ 300) caem no período anterior.
+  assert.equal(half.previousPeriod.revenue, 600);
+
+  const quarterFrom = monthStart(previous);
+  const quarter = await (await request(`/api/management/period?from=${quarterFrom}&to=${addCivilDays(quarterFrom, 91)}`, admin)).json();
+  assert.equal(quarter.granularity, "week");
+  assert.equal(quarter.groups.length, 14);
+  assert.equal(quarter.groups[13].start, quarter.groups[13].end);
+
+  const year = await (await request(`/api/management/period?from=${monthStart(lastYear)}&to=${lastDay(shiftMonth(lastYear, 11))}`, admin)).json();
+  assert.equal(year.granularity, "month");
+  assert.equal(year.groups.length, 12);
 });
 
 test("meta mensal: gravar, trocar e remover", async () => {
@@ -111,16 +145,22 @@ test("meta mensal: gravar, trocar e remover", async () => {
     month,
     goal: { amount: 105000, daily: Math.round((105000 / daysInMonth(month)) * 100) / 100 }
   });
-  assert.equal((await (await request(`/api/management/month?month=${month}`, admin)).json()).goal.amount, 105000);
+  const withGoal = await (await request(`/api/management/period?${wholeMonth(month)}`, admin)).json();
+  assert.equal(withGoal.monthlyGoal, 105000);
+  assert.equal(withGoal.goal, 105000);
+  assert.equal(withGoal.groups[0].goal, Math.round((105000 / daysInMonth(month)) * 100) / 100);
 
   assert.equal((await (await put(90000)).json()).goal.amount, 90000);
 
   for (const invalid of [0, -10, "abc"]) assert.equal((await put(invalid)).status, 400);
-  assert.equal((await (await request(`/api/management/month?month=${month}`, admin)).json()).goal.amount, 90000);
+  assert.equal((await (await request(`/api/management/period?${wholeMonth(month)}`, admin)).json()).monthlyGoal, 90000);
+  // Um período que toca um mês sem meta não tem meta.
+  const across = await (await request(`/api/management/period?from=${addCivilDays(monthStart(month), -3)}&to=${addCivilDays(monthStart(month), 3)}`, admin)).json();
+  assert.equal(across.goal, null);
   assert.equal((await put(1000, receptionist)).status, 403);
 
   assert.deepEqual(await (await put(null)).json(), { month, goal: null });
-  assert.equal((await (await request(`/api/management/month?month=${month}`, admin)).json()).goal, null);
+  assert.equal((await (await request(`/api/management/period?${wholeMonth(month)}`, admin)).json()).monthlyGoal, null);
 });
 
 test("já reservado: 35 dias a partir de hoje", async () => {
@@ -143,7 +183,7 @@ test("já reservado: 35 dias a partir de hoje", async () => {
 test("no mês atual, os indicadores param em hoje e o resto é já reservado", async () => {
   const today = formatHotelDate(new Date());
   const elapsed = Number(today.slice(8, 10));
-  const body = await (await request("/api/management/month", admin)).json();
+  const body = await (await request("/api/management/period", admin)).json();
   // Do teste anterior: R$ 300 hoje e R$ 300 amanhã no a1, R$ 200 amanhã no b1.
   const tomorrowInMonth = addCivilDays(today, 1).startsWith(currentMonth);
   assert.equal(body.kpis.revenue, 300);
@@ -152,12 +192,12 @@ test("no mês atual, os indicadores param em hoje e o resto é já reservado", a
   assert.equal(body.kpis.forecast, tomorrowInMonth ? 800 : 300);
   assert.equal(body.kpis.booked, tomorrowInMonth ? 500 : 0);
   assert.equal(body.kpis.occupancy, Math.round((1 / (3 * elapsed)) * 1000) / 10);
-  assert.equal(body.previousMonth.days, Math.min(elapsed, daysInMonth(month)));
-  assert.equal(body.days.length, daysInMonth(currentMonth));
+  assert.equal(body.previousPeriod?.days ?? elapsed, elapsed);
+  assert.equal(body.daily.length, daysInMonth(currentMonth));
 });
 
 test("exportar o mês em CSV para o Excel", async () => {
-  const response = await request(`/api/management/export?month=${month}`, admin);
+  const response = await request(`/api/management/export?${wholeMonth(month)}`, admin);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/csv; charset=utf-8/);
   assert.equal(response.headers.get("content-disposition"), `attachment; filename="gestao-${month}.csv"`);
@@ -172,12 +212,12 @@ test("exportar o mês em CSV para o Excel", async () => {
   assert.equal(lines[days + 2], "Categoria;Quartos;Ocupação (%);Diária média;RevPAR;Receita");
   assert.equal(lines.length, days + 2 + 1 + 2);
   assert.ok(lines.includes(`Luxo teste;2;${(Math.round((2 / (2 * days)) * 1000) / 10).toFixed(2).replace(".", ",")};275,00;${(Math.round((550 / (2 * days)) * 100) / 100).toFixed(2).replace(".", ",")};550,00`));
-  assert.equal((await request(`/api/management/export?month=${month}`, receptionist)).status, 403);
+  assert.equal((await request(`/api/management/export?${wholeMonth(month)}`, receptionist)).status, 403);
 });
 
 test("gestão é só do gerente", async () => {
-  assert.equal((await request("/api/management/month")).status, 401);
-  const denied = await request("/api/management/month", receptionist);
+  assert.equal((await request("/api/management/period")).status, 401);
+  const denied = await request("/api/management/period", receptionist);
   assert.equal(denied.status, 403);
   assert.doesNotMatch(await denied.text(), /receita|revenue/i);
 });

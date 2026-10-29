@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Seleção de período
-A Gestão SHALL mostrar os números de um período com início e fim (inclusivos), escolhido num calendário com mês e ano trocáveis e com os atalhos Este mês, Mês passado, Últimos 30 dias e Este ano. O padrão SHALL ser o mês atual, e o período SHALL ficar na URL. O início MUST NOT ser anterior ao dia da primeira reserva, o fim MUST NOT passar de 12 meses à frente de hoje, e o período MUST NOT ter mais de 366 dias; a API MUST responder 400 fora disso ou com datas inválidas.
+A Gestão SHALL mostrar os números de um período com início e fim (inclusivos), escolhido num calendário com mês e ano trocáveis e com os atalhos Este mês, Mês passado, Últimos 30 dias e Este ano. O padrão SHALL ser o mês atual, e o período SHALL ficar na URL. O início MUST NOT ser anterior ao dia 1 do mês da primeira reserva (nem ao dia 1 do mês atual, se não houver reserva antes), o fim MUST NOT passar de 12 meses à frente de hoje, e o período MUST NOT ter mais de 366 dias; a API MUST responder 400 fora disso ou com datas inválidas.
 
 #### Scenario: Escolher uma quinzena
 - **WHEN** o gerente escolhe de 1/out a 15/out de 2026 e aplica

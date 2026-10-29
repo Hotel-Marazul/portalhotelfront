@@ -19,7 +19,7 @@
 `GET /api/management/period?from=AAAA-MM-DD&to=AAAA-MM-DD`, com `to` inclusivo, como o gerente escolhe no calendário. A rota responde 400 quando:
 - alguma data é inválida;
 - `from` é maior que `to`;
-- `from` é anterior à primeira reserva;
+- `from` é anterior ao dia 1 do mês da primeira reserva;
 - `to` passa de 12 meses à frente de hoje;
 - o período tem mais de 366 dias.
 

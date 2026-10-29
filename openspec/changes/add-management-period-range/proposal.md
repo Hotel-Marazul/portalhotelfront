@@ -6,7 +6,7 @@ O gerente quer olhar a Gestão por qualquer intervalo (uma quinzena, o verão, o
 
 - O seletor de mês com setas dá lugar a um seletor de período: o botão com o período abre um calendário de início e fim, com mês e ano trocáveis e os atalhos Este mês, Mês passado, Últimos 30 dias e Este ano. O período vai na URL (`/gestao?de=AAAA-MM-DD&ate=AAAA-MM-DD`). O padrão é o mês atual.
 - **BREAKING (interno):** `GET /api/management/month?month=` vira `GET /api/management/period?from=&to=`, e `export` passa a receber `from`/`to`. Só a Gestão usa essas rotas.
-- O período vai do dia da primeira reserva até 12 meses à frente de hoje, com no máximo 366 dias.
+- O período vai do dia 1 do mês da primeira reserva até 12 meses à frente de hoje, com no máximo 366 dias.
 - O gráfico agrupa sozinho: por dia até 62 dias, por semana até 186 dias, e por mês acima disso.
 - Receita, diária média e RevPAR comparam com o mesmo número de dias imediatamente antes. A ocupação e a linha do gráfico comparam com as mesmas datas do ano anterior, quando houver dado.
 - A meta continua mensal. A do período é a soma da meta diária de cada dia e só aparece quando todos os meses do período têm meta. Só dá para editar a meta quando o período é um mês inteiro.
