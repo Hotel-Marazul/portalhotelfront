@@ -107,3 +107,17 @@ export async function revenueGoal(month: string): Promise<number | null> {
   );
   return rows[0] ? Number(rows[0].amount) : null;
 }
+
+/** Grava a meta do mês, ou remove com `null`. */
+export async function saveRevenueGoal(month: string, amount: number | null, userId: string | null): Promise<void> {
+  if (amount === null) {
+    await query(`DELETE FROM management_revenue_goals WHERE month = $1::date`, [`${month}-01`]);
+    return;
+  }
+  await query(
+    `INSERT INTO management_revenue_goals (month, amount, updated_by, updated_at)
+     VALUES ($1::date, $2, $3, NOW())
+     ON CONFLICT (month) DO UPDATE SET amount = EXCLUDED.amount, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
+    [`${month}-01`, amount, userId]
+  );
+}

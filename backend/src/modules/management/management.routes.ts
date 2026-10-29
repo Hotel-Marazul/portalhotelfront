@@ -4,16 +4,19 @@ import { requireRole } from "../../middlewares/require-role.js";
 import { validate } from "../../middlewares/validate.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { HttpError } from "../../utils/http-error.js";
-import { monthRange, monthReport, type MonthRange } from "./management.service.js";
+import { monthRange, monthReport, updateRevenueGoal, type MonthRange } from "./management.service.js";
 
 export const managementRouter = Router();
 
 // Números de gestão são só do gerente.
 managementRouter.use("/management", requireRole("admin"));
 
-const monthQuerySchema = z.object({
-  month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use o formato AAAA-MM.").optional()
-});
+const monthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Use o formato AAAA-MM.");
+const monthQuerySchema = z.object({ month: monthSchema.optional() });
+const goalParamsSchema = z.object({ month: monthSchema });
+const goalBodySchema = z.object({
+  amount: z.number().positive("A meta precisa ser maior que zero.").max(9_999_999_999.99).nullable()
+}).strict();
 
 function resolveMonth(value: string | undefined, range: MonthRange) {
   const month = value ?? range.currentMonth;
@@ -30,5 +33,15 @@ managementRouter.get(
     const range = await monthRange();
     const month = resolveMonth(req.query.month as string | undefined, range);
     res.json(await monthReport(month, range));
+  })
+);
+
+managementRouter.put(
+  "/management/goals/:month",
+  validate({ params: goalParamsSchema, body: goalBodySchema }),
+  asyncHandler(async (req, res) => {
+    const range = await monthRange();
+    const month = resolveMonth(req.params.month, range);
+    res.json(await updateRevenueGoal(month, req.body.amount, req.user?.id ?? null));
   })
 );

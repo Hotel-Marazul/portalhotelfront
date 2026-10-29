@@ -170,6 +170,28 @@ test("sem mês, vale o atual; fora do intervalo ou mal formado dá 400", async (
   assert.equal((await request("/api/management/month?month=2026-13", admin)).status, 400);
 });
 
+test("meta mensal: gravar, trocar e remover", async () => {
+  const put = (amount: unknown, user: TestUser = admin) =>
+    request(`/api/management/goals/${month}`, user, { method: "PUT", body: JSON.stringify({ amount }) });
+
+  const saved = await put(105000);
+  assert.equal(saved.status, 200);
+  assert.deepEqual(await saved.json(), {
+    month,
+    goal: { amount: 105000, daily: Math.round((105000 / daysInMonth(month)) * 100) / 100 }
+  });
+  assert.equal((await (await request(`/api/management/month?month=${month}`, admin)).json()).goal.amount, 105000);
+
+  assert.equal((await (await put(90000)).json()).goal.amount, 90000);
+
+  for (const invalid of [0, -10, "abc"]) assert.equal((await put(invalid)).status, 400);
+  assert.equal((await (await request(`/api/management/month?month=${month}`, admin)).json()).goal.amount, 90000);
+  assert.equal((await put(1000, receptionist)).status, 403);
+
+  assert.deepEqual(await (await put(null)).json(), { month, goal: null });
+  assert.equal((await (await request(`/api/management/month?month=${month}`, admin)).json()).goal, null);
+});
+
 test("gestão é só do gerente", async () => {
   assert.equal((await request("/api/management/month")).status, 401);
   const denied = await request("/api/management/month", receptionist);

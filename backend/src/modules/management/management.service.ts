@@ -17,6 +17,7 @@ import {
   firstReservationMonth,
   operationalRoomsByCategory,
   revenueGoal,
+  saveRevenueGoal,
   staysBetween,
   type CategoryRooms,
   type StayRow
@@ -153,4 +154,10 @@ export async function monthReport(month: string, range: MonthRange) {
     days,
     categories: categoryRows(categories, current, previous)
   };
+}
+
+export async function updateRevenueGoal(month: string, amount: number | null, userId: string | null) {
+  await saveRevenueGoal(month, amount, userId);
+  const goal = await revenueGoal(month);
+  return { month, goal: goal === null ? null : { amount: goal, daily: roundMoney(goal / daysInMonth(month)) } };
 }
