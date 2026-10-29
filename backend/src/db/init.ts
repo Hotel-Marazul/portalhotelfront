@@ -6,6 +6,7 @@ import { migrateSeasonalPricingSchema } from "./seasonal-pricing-schema.js";
 import { migrateRoomInventorySchema } from "./room-inventory-schema.js";
 import { migrateRoomHousekeepingSchema } from "./room-housekeeping-schema.js";
 import { migrateRecordDeactivationSchema } from "./record-deactivation-schema.js";
+import { migrateManagementGoalsSchema } from "./management-goals-schema.js";
 
 const ROOM_STATUS_AVAILABLE = "Dispon\u00edvel";
 const ROOM_STATUS_MAINTENANCE = "Manuten\u00e7\u00e3o";
@@ -776,4 +777,5 @@ export async function initializeDatabase() {
   await createReservationConstraints();
   await migrateLegacyRoomStatuses();
   await bootstrapUsers();
+  await migrateManagementGoalsSchema();
 }
