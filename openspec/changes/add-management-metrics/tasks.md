@@ -1,7 +1,7 @@
 ## 1. Backend
 
 - [x] 1.1 `db/management-goals-schema.ts` com `management_revenue_goals`, chamado no `init.ts`. Verificar: o backend sobe duas vezes seguidas sem erro e a tabela existe.
-- [ ] 1.2 `modules/management/` com as funções puras de rateio por noite, faixas de ocupação e fórmulas (ocupação, diária média, RevPAR). Verificar: testes de unidade `management-metrics.test.ts` (reserva que atravessa o mês, entrada e saída no mesmo dia, mês sem noites) passam em `npm test`.
+- [x] 1.2 `modules/management/` com as funções puras de rateio por noite, faixas de ocupação e fórmulas (ocupação, diária média, RevPAR). Verificar: testes de unidade `management-metrics.test.ts` (reserva que atravessa o mês, entrada e saída no mesmo dia, mês sem noites) passam em `npm test`.
 - [ ] 1.3 `GET /api/management/month` (KPIs, série por dia, por categoria, mês anterior, ano anterior só com dado, meta, `firstMonth`), registrado em `routes/index.ts` com `requireRole("admin")`. Verificar: `tests/integration/management-metrics.test.ts` cobre rateio, cancelada fora, comparação sem e com ano anterior, mês fora do intervalo com 400, recepção com 403.
 - [ ] 1.4 `PUT /api/management/goals/:month` com Zod (gravar, trocar, remover com `null`). Verificar: teste de integração da meta (R$ 105.000 em outubro dá meta diária 3.387,10; zero ou negativo dá 400).
 - [ ] 1.5 `GET /api/management/booked-ahead` (35 dias a partir de hoje e média). Verificar: teste de integração com o primeiro dia igual a hoje e as taxas por dia.
