@@ -9,6 +9,7 @@ import { formatCurrency } from "../../utils/format";
 import { formatReservationCalendarDate } from "../../utils/reservation";
 import { CommandBarTrigger } from "../../components/command/CommandBar";
 import GestaoHeader from "../../components/gestao/GestaoHeader";
+import BookedAheadCalendar from "../../components/gestao/BookedAheadCalendar";
 import CategoryTable from "../../components/gestao/CategoryTable";
 import RevenueChart from "../../components/gestao/RevenueChart";
 import {
@@ -21,6 +22,7 @@ import {
   pointsChangeNote,
   relativeChangeNote,
   resolveMonthParam,
+  type BookedAhead,
   type ManagementMonth,
 } from "../../components/gestao/gestao-data";
 import { indicatorState } from "../../components/today/today-data";
@@ -57,6 +59,7 @@ function GestaoContent() {
   const enabled = isAdmin && month !== null;
 
   const report = useCachedFetch<ManagementMonth>(`/api/management/month?month=${month ?? ""}`, { cacheKey: `gestao:month:${month}`, enabled });
+  const ahead = useCachedFetch<BookedAhead>("/api/management/booked-ahead", { cacheKey: "gestao:booked-ahead", enabled: isAdmin });
 
   // Mês fora do intervalo que o backend aceita (antes da primeira reserva, por exemplo): volta ao atual.
   useEffect(() => {
@@ -66,6 +69,7 @@ function GestaoContent() {
   const reportState = indicatorState(report);
   const status = reportState.kind;
   const data = reportState.kind === "ready" ? reportState.data : null;
+  const aheadState = indicatorState(ahead);
 
   if (!isAdmin || !month) {
     return <div aria-busy="true" className="flex-1"><span className="sr-only">Carregando</span></div>;
@@ -149,7 +153,9 @@ function GestaoContent() {
           {status === "loading" && <BlockSkeleton height="h-56" />}
           {data && <CategoryTable categories={data.categories} />}
         </div>
-        <div className="flex min-w-0 flex-col gap-[26px] min-[900px]:min-h-0" />
+        <div className="flex min-w-0 flex-col gap-[26px] min-[900px]:min-h-0">
+          <BookedAheadCalendar status={aheadState.kind} data={aheadState.kind === "ready" ? aheadState.data : null} />
+        </div>
       </div>
     </div>
   );
