@@ -20,4 +20,4 @@
 
 ## 3. Verificação
 
-- [ ] 3.1 Conferir a tela contra `Gestao.dc.html` em 1440×900 (sem rolagem) e no celular (blocos empilhados), com o backend real e um mês com reservas simuladas no banco de teste. Registrar `.mente/dominio/` com "receita das noites", "já reservado" e "vencido".
+- [x] 3.1 Conferir a tela contra `Gestao.dc.html` em 1440×900 (sem rolagem) e no celular (blocos empilhados), com o backend real e um mês com reservas simuladas no banco de teste. Registrar `.mente/dominio/` com "receita das noites", "já reservado" e "vencido".

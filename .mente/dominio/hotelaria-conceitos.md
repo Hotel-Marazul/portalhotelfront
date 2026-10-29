@@ -20,6 +20,12 @@ tags: [dominio, hotelaria, conceitos]
 | **RevPAR** | Revenue Per Available Room — receita / quartos disponíveis |
 | **ADR** | Average Daily Rate — diária média |
 | **No-show** | Hóspede com reserva que não compareceu |
+| **Receita das noites** | Na Gestão, cada noite da reserva recebe `total_price ÷ noites`; o mês soma as noites que caem nele (a reserva de 30/out a 2/nov dá 2/3 a outubro). Diferente da `revenue-summary`, que conta a reserva inteira no mês do check-in |
+| **Realizado** | Receita das noites até hoje |
+| **Já reservado** | Receita (ou ocupação) das noites depois de hoje, de reservas não canceladas |
+| **Fechamento previsto** | Realizado + já reservado do mês atual |
+| **Vencido** | Saldo de reserva não cancelada cujo check-out já passou |
+| **Meta do mês** | Receita mensal que o gerente define na Gestão; a meta diária é a mensal ÷ dias do mês |
 
 ## Cálculo de noites
 
