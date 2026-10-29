@@ -132,6 +132,8 @@ export default function ReservationTimeline({
   const selectedGap = shownGaps.find((gap) => gap.id === selectedGapId) ?? null;
 
   const periodLabel = `${formatReservationDisplayDate(start, { day: "numeric", month: "short" })} – ${formatReservationDisplayDate(addReservationCalendarDays(start, days - 1), { day: "numeric", month: "short", year: "numeric" })}`.replace(/\./g, "");
+  // No celular o ano sai para o período caber numa linha só.
+  const shortPeriodLabel = `${formatReservationDisplayDate(start, { day: "numeric", month: "short" })} – ${formatReservationDisplayDate(addReservationCalendarDays(start, days - 1), { day: "numeric", month: "short" })}`.replace(/\./g, "");
   const partial = !reservationsLoading && !error && totalReservations > reservations.length;
 
   return (
@@ -146,14 +148,17 @@ export default function ReservationTimeline({
             <Button variant="ghost" size="sm" className="w-8 px-0" aria-label="Próxima semana" onClick={() => update({ start: shiftDays(start, 7) })}>
               <ChevronRight aria-hidden="true" />
             </Button>
-            <span aria-live="polite" className="px-1.5 font-medium">{periodLabel}</span>
+            <span aria-live="polite" className="px-1.5 font-medium whitespace-nowrap">
+              <span className="max-[599px]:hidden">{periodLabel}</span>
+              <span className="min-[600px]:hidden">{shortPeriodLabel}</span>
+            </span>
             <Button size="sm" onClick={() => update({ start: todayDate() })}>Hoje</Button>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button aria-pressed={showGaps} title="Brechas de 1 a 4 noites e reservas que cabem nelas" onClick={() => { setShowGaps((value) => !value); setSelectedGapId(null); }}>
             <Puzzle aria-hidden="true" />
-            Brechas e encaixes
+            <span>Brechas<span className="max-[599px]:hidden"> e encaixes</span></span>
             {gaps.length > 0 && <span className="font-mono text-xs text-accent">{gapSummary(gaps.filter((gap) => visibleIds.has(gap.roomId)))}</span>}
           </Button>
           <Button variant="primary" onClick={onNewReservation}>
@@ -173,20 +178,23 @@ export default function ReservationTimeline({
           onChange={(event) => setSearch(event.target.value)}
           className="w-full min-[600px]:w-[260px]"
         />
-        <Select aria-label="Categoria" value={category} onChange={(event) => update({ category: event.target.value })} className="w-[calc(50%-6px)] min-[600px]:w-auto">
-          <option value="">Categoria: todas</option>
-          {categories.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </Select>
-        <Select aria-label="Capacidade" value={capacity} onChange={(event) => update({ capacity: event.target.value })} className="w-[calc(50%-6px)] min-[600px]:w-auto">
-          <option value="">Capacidade: qualquer</option>
-          {capacities.map((value) => <option key={value} value={String(value)}>Para {value} ou mais</option>)}
-        </Select>
-        <Select aria-label="Dias visíveis" value={String(days)} onChange={(event) => update({ days: Number(event.target.value) === 7 ? 7 : 14 })} className="w-[calc(50%-6px)] min-[600px]:w-auto">
-          <option value="14">14 dias</option>
-          <option value="7">7 dias</option>
-        </Select>
-        <div className="min-[600px]:ml-auto">
-          <TimelineAvailability />
+        {/* No celular os filtros ficam numa linha só, que rola para o lado. */}
+        <div className="flex w-full items-center gap-3 overflow-x-auto [scrollbar-width:none] min-[600px]:contents">
+          <Select aria-label="Categoria" value={category} onChange={(event) => update({ category: event.target.value })} className="shrink-0">
+            <option value="">Categoria: todas</option>
+            {categories.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </Select>
+          <Select aria-label="Capacidade" value={capacity} onChange={(event) => update({ capacity: event.target.value })} className="shrink-0">
+            <option value="">Capacidade: qualquer</option>
+            {capacities.map((value) => <option key={value} value={String(value)}>Para {value} ou mais</option>)}
+          </Select>
+          <Select aria-label="Dias visíveis" value={String(days)} onChange={(event) => update({ days: Number(event.target.value) === 7 ? 7 : 14 })} className="shrink-0">
+            <option value="14">14 dias</option>
+            <option value="7">7 dias</option>
+          </Select>
+          <div className="shrink-0 min-[600px]:ml-auto">
+            <TimelineAvailability />
+          </div>
         </div>
       </div>
 
@@ -229,7 +237,7 @@ export default function ReservationTimeline({
           </span>
         ))}
         {reservationsLoading && <span role="status" className="text-fg-3">Atualizando as reservas deste período…</span>}
-        <span className="text-fg-3 min-[900px]:ml-auto">Saída à esquerda, entrada à direita · Shift + roda do mouse anda pelos dias.</span>
+        <span className="text-fg-3 min-[900px]:ml-auto">Saída à esquerda, entrada à direita<span className="max-[899px]:hidden"> · Shift + roda do mouse anda pelos dias</span>.</span>
       </div>
 
       <GapSheet

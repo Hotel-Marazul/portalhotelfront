@@ -27,6 +27,7 @@ import { useCachedFetch } from "../../hooks/useCachedFetch";
 import { usePersistentUiState } from "../../hooks/usePersistentUiState";
 import { getIdempotencyAttempt } from "../../utils/idempotency";
 import { apiErrorMessage } from "../../utils/api-error";
+import { cx } from "../../components/ui/cx";
 
 const AGENDA_PAGE_SIZE = 100;
 const LIST_PAGE_SIZE = 50;
@@ -239,7 +240,11 @@ function ReservationsPageContent() {
   );
 
   return (
-    <div className="flex flex-col gap-5 px-5 py-6 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:px-7 min-[900px]:py-6">
+    // O mapa ocupa a altura da tela também no celular: ele rola sozinho e o cabeçalho dos dias fica preso no topo.
+    <div className={cx(
+      "flex flex-col gap-5 px-5 py-6 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:px-7 min-[900px]:py-6",
+      workspaceView === "agenda" && "min-h-0 flex-1 max-[599px]:gap-3 max-[599px]:px-4 max-[599px]:py-4",
+    )}>
       {workspaceView === "agenda" ? (
         <ReservationTimeline
           heading={heading}

@@ -33,6 +33,9 @@ export const HATCH_STYLE: CSSProperties = {
 };
 
 const ROOM_WIDTH = 132;
+// Coluna de quartos mais estreita no celular, para sobrar espaço para os dias.
+const COMPACT_ROOM_WIDTH = 84;
+const COMPACT_BELOW = 560;
 const MIN_DAY_WIDTH = 48;
 const LANE_HEIGHT = 34;
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -69,6 +72,8 @@ interface Props {
 export default function TimelineGrid({ rooms, reservations, start, days, today, onSelect, gaps = [], selectedGapId = null, onSelectGap, onShiftDays }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [dayWidth, setDayWidth] = useState(MIN_DAY_WIDTH);
+  const [roomWidth, setRoomWidth] = useState(ROOM_WIDTH);
+  const compact = roomWidth < ROOM_WIDTH;
   // Sem quartos, o mapa sai da tela; ao voltar, mede de novo.
   const hasRooms = rooms.length > 0;
 
@@ -76,7 +81,11 @@ export default function TimelineGrid({ rooms, reservations, start, days, today, 
   useEffect(() => {
     const element = scrollRef.current;
     if (!element) return;
-    const measure = () => setDayWidth(Math.max(MIN_DAY_WIDTH, Math.floor((element.clientWidth - ROOM_WIDTH) / days)));
+    const measure = () => {
+      const room = element.clientWidth < COMPACT_BELOW ? COMPACT_ROOM_WIDTH : ROOM_WIDTH;
+      setRoomWidth(room);
+      setDayWidth(Math.max(MIN_DAY_WIDTH, Math.floor((element.clientWidth - room) / days)));
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
@@ -123,9 +132,9 @@ export default function TimelineGrid({ rooms, reservations, start, days, today, 
       tabIndex={0}
       className="min-h-[240px] flex-1 overflow-auto rounded-block border border-rule"
     >
-      <div style={{ width: ROOM_WIDTH + trackWidth, minWidth: "100%" }}>
+      <div style={{ width: roomWidth + trackWidth, minWidth: "100%" }}>
         <div className="sticky top-0 z-[4] flex h-12 border-b border-rule bg-surface">
-          <div className="sticky left-0 z-[5] flex w-[132px] flex-none items-center border-r border-rule bg-surface px-3.5 text-xs font-medium text-fg-3">Quarto</div>
+          <div style={{ width: roomWidth }} className={cx("sticky left-0 z-[5] flex flex-none items-center border-r border-rule bg-surface text-xs font-medium text-fg-3", compact ? "px-2.5" : "px-3.5")}>Quarto</div>
           {dates.map((date, index) => {
             const isToday = index === todayOffset;
             const day = Number(date.slice(8));
@@ -166,8 +175,8 @@ export default function TimelineGrid({ rooms, reservations, start, days, today, 
               const lanes = Math.max(1, ...laid.map((item) => item.lane + 1));
               return (
                 <div key={room.id} className="flex border-b border-muted" style={{ height: 4 + lanes * LANE_HEIGHT }}>
-                  <div className="sticky left-0 z-[3] flex w-[132px] flex-none items-center gap-2 border-r border-rule bg-surface px-3.5">
-                    <span className="font-mono text-[13px] font-medium">{label}</span>
+                  <div style={{ width: roomWidth }} className={cx("sticky left-0 z-[3] flex flex-none items-center border-r border-rule bg-surface", compact ? "gap-1.5 px-2.5" : "gap-2 px-3.5")}>
+                    <span className="min-w-0 truncate font-mono text-[13px] font-medium">{label}</span>
                     <span className="inline-flex items-center gap-[3px] text-xs text-fg-3" title={`Até ${room.capacity} ${room.capacity === 1 ? "pessoa" : "pessoas"}`}>
                       <Users aria-hidden="true" className="size-3" />
                       <span className="sr-only">até</span>{room.capacity}<span className="sr-only">{room.capacity === 1 ? " pessoa" : " pessoas"}</span>
