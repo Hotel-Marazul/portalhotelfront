@@ -16,7 +16,7 @@
 - [x] 2.4 Tabela "Por categoria" com a barra de receita e "Ajustar tarifas" para `/categoria`. Verificar: a diferença da diária some quando a categoria não tem mês anterior.
 - [x] 2.5 "Já reservado · 5 semanas" com as quatro faixas, a legenda e a média. Verificar: o calendário não muda ao trocar de mês e o primeiro dia é hoje, marcado.
 - [x] 2.6 "Merece sua atenção" com os alertas, a lista das reservas vencidas abrindo `/reservas?reserva=<id>` e o estado sem alertas. Verificar: com dados simulados, cada alerta aparece com o link certo.
-- [ ] 2.7 Remover da Gestão o que a tela nova substitui (`OccupancyBars` e o uso de `revenue-summary`/`counter-summary`) e manter o redirecionamento da recepção sem chamar `/api/management/*`. Verificar: `npm run lint` limpo e, como recepção, nenhuma chamada de gestão na aba de rede.
+- [x] 2.7 Remover da Gestão o que a tela nova substitui (`OccupancyBars` e o uso de `revenue-summary`/`counter-summary`) e manter o redirecionamento da recepção sem chamar `/api/management/*`. Verificar: `npm run lint` limpo e, como recepção, nenhuma chamada de gestão na aba de rede.
 
 ## 3. Verificação
 
