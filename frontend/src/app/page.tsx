@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Hotel Marazul — Curumim, RS",
     description: "Dias leves. Boas lembranças. Conheça o seu próximo descanso em Curumim.",
-    ...(siteUrl ? { images: [{ url: "/hotel/tratadas/piscina-v2.png", width: 1448, height: 1086, alt: "Piscinas do Hotel Marazul" }] } : {}),
+    ...(siteUrl ? { images: [{ url: "/hotel/tratadas/piscina-v2.jpg", width: 1448, height: 1086, alt: "Piscinas do Hotel Marazul" }] } : {}),
     locale: "pt_BR",
     type: "website",
   },
