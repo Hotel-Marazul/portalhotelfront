@@ -186,9 +186,9 @@
     "semantic_hash": "d4cdf34bbad848576ab91a7927e593ea"
   },
   "backend/src/db/init.ts": {
-    "mtime": 1793223116.2160351,
-    "seen": 1793243502.2796202,
-    "ast_hash": "0b5ed2545d16068fbde79e9baa5805bb",
+    "mtime": 1793244124.4751785,
+    "seen": 1793246751.394465,
+    "ast_hash": "717883b37b72f0bffb6d2d59317327fd",
     "semantic_hash": ""
   },
   "backend/src/db/reservation-diagnostics.ts": {
@@ -540,9 +540,9 @@
     "semantic_hash": "7567bc41bf98312bbc3530313f141b76"
   },
   "backend/src/routes/index.ts": {
-    "mtime": 1793223174.0611775,
-    "seen": 1793243502.2797463,
-    "ast_hash": "fa4c183ebb305573fb43617024a7b77a",
+    "mtime": 1793244246.5891867,
+    "seen": 1793246751.394551,
+    "ast_hash": "077c80b9a9e65cde7801e4b43586ac97",
     "semantic_hash": ""
   },
   "backend/src/server.ts": {
@@ -1422,10 +1422,10 @@
     "semantic_hash": ""
   },
   ".mente/dominio/hotelaria-conceitos.md": {
-    "mtime": 1790296015.8306124,
-    "seen": 1793068019.6007984,
-    "ast_hash": "8210de231eb3aafeebb0d70fddee0cdc",
-    "semantic_hash": "8210de231eb3aafeebb0d70fddee0cdc"
+    "mtime": 1793245448.2849493,
+    "seen": 1793246751.3948438,
+    "ast_hash": "b972eaf717236cd1a9050ed3c23a66e2",
+    "semantic_hash": ""
   },
   ".mente/dominio/reservas-regras-negocio.md": {
     "mtime": 1793224112.3860135,
@@ -2802,9 +2802,9 @@
     "semantic_hash": ""
   },
   "frontend/src/app/gestao/page.tsx": {
-    "mtime": 1793145390.5036626,
-    "seen": 1793146011.290274,
-    "ast_hash": "f04bc61c81fed0f50e628e36551aea11",
+    "mtime": 1793246162.4020877,
+    "seen": 1793246751.39463,
+    "ast_hash": "a975b85c926439b45ff1aa9ad1f0c391",
     "semantic_hash": ""
   },
   "frontend/src/app/whatsapp/layout.tsx": {
@@ -2849,16 +2849,10 @@
     "ast_hash": "965a41b02f59ef9a845ffc6ec9cabff0",
     "semantic_hash": ""
   },
-  "frontend/src/components/gestao/OccupancyBars.tsx": {
-    "mtime": 1793145373.0775516,
-    "seen": 1793146011.290297,
-    "ast_hash": "806d3c59b09caa96ce32a4a9733cfbd3",
-    "semantic_hash": ""
-  },
   "frontend/src/components/gestao/gestao-data.ts": {
-    "mtime": 1793145339.615447,
-    "seen": 1793146011.2902977,
-    "ast_hash": "efbd63c5cf9368d95f189185ebf89bba",
+    "mtime": 1793246258.0056853,
+    "seen": 1793246751.394666,
+    "ast_hash": "7cba8aa2d2df8177ae86b3125f214a74",
     "semantic_hash": ""
   },
   "frontend/src/components/hospedes/GuestProfile.tsx": {
@@ -2964,9 +2958,9 @@
     "semantic_hash": ""
   },
   "frontend/tests/gestao-data.test.mjs": {
-    "mtime": 1793145353.6756327,
-    "seen": 1793146011.290377,
-    "ast_hash": "952034a00fd4037db7788e0e189b811d",
+    "mtime": 1793246258.005769,
+    "seen": 1793246751.3947675,
+    "ast_hash": "c58597c840defd9ddd9e0a0d621814b7",
     "semantic_hash": ""
   },
   "frontend/tests/hospedes-data.test.mjs": {
@@ -3471,6 +3465,174 @@
     "mtime": 1793242871.1953237,
     "seen": 1793243502.2803116,
     "ast_hash": "8cb0826b546b37fb1417997597dbc3b4",
+    "semantic_hash": ""
+  },
+  "backend/src/db/management-goals-schema.ts": {
+    "mtime": 1793244124.2680957,
+    "seen": 1793246751.3944669,
+    "ast_hash": "ec462f8e67afa4923dafdbf76a0bc925",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/management/management-csv.ts": {
+    "mtime": 1793244494.761041,
+    "seen": 1793246751.394496,
+    "ast_hash": "364c94d2b0d3d1463bc37d6f18004735",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/management/management-metrics.test.ts": {
+    "mtime": 1793245855.8028119,
+    "seen": 1793246751.3944974,
+    "ast_hash": "5350ad324d302823e61c4e720843a497",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/management/management-metrics.ts": {
+    "mtime": 1793245855.7867973,
+    "seen": 1793246751.3944986,
+    "ast_hash": "ca5af3b07488e70474385993576fcad9",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/management/management.queries.ts": {
+    "mtime": 1793245908.6784759,
+    "seen": 1793246751.3944993,
+    "ast_hash": "62f744a93f4ecdfc6fe0940ae7e96b45",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/management/management.routes.ts": {
+    "mtime": 1793245991.3001523,
+    "seen": 1793246751.3945,
+    "ast_hash": "034403d367172e3f46da36149a8dc891",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/management/management.service.ts": {
+    "mtime": 1793246298.5850897,
+    "seen": 1793246751.3945012,
+    "ast_hash": "5ca2697c095ad361bcd9c70c2cf9dbab",
+    "semantic_hash": ""
+  },
+  "backend/tests/integration/management-attention.test.ts": {
+    "mtime": 1793244840.1967561,
+    "seen": 1793246751.3945801,
+    "ast_hash": "ede5839020709369fc1ad0d213815f91",
+    "semantic_hash": ""
+  },
+  "backend/tests/integration/management-fixture.ts": {
+    "mtime": 1793244433.8782415,
+    "seen": 1793246751.3945813,
+    "ast_hash": "06460019df179c374442ae44cbf6ca3e",
+    "semantic_hash": ""
+  },
+  "backend/tests/integration/management-metrics.test.ts": {
+    "mtime": 1793246279.6728241,
+    "seen": 1793246751.394582,
+    "ast_hash": "b67449a421148b4f8d2470a09879f9fa",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/gestao/AttentionList.tsx": {
+    "mtime": 1793245335.3612673,
+    "seen": 1793246751.3946607,
+    "ast_hash": "92f15293de18034529cfcabb7af423d2",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/gestao/BookedAheadCalendar.tsx": {
+    "mtime": 1793245190.5004232,
+    "seen": 1793246751.3946617,
+    "ast_hash": "db741c9bfafa0aaa1bdfaf99226da26f",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/gestao/CategoryTable.tsx": {
+    "mtime": 1793245279.5459888,
+    "seen": 1793246751.3946624,
+    "ast_hash": "4d961c667fd1dad81e3e08a652b5fee3",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/gestao/GestaoHeader.tsx": {
+    "mtime": 1793246131.4074185,
+    "seen": 1793246751.394663,
+    "ast_hash": "6bb4828f3360828299602b385d3575f8",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/gestao/PeriodPicker.tsx": {
+    "mtime": 1793246092.826414,
+    "seen": 1793246751.3946643,
+    "ast_hash": "84c083daa7cf1d6f39901484c2255ec0",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/gestao/RevenueChart.tsx": {
+    "mtime": 1793246258.005459,
+    "seen": 1793246751.394665,
+    "ast_hash": "2d5bc9230850d9d22753e1ec639f52a1",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-management-metrics/.openspec.yaml": {
+    "mtime": 1793243878.9837828,
+    "seen": 1793246751.3947856,
+    "ast_hash": "bf5752770d0bd2971b274a6927620564",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-management-period-range/.openspec.yaml": {
+    "mtime": 1793245744.2861297,
+    "seen": 1793246751.3947864,
+    "ast_hash": "bf5752770d0bd2971b274a6927620564",
+    "semantic_hash": ""
+  },
+  "frontend/AGENTS.md": {
+    "mtime": 1793243542.2831922,
+    "seen": 1793246751.3949153,
+    "ast_hash": "01e8142356e15c3404e0d84c48187cd0",
+    "semantic_hash": ""
+  },
+  "frontend/CLAUDE.md": {
+    "mtime": 1793243542.2831922,
+    "seen": 1793246751.394916,
+    "ast_hash": "5c27369b226fcf2be8a6cfe52224e767",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-management-metrics/design.md": {
+    "mtime": 1793244872.4050918,
+    "seen": 1793246751.3949223,
+    "ast_hash": "0fb0e534f78ee6799ff1be9a0451f3bd",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-management-metrics/proposal.md": {
+    "mtime": 1793243961.302214,
+    "seen": 1793246751.394923,
+    "ast_hash": "8691a77b5c9289448939020a9fd281a7",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-management-metrics/specs/management-metrics/spec.md": {
+    "mtime": 1793244872.4049814,
+    "seen": 1793246751.394924,
+    "ast_hash": "16daec696c7894a7fa7e927c89b6cccc",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-management-metrics/tasks.md": {
+    "mtime": 1793245448.2881074,
+    "seen": 1793246751.3949249,
+    "ast_hash": "d88085b6baf9d10176f576aaa4ebaba0",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-management-period-range/design.md": {
+    "mtime": 1793245981.9209452,
+    "seen": 1793246751.3949256,
+    "ast_hash": "ef63a178a217e037c84acc5ec848919c",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-management-period-range/proposal.md": {
+    "mtime": 1793245981.9208775,
+    "seen": 1793246751.3949263,
+    "ast_hash": "83e3c8bd975c23d550d698a5b6bd9388",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-management-period-range/specs/management-metrics/spec.md": {
+    "mtime": 1793246279.672904,
+    "seen": 1793246751.394927,
+    "ast_hash": "e55c56a5a8bb7037b900b9675cb64c10",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-management-period-range/tasks.md": {
+    "mtime": 1793246477.7304811,
+    "seen": 1793246751.394928,
+    "ast_hash": "8fd9167443e1a0d354a07d307e8f3dc7",
     "semantic_hash": ""
   },
   "backend/package-lock.json": {
