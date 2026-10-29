@@ -9,7 +9,7 @@ import { formatCurrency } from "../../utils/format";
 import { formatReservationCalendarDate } from "../../utils/reservation";
 import { CommandBarTrigger } from "../../components/command/CommandBar";
 import GestaoHeader from "../../components/gestao/GestaoHeader";
-import OccupancyBars from "../../components/gestao/OccupancyBars";
+import RevenueChart from "../../components/gestao/RevenueChart";
 import {
   formatCompactCurrency,
   formatRate,
@@ -17,24 +17,26 @@ import {
   managementHeading,
   moneyChangeNote,
   monthShort,
-  occupancyBars,
   pointsChangeNote,
   relativeChangeNote,
   resolveMonthParam,
   type ManagementMonth,
-  type MonthlyOccupancy,
 } from "../../components/gestao/gestao-data";
 import { indicatorState } from "../../components/today/today-data";
 import { Kpi, KpiRow, type KpiTone } from "../../components/ui/Kpi";
-
-interface CounterSummary {
-  taxaOcupacaoMes: MonthlyOccupancy[];
-}
 
 const noteTone = (note: string | null): KpiTone => (note?.startsWith("−") ? "danger" : "accent");
 
 function Money({ value }: { value: number }) {
   return <span className="font-mono" title={formatCurrency(value)}>{formatCompactCurrency(value)}</span>;
+}
+
+function BlockSkeleton({ height }: { height: string }) {
+  return (
+    <span aria-busy="true" className={`block ${height} animate-pulse rounded-block bg-muted`}>
+      <span className="sr-only">Carregando</span>
+    </span>
+  );
 }
 
 function GestaoContent() {
@@ -54,7 +56,6 @@ function GestaoContent() {
   const enabled = isAdmin && month !== null;
 
   const report = useCachedFetch<ManagementMonth>(`/api/management/month?month=${month ?? ""}`, { cacheKey: `gestao:month:${month}`, enabled });
-  const counter = useCachedFetch<CounterSummary>("/api/reservations/counter-summary", { cacheKey: "gestao:counter", enabled: isAdmin });
 
   // Mês fora do intervalo que o backend aceita (antes da primeira reserva, por exemplo): volta ao atual.
   useEffect(() => {
@@ -64,8 +65,6 @@ function GestaoContent() {
   const reportState = indicatorState(report);
   const status = reportState.kind;
   const data = reportState.kind === "ready" ? reportState.data : null;
-  const counterState = indicatorState(counter);
-  const bars = occupancyBars(counterState.kind === "ready" ? counterState.data.taxaOcupacaoMes : null);
 
   if (!isAdmin || !month) {
     return <div aria-busy="true" className="flex-1"><span className="sr-only">Carregando</span></div>;
@@ -141,7 +140,14 @@ function GestaoContent() {
         />
       </KpiRow>
 
-      <OccupancyBars status={counterState.kind === "ready" ? "ready" : counterState.kind} bars={bars} />
+      <div className="grid gap-8 min-[900px]:min-h-0 min-[900px]:flex-1 min-[1200px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] min-[1200px]:gap-10">
+        <div className="flex min-w-0 flex-col gap-[26px] min-[900px]:min-h-0">
+          {status === "loading" && <BlockSkeleton height="h-[214px]" />}
+          {status === "error" && <p role="alert" className="m-0 text-[13px] text-danger">Não foi possível carregar a receita por dia.</p>}
+          {data && <RevenueChart data={data} onGoalSaved={report.refetch} />}
+        </div>
+        <div className="flex min-w-0 flex-col gap-[26px] min-[900px]:min-h-0" />
+      </div>
     </div>
   );
 }

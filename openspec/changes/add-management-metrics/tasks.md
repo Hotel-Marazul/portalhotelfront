@@ -12,7 +12,7 @@
 
 - [x] 2.1 `components/gestao/gestao-data.ts`: tipos das respostas, faixas do calendário, escala do gráfico, textos das comparações e limites da navegação de mês. Verificar: `frontend/tests/gestao-data.test.mjs` passa em `npm run test:reservation`.
 - [x] 2.2 Cabeçalho com o mês e as setas (mês na URL, limites), "X de Y dias · fechamento previsto" no mês atual, Exportar, barra do assistente e os cinco KPIs. Verificar: as setas param no primeiro mês e em 12 meses à frente, e cada KPI some quando falta o dado.
-- [ ] 2.3 "Receita por dia" com realizado, já reservado, ano anterior e meta, e a edição da meta na legenda. Verificar: no mês atual, as barras futuras ficam claras; gravar a meta mostra a linha e a legenda; remover a meta faz a linha sumir.
+- [x] 2.3 "Receita por dia" com realizado, já reservado, ano anterior e meta, e a edição da meta na legenda. Verificar: no mês atual, as barras futuras ficam claras; gravar a meta mostra a linha e a legenda; remover a meta faz a linha sumir.
 - [ ] 2.4 Tabela "Por categoria" com a barra de receita e "Ajustar tarifas" para `/categoria`. Verificar: a diferença da diária some quando a categoria não tem mês anterior.
 - [ ] 2.5 "Já reservado · 5 semanas" com as quatro faixas, a legenda e a média. Verificar: o calendário não muda ao trocar de mês e o primeiro dia é hoje, marcado.
 - [ ] 2.6 "Merece sua atenção" com os alertas, a lista das reservas vencidas abrindo `/reservas?reserva=<id>` e o estado sem alertas. Verificar: com dados simulados, cada alerta aparece com o link certo.
