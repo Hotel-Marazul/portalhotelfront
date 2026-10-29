@@ -1,7 +1,7 @@
 ## 1. Medir antes
 
-- [ ] 1.1 Criar `scripts/load/landing.js` (k6): visitantes abrem `/` e as fotos em larguras variadas, e uma sonda mede `/login` em paralelo; verificar que roda pela imagem `grafana/k6`.
-- [ ] 1.2 Rodar contra o build de produção local limitado a 2 CPUs, com o cache frio, e anotar o p95 e os erros em `results.md`.
+- [x] 1.1 Criar `scripts/load/landing.js` (k6): visitantes abrem `/` e as fotos em larguras variadas, e uma sonda mede `/login` em paralelo; verificar que roda pela imagem `grafana/k6`.
+- [x] 1.2 Rodar contra o build de produção local limitado a 2 CPUs, com o cache frio, e anotar o p95 e os erros em `results.md`.
 
 ## 2. Otimizar
 
