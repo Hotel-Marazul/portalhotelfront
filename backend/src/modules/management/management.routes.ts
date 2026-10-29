@@ -4,7 +4,7 @@ import { requireRole } from "../../middlewares/require-role.js";
 import { validate } from "../../middlewares/validate.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { HttpError } from "../../utils/http-error.js";
-import { bookedAhead, monthRange, monthReport, updateRevenueGoal, type MonthRange } from "./management.service.js";
+import { attention, bookedAhead, monthRange, monthReport, updateRevenueGoal, type MonthRange } from "./management.service.js";
 
 export const managementRouter = Router();
 
@@ -50,5 +50,12 @@ managementRouter.get(
   "/management/booked-ahead",
   asyncHandler(async (_req, res) => {
     res.json(await bookedAhead());
+  })
+);
+
+managementRouter.get(
+  "/management/attention",
+  asyncHandler(async (_req, res) => {
+    res.json(await attention());
   })
 );

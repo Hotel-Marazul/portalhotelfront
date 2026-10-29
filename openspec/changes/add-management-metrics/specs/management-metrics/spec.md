@@ -112,7 +112,7 @@ Sem nenhum alerta, o bloco SHALL dizer que não há nada fora do normal. Nenhum 
 
 #### Scenario: Tarifa sazonal
 - **WHEN** uma categoria ativa tem `rate_valid_from` daqui a 47 dias
-- **THEN** aparece "Tarifa de <nome> começa <data>" com o percentual de noites já vendidas
+- **THEN** aparece "Tarifa sazonal começa <data>", com o nome do catálogo de tarifas quando houver e o percentual de noites já vendidas das categorias dessa tarifa
 
 ### Requirement: Navegação de mês
 A Gestão SHALL abrir no mês atual e permitir ir para trás até o mês da primeira reserva e para frente até 12 meses depois do atual. O mês escolhido SHALL ficar na URL. A API MUST responder 400 para um mês fora desse intervalo ou mal formado.

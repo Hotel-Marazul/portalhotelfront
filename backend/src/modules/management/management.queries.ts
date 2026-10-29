@@ -69,25 +69,38 @@ export interface BalanceRow {
   balance: number;
   checkOut: string;
   overdue: boolean;
+  clientName: string;
+  roomNumber: number;
 }
 
 /** Saldo (total menos pagamentos líquidos de estornos) das reservas com saldo positivo. */
 export async function balances(reservationIds: string[] | null): Promise<BalanceRow[]> {
-  const rows = await query<{ id: string; balance: string; check_out: string; overdue: boolean }>(
+  const rows = await query<{ id: string; balance: string; check_out: string; overdue: boolean; client_name: string; room_number: number }>(
     `SELECT r.id,
             (r.total_price - COALESCE(SUM(p.amount), 0))::text AS balance,
             to_char(r.check_out_date AT TIME ZONE $1, 'YYYY-MM-DD') AS check_out,
-            r.check_out_date < CURRENT_TIMESTAMP AS overdue
+            r.check_out_date < CURRENT_TIMESTAMP AS overdue,
+            c.full_name AS client_name,
+            rm.number AS room_number
      FROM reservations r
+     INNER JOIN clients c ON c.id = r.client_id
+     INNER JOIN rooms rm ON rm.id = r.room_id
      LEFT JOIN reservation_payments p ON p.reservation_id = r.id
      WHERE r.status = ANY($2::text[])
        AND ($3::uuid[] IS NULL OR r.id = ANY($3::uuid[]))
-     GROUP BY r.id
+     GROUP BY r.id, c.full_name, rm.number
      HAVING r.total_price - COALESCE(SUM(p.amount), 0) > 0
      ORDER BY r.check_out_date`,
     [HOTEL_TIMEZONE, BLOCKING_RESERVATION_STATUSES, reservationIds]
   );
-  return rows.map((row) => ({ id: row.id, balance: Number(row.balance), checkOut: row.check_out, overdue: row.overdue }));
+  return rows.map((row) => ({
+    id: row.id,
+    balance: Number(row.balance),
+    checkOut: row.check_out,
+    overdue: row.overdue,
+    clientName: row.client_name,
+    roomNumber: row.room_number
+  }));
 }
 
 /** Mês (YYYY-MM) da primeira reserva não cancelada, ou null sem reservas. */
@@ -120,4 +133,38 @@ export async function saveRevenueGoal(month: string, amount: number | null, user
      ON CONFLICT (month) DO UPDATE SET amount = EXCLUDED.amount, updated_by = EXCLUDED.updated_by, updated_at = NOW()`,
     [`${month}-01`, amount, userId]
   );
+}
+
+export interface UpcomingSeason {
+  from: string;
+  until: string | null;
+  categoryIds: string[];
+  catalogName: string | null;
+}
+
+/** Próximo início de tarifa sazonal de categoria ativa em (after, upTo]. */
+export async function upcomingSeason(after: string, upTo: string): Promise<UpcomingSeason | null> {
+  const rows = await query<{ valid_from: string; valid_until: string | null; category_ids: string[]; catalog_code: string | null }>(
+    `SELECT to_char(rate_valid_from, 'YYYY-MM-DD') AS valid_from,
+            to_char(MAX(rate_valid_until), 'YYYY-MM-DD') AS valid_until,
+            array_agg(id) AS category_ids,
+            MAX(tariff_catalog_code) AS catalog_code
+     FROM categories
+     WHERE active AND rate_valid_from > $1::date AND rate_valid_from <= $2::date
+     GROUP BY rate_valid_from
+     ORDER BY rate_valid_from
+     LIMIT 1`,
+    [after, upTo]
+  );
+  const row = rows[0];
+  if (!row) return null;
+  let catalogName: string | null = null;
+  if (row.catalog_code) {
+    const catalog = await query<{ exists: boolean }>(`SELECT to_regclass('hotel_seasonal_rate_catalogs') IS NOT NULL AS exists`);
+    if (catalog[0]?.exists) {
+      const named = await query<{ name: string }>(`SELECT name FROM hotel_seasonal_rate_catalogs WHERE code = $1`, [row.catalog_code]);
+      catalogName = named[0]?.name ?? null;
+    }
+  }
+  return { from: row.valid_from, until: row.valid_until, categoryIds: row.category_ids, catalogName };
 }

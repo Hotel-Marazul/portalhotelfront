@@ -21,6 +21,7 @@ import {
   revenueGoal,
   saveRevenueGoal,
   staysBetween,
+  upcomingSeason,
   type CategoryRooms,
   type StayRow
 } from "./management.queries.js";
@@ -30,6 +31,15 @@ export const MONTHS_AHEAD = 12;
 
 /** Dias do calendário de já reservado, a partir de hoje. */
 export const BOOKED_AHEAD_DAYS = 35;
+
+/** Sem ano anterior, o próximo mês é fraco abaixo desta ocupação reservada (%). */
+export const WEAK_MONTH_OCCUPANCY = 50;
+/** Queda mínima da diária média de uma categoria, em reais, para virar alerta. */
+export const RATE_DROP_ALERT = 20;
+/** Quantos dias à frente a Gestão avisa do início de uma tarifa sazonal. */
+export const SEASON_NOTICE_DAYS = 60;
+/** Sem fim cadastrado, quantos dias da tarifa sazonal entram na conta de noites vendidas. */
+export const SEASON_DEFAULT_DAYS = 30;
 
 export interface MonthRange {
   today: string;
@@ -185,4 +195,90 @@ export async function bookedAhead() {
     average: rooms > 0 ? roundRate((sold / (rooms * BOOKED_AHEAD_DAYS)) * 100) : 0,
     days
   };
+}
+
+export async function attention() {
+  const today = formatHotelDate(new Date());
+  const currentMonth = monthOf(today);
+  const nextMonth = shiftMonth(currentMonth, 1);
+  const categories = await operationalRoomsByCategory();
+  const rooms = categories.reduce((total, category) => total + category.rooms, 0);
+  const [current, previous, next, nextLastYear, owed, season] = await Promise.all([
+    monthNumbers(currentMonth, rooms),
+    monthNumbers(shiftMonth(currentMonth, -1), rooms),
+    monthNumbers(nextMonth, rooms),
+    monthNumbers(shiftMonth(nextMonth, -12), rooms),
+    balances(null),
+    upcomingSeason(today, addCivilDays(today, SEASON_NOTICE_DAYS))
+  ]);
+  const alerts: Array<Record<string, unknown>> = [];
+
+  const previousYearOccupancy = nextLastYear.metrics.roomNights > 0 ? nextLastYear.metrics.occupancy : null;
+  const nextOccupancy = next.metrics.occupancy;
+  if (previousYearOccupancy !== null ? nextOccupancy < previousYearOccupancy : nextOccupancy < WEAK_MONTH_OCCUPANCY) {
+    alerts.push({
+      kind: "weak-month",
+      month: nextMonth,
+      occupancy: nextOccupancy,
+      previousYearMonth: previousYearOccupancy === null ? null : nextLastYear.month,
+      previousYearOccupancy,
+      difference: previousYearOccupancy === null ? null : roundRate(nextOccupancy - previousYearOccupancy),
+      threshold: WEAK_MONTH_OCCUPANCY,
+      href: "/categoria"
+    });
+  }
+
+  const overdue = owed.filter((row) => row.overdue);
+  if (overdue.length > 0) {
+    alerts.push({
+      kind: "overdue",
+      amount: roundMoney(overdue.reduce((total, row) => total + row.balance, 0)),
+      reservations: overdue.map((row) => ({
+        id: row.id,
+        balance: roundMoney(row.balance),
+        checkOut: row.checkOut,
+        clientName: row.clientName,
+        roomNumber: row.roomNumber
+      })),
+      oldestCheckOut: overdue[0].checkOut
+    });
+  }
+
+  const drop = categoryRows(categories, current, previous)
+    .filter((row) => row.averageDailyRateChange !== null && row.averageDailyRateChange <= -RATE_DROP_ALERT)
+    .sort((a, b) => (a.averageDailyRateChange ?? 0) - (b.averageDailyRateChange ?? 0))[0];
+  if (drop) {
+    alerts.push({
+      kind: "rate-drop",
+      categoryId: drop.id,
+      categoryName: drop.name,
+      change: drop.averageDailyRateChange,
+      averageDailyRate: drop.averageDailyRate,
+      discountedReservations: drop.discountedReservations,
+      href: "/categoria"
+    });
+  }
+
+  if (season) {
+    const until = season.until ?? addCivilDays(season.from, SEASON_DEFAULT_DAYS);
+    const seasonRooms = categories.filter((category) => season.categoryIds.includes(category.id));
+    const seasonRoomCount = seasonRooms.reduce((total, category) => total + category.rooms, 0);
+    const stays = (await staysBetween(season.from, until)).filter((stay) => season.categoryIds.includes(stay.categoryId));
+    const sold = sumNightTotals(nightTotalsByDay(stays, season.from, until).values()).roomNights;
+    const nights = civilDayCount(season.from, until);
+    alerts.push({
+      kind: "season",
+      from: season.from,
+      until,
+      catalogName: season.catalogName,
+      soldShare: seasonRoomCount > 0 ? roundRate((sold / (seasonRoomCount * nights)) * 100) : 0,
+      href: "/categoria"
+    });
+  }
+
+  return { today, alerts };
+}
+
+function civilDayCount(from: string, toExclusive: string) {
+  return Math.round((Date.parse(`${toExclusive}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }

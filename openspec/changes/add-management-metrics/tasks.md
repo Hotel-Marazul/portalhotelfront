@@ -5,7 +5,7 @@
 - [x] 1.3 `GET /api/management/month` (KPIs, série por dia, por categoria, mês anterior, ano anterior só com dado, meta, `firstMonth`), registrado em `routes/index.ts` com `requireRole("admin")`. Verificar: `tests/integration/management-metrics.test.ts` cobre rateio, cancelada fora, comparação sem e com ano anterior, mês fora do intervalo com 400, recepção com 403.
 - [x] 1.4 `PUT /api/management/goals/:month` com Zod (gravar, trocar, remover com `null`). Verificar: teste de integração da meta (R$ 105.000 em outubro dá meta diária 3.387,10; zero ou negativo dá 400).
 - [x] 1.5 `GET /api/management/booked-ahead` (35 dias a partir de hoje e média). Verificar: teste de integração com o primeiro dia igual a hoje e as taxas por dia.
-- [ ] 1.6 `GET /api/management/attention` com os quatro alertas e os limites como constantes. Verificar: teste de integração de cada alerta aparecendo e não aparecendo (queda de R$ 15 não alerta; próximo mês com 38% e sem ano anterior alerta).
+- [x] 1.6 `GET /api/management/attention` com os quatro alertas e os limites como constantes. Verificar: teste de integração de cada alerta aparecendo e não aparecendo (queda de R$ 15 não alerta; próximo mês com 38% e sem ano anterior alerta).
 - [ ] 1.7 `GET /api/management/export` em CSV. Verificar: teste de integração com o BOM, o separador `;`, 31 linhas de dia em outubro e o nome `gestao-2026-10.csv`.
 
 ## 2. Gestão no frontend
