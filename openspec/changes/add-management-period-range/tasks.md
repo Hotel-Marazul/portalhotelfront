@@ -7,7 +7,7 @@
 ## 2. Frontend
 
 - [x] 2.1 `gestao-data.ts`: leitura de `?de=&ate=` (e do `?mes=` antigo), atalhos, rótulo do período, cabeçalho e títulos do gráfico por agrupamento. Verificar: `frontend/tests/gestao-data.test.mjs` passa em `npm run test:reservation`.
-- [ ] 2.2 `PeriodPicker`: botão com o período e popover com calendário (setas de mês, seletor de ano, início e fim, dias fora do limite desabilitados), atalhos, Aplicar e Esc. Verificar: no navegador, escolher 1–15/out leva a `/gestao?de=2026-10-01&ate=2026-10-15`, e trocar o ano para 2025 mostra os dias de 2025.
+- [x] 2.2 `PeriodPicker`: botão com o período e popover com calendário (setas de mês, seletor de ano, início e fim, dias fora do limite desabilitados), atalhos, Aplicar e Esc. Verificar: no navegador, escolher 1–15/out leva a `/gestao?de=2026-10-01&ate=2026-10-15`, e trocar o ano para 2025 mostra os dias de 2025.
 - [ ] 2.3 Gestão ligada à rota `period`: cabeçalho, KPIs, gráfico por grupo (barra empilhada e meta como linha ou traços), tabela e meta editável só em mês inteiro; o Exportar manda o período. Verificar: com dados simulados, um mês, um trimestre e um ano mostram 31, 14 e 12 barras, e `npm run lint` fica limpo.
 
 ## 3. Verificação
