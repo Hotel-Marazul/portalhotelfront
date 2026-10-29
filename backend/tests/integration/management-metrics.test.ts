@@ -200,7 +200,7 @@ test("exportar o mês em CSV para o Excel", async () => {
   const response = await request(`/api/management/export?${wholeMonth(month)}`, admin);
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/csv; charset=utf-8/);
-  assert.equal(response.headers.get("content-disposition"), `attachment; filename="gestao-${month}.csv"`);
+  assert.equal(response.headers.get("content-disposition"), `attachment; filename="gestao-${monthStart(month)}-a-${lastDay(month)}.csv"`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf]);
   const lines = new TextDecoder().decode(bytes.slice(3)).trimEnd().split("\r\n");
@@ -213,6 +213,17 @@ test("exportar o mês em CSV para o Excel", async () => {
   assert.equal(lines.length, days + 2 + 1 + 2);
   assert.ok(lines.includes(`Luxo teste;2;${(Math.round((2 / (2 * days)) * 1000) / 10).toFixed(2).replace(".", ",")};275,00;${(Math.round((550 / (2 * days)) * 100) / 100).toFixed(2).replace(".", ",")};550,00`));
   assert.equal((await request(`/api/management/export?${wholeMonth(month)}`, receptionist)).status, 403);
+});
+
+test("exportar uma quinzena", async () => {
+  const from = monthStart(month);
+  const to = addCivilDays(from, 14);
+  const response = await request(`/api/management/export?from=${from}&to=${to}`, admin);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-disposition"), `attachment; filename="gestao-${from}-a-${to}.csv"`);
+  const lines = (await response.text()).replace(/^\uFEFF/, "").trimEnd().split("\r\n");
+  assert.equal(lines.indexOf(""), 16);
+  assert.equal(lines.length, 1 + 15 + 1 + 1 + 2);
 });
 
 test("gestão é só do gerente", async () => {

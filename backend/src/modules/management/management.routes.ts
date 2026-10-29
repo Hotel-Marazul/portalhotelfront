@@ -84,7 +84,7 @@ managementRouter.get(
     const { from, to } = resolvePeriod(req.query as { from?: string; to?: string }, range);
     const report = await periodReport(from, to, range);
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader("Content-Disposition", `attachment; filename="gestao-${from.slice(0, 7)}.csv"`);
+    res.setHeader("Content-Disposition", `attachment; filename="gestao-${from}-a-${to}.csv"`);
     res.send(managementCsv(report.daily, report.categories));
   })
 );
