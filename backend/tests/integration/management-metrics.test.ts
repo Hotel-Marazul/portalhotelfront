@@ -192,6 +192,23 @@ test("meta mensal: gravar, trocar e remover", async () => {
   assert.equal((await (await request(`/api/management/month?month=${month}`, admin)).json()).goal, null);
 });
 
+test("já reservado: 35 dias a partir de hoje", async () => {
+  const today = formatHotelDate(new Date());
+  await insertStay({ room: rooms.a1, checkIn: today, checkOut: addCivilDays(today, 2), total: 600 });
+  await insertStay({ room: rooms.b1, checkIn: addCivilDays(today, 1), checkOut: addCivilDays(today, 2), total: 200 });
+
+  const response = await request("/api/management/booked-ahead", admin);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.from, today);
+  assert.equal(body.days.length, 35);
+  assert.equal(body.days[0].date, today);
+  assert.deepEqual(body.days.slice(0, 3).map((day: { occupancy: number }) => day.occupancy), [33.3, 66.7, 0]);
+  assert.deepEqual(body.days.slice(0, 3).map((day: { band: number }) => day.band), [0, 2, 0]);
+  assert.equal(body.average, Math.round((3 / (3 * 35)) * 1000) / 10);
+  assert.equal((await request("/api/management/booked-ahead", receptionist)).status, 403);
+});
+
 test("gestão é só do gerente", async () => {
   assert.equal((await request("/api/management/month")).status, 401);
   const denied = await request("/api/management/month", receptionist);

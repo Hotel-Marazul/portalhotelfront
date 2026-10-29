@@ -1,10 +1,12 @@
 import { formatHotelDate } from "../../utils/reservation.js";
 import {
+  addCivilDays,
   daysInMonth,
   monthEndExclusive,
   monthOf,
   monthStart,
   nightTotalsByDay,
+  occupancyBand,
   periodMetrics,
   roundMoney,
   roundRate,
@@ -25,6 +27,9 @@ import {
 
 /** Até quantos meses à frente do atual a Gestão navega. */
 export const MONTHS_AHEAD = 12;
+
+/** Dias do calendário de já reservado, a partir de hoje. */
+export const BOOKED_AHEAD_DAYS = 35;
 
 export interface MonthRange {
   today: string;
@@ -160,4 +165,24 @@ export async function updateRevenueGoal(month: string, amount: number | null, us
   await saveRevenueGoal(month, amount, userId);
   const goal = await revenueGoal(month);
   return { month, goal: goal === null ? null : { amount: goal, daily: roundMoney(goal / daysInMonth(month)) } };
+}
+
+export async function bookedAhead() {
+  const today = formatHotelDate(new Date());
+  const end = addCivilDays(today, BOOKED_AHEAD_DAYS);
+  const categories = await operationalRoomsByCategory();
+  const rooms = categories.reduce((total, category) => total + category.rooms, 0);
+  const totals = nightTotalsByDay(await staysBetween(today, end), today, end);
+  const days = [...totals.entries()].map(([date, day]) => {
+    const occupancy = rooms > 0 ? roundRate((day.roomNights / rooms) * 100) : 0;
+    return { date, roomNights: day.roomNights, occupancy, band: occupancyBand(occupancy) };
+  });
+  const sold = days.reduce((total, day) => total + day.roomNights, 0);
+  return {
+    from: today,
+    toExclusive: end,
+    rooms,
+    average: rooms > 0 ? roundRate((sold / (rooms * BOOKED_AHEAD_DAYS)) * 100) : 0,
+    days
+  };
 }
