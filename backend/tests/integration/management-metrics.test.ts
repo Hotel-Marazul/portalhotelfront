@@ -139,6 +139,25 @@ test("já reservado: 35 dias a partir de hoje", async () => {
   assert.equal((await request("/api/management/booked-ahead", receptionist)).status, 403);
 });
 
+test("exportar o mês em CSV para o Excel", async () => {
+  const response = await request(`/api/management/export?month=${month}`, admin);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^text\/csv; charset=utf-8/);
+  assert.equal(response.headers.get("content-disposition"), `attachment; filename="gestao-${month}.csv"`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  assert.deepEqual([...bytes.slice(0, 3)], [0xef, 0xbb, 0xbf]);
+  const lines = new TextDecoder().decode(bytes.slice(3)).trimEnd().split("\r\n");
+  const days = daysInMonth(month);
+  assert.equal(lines[0], "Data;Realizado;Já reservado;Quarto-noites;Ocupação (%)");
+  const [year, monthNumber] = month.split("-");
+  assert.match(lines[1], new RegExp(`^01/${monthNumber}/${year};300,00;0,00;1;`));
+  assert.equal(lines[days + 1], "");
+  assert.equal(lines[days + 2], "Categoria;Quartos;Ocupação (%);Diária média;RevPAR;Receita");
+  assert.equal(lines.length, days + 2 + 1 + 2);
+  assert.ok(lines.includes(`Luxo teste;2;${(Math.round((2 / (2 * days)) * 1000) / 10).toFixed(2).replace(".", ",")};275,00;${(Math.round((550 / (2 * days)) * 100) / 100).toFixed(2).replace(".", ",")};550,00`));
+  assert.equal((await request(`/api/management/export?month=${month}`, receptionist)).status, 403);
+});
+
 test("gestão é só do gerente", async () => {
   assert.equal((await request("/api/management/month")).status, 401);
   const denied = await request("/api/management/month", receptionist);

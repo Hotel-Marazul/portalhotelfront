@@ -4,6 +4,7 @@ import { requireRole } from "../../middlewares/require-role.js";
 import { validate } from "../../middlewares/validate.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { HttpError } from "../../utils/http-error.js";
+import { managementCsv } from "./management-csv.js";
 import { attention, bookedAhead, monthRange, monthReport, updateRevenueGoal, type MonthRange } from "./management.service.js";
 
 export const managementRouter = Router();
@@ -57,5 +58,18 @@ managementRouter.get(
   "/management/attention",
   asyncHandler(async (_req, res) => {
     res.json(await attention());
+  })
+);
+
+managementRouter.get(
+  "/management/export",
+  validate({ query: monthQuerySchema }),
+  asyncHandler(async (req, res) => {
+    const range = await monthRange();
+    const month = resolveMonth(req.query.month as string | undefined, range);
+    const report = await monthReport(month, range);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="gestao-${month}.csv"`);
+    res.send(managementCsv(report.days, report.categories));
   })
 );
