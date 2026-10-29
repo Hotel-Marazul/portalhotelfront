@@ -33,6 +33,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   output: "standalone",
+  images: {
+    // As fotos só mudam com deploy e o cache fica num volume; o padrão (4 h) refaria tudo à toa.
+    // A chave do cache é o nome do arquivo, não o conteúdo: foto nova vai com nome novo.
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+  },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

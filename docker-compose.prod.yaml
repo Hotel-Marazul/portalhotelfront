@@ -35,6 +35,10 @@ services:
     <<: *restart
     environment:
       SITE_URL: https://${DOMAIN}
+    volumes:
+      # Fotos já otimizadas sobrevivem ao deploy. A chave é o nome do arquivo: trocar uma foto
+      # mantendo o nome continua servindo a antiga. Foto nova vai com nome novo.
+      - frontend-image-cache:/app/.next/cache/images
     depends_on:
       - backend
 
@@ -139,6 +143,7 @@ services:
       retries: 12
 
 volumes:
+  frontend-image-cache:
   caddy-data:
   caddy-config:
   pgdata:
