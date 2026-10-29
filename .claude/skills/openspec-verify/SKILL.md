@@ -13,6 +13,7 @@ Objetivo: provar que cada requisito e cenário da change existe no código e foi
    - `node scripts/openspec-audit.mjs <change>`: nenhuma FALHA, e anote os avisos.
    - `openspec show <change>` e leia `specs/*/spec.md`, `design.md` e `tasks.md`.
    - Se houver tarefa `[ ]`, pare e diga quais faltam.
+   - Se a change toca reserva, preço, estorno, login, desativação, WhatsApp ou integração externa, rode antes a skill `openspec-observe`. Uma FALHA na seção Observabilidade deixa a change REPROVADA.
 
 2. **Cada requisito e cada cenário.** Para cada `### Requirement` e cada `#### Scenario`:
    - ache onde está implementado (`arquivo:linha`);
