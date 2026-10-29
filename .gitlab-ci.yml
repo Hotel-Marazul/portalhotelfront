@@ -2,8 +2,14 @@
 # CD: o job deploy roda num runner instalado na VPS (executor shell, usuário no grupo docker)
 # e sobe o docker-compose.prod.yaml com o .env.production que já está na máquina.
 
+# Varreduras do GitLab: SAST no código e detecção de segredos commitados.
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+
 stages:
   - test
+  - secret-detection
   - deploy
 
 workflow:
@@ -95,6 +101,12 @@ agents:
     - cd agents
     - pip install -r requirements.txt pytest
     - python -m pytest -q -p no:cacheprovider
+
+sast:
+  stage: test
+
+secret_detection:
+  stage: secret-detection
 
 deploy:
   stage: deploy
