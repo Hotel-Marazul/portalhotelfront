@@ -63,39 +63,44 @@ export async function monthRange(): Promise<MonthRange> {
 interface MonthNumbers {
   month: string;
   stays: StayRow[];
+  /** Todos os dias do mês, para a série e o fechamento previsto. */
   days: Map<string, { revenue: number; roomNights: number }>;
+  /** Fim (exclusivo) e tamanho do corte dos indicadores: o mês inteiro, ou até hoje no mês atual. */
+  until: string;
+  cutDays: number;
   metrics: PeriodMetrics;
 }
 
-async function monthNumbers(month: string, rooms: number): Promise<MonthNumbers> {
+async function monthNumbers(month: string, rooms: number, cutDays = daysInMonth(month)): Promise<MonthNumbers> {
   const from = monthStart(month);
-  const to = monthEndExclusive(month);
-  const stays = await staysBetween(from, to);
-  const days = nightTotalsByDay(stays, from, to);
-  return { month, stays, days, metrics: periodMetrics(sumNightTotals(days.values()), rooms, daysInMonth(month)) };
+  const stays = await staysBetween(from, monthEndExclusive(month));
+  const days = nightTotalsByDay(stays, from, monthEndExclusive(month));
+  const cut = Math.min(cutDays, daysInMonth(month));
+  const until = addCivilDays(from, cut);
+  const counted = [...days.entries()].filter(([date]) => date < until).map(([, totals]) => totals);
+  return { month, stays, days, until, cutDays: cut, metrics: periodMetrics(sumNightTotals(counted), rooms, cut) };
 }
 
+/** Comparação só existe se o mês teve alguma noite vendida; os números seguem o mesmo corte do mês comparado. */
 function comparison(numbers: MonthNumbers) {
-  if (numbers.metrics.roomNights === 0) return null;
+  if (![...numbers.days.values()].some((day) => day.roomNights > 0)) return null;
   const { revenue, occupancy, averageDailyRate, revpar } = numbers.metrics;
-  return { month: numbers.month, revenue, occupancy, averageDailyRate, revpar };
+  return { month: numbers.month, days: numbers.cutDays, revenue, occupancy, averageDailyRate, revpar };
 }
 
 function categoryRows(categories: CategoryRooms[], current: MonthNumbers, previous: MonthNumbers) {
-  const days = daysInMonth(current.month);
-  const previousDays = daysInMonth(previous.month);
   return categories.map((category) => {
     const own = (stays: StayRow[]) => stays.filter((stay) => stay.categoryId === category.id);
-    const from = monthStart(current.month);
+    const currentStays = own(current.stays).filter((stay) => stay.checkIn < current.until);
     const metrics = periodMetrics(
-      sumNightTotals(nightTotalsByDay(own(current.stays), from, monthEndExclusive(current.month)).values()),
+      sumNightTotals(nightTotalsByDay(currentStays, monthStart(current.month), current.until).values()),
       category.rooms,
-      days
+      current.cutDays
     );
     const before = periodMetrics(
-      sumNightTotals(nightTotalsByDay(own(previous.stays), monthStart(previous.month), monthEndExclusive(previous.month)).values()),
+      sumNightTotals(nightTotalsByDay(own(previous.stays), monthStart(previous.month), previous.until).values()),
       category.rooms,
-      previousDays
+      previous.cutDays
     );
     return {
       id: category.id,
@@ -111,26 +116,37 @@ function categoryRows(categories: CategoryRooms[], current: MonthNumbers, previo
           : null,
       revpar: metrics.revpar,
       revenue: metrics.revenue,
-      discountedReservations: own(current.stays).filter((stay) => stay.discounted).length
+      discountedReservations: currentStays.filter((stay) => stay.discounted).length
     };
   });
+}
+
+/**
+ * Dias que os indicadores contam em `month` quando o mês aberto é `opened`: no mês atual param
+ * em hoje, e os meses comparados param no mesmo dia; fora disso, o mês inteiro.
+ */
+function indicatorDays(month: string, opened: string, today: string) {
+  return opened === monthOf(today) ? Number(today.slice(8, 10)) : daysInMonth(month);
 }
 
 export async function monthReport(month: string, range: MonthRange) {
   const categories = await operationalRoomsByCategory();
   const rooms = categories.reduce((total, category) => total + category.rooms, 0);
+  const cut = (target: string) => indicatorDays(target, month, range.today);
   const [current, previous, lastYear] = await Promise.all([
-    monthNumbers(month, rooms),
-    monthNumbers(shiftMonth(month, -1), rooms),
-    monthNumbers(shiftMonth(month, -12), rooms)
+    monthNumbers(month, rooms, cut(month)),
+    monthNumbers(shiftMonth(month, -1), rooms, cut(shiftMonth(month, -1))),
+    monthNumbers(shiftMonth(month, -12), rooms, cut(shiftMonth(month, -12)))
   ]);
   const previousYear = comparison(lastYear);
   const lastYearByDay = [...lastYear.days.values()];
 
   let realized = 0;
+  let forecast = 0;
   const days = [...current.days.entries()].map(([date, totals], index) => {
     const isRealized = date <= range.today;
     if (isRealized) realized += totals.revenue;
+    forecast += totals.revenue;
     return {
       date,
       revenue: roundMoney(totals.revenue),
@@ -154,12 +170,13 @@ export async function monthReport(month: string, range: MonthRange) {
     lastMonth: range.lastMonth,
     isCurrent,
     daysInMonth: daysInMonth(month),
-    daysElapsed: isCurrent ? Number(range.today.slice(8, 10)) : null,
+    daysElapsed: isCurrent ? current.cutDays : null,
     kpis: {
       ...current.metrics,
       rooms,
       realized: roundMoney(realized),
-      booked: roundMoney(current.metrics.revenue - realized),
+      booked: roundMoney(forecast - realized),
+      forecast: roundMoney(forecast),
       toReceive,
       overdue
     },
@@ -203,9 +220,10 @@ export async function attention() {
   const nextMonth = shiftMonth(currentMonth, 1);
   const categories = await operationalRoomsByCategory();
   const rooms = categories.reduce((total, category) => total + category.rooms, 0);
+  const cut = indicatorDays(currentMonth, currentMonth, today);
   const [current, previous, next, nextLastYear, owed, season] = await Promise.all([
-    monthNumbers(currentMonth, rooms),
-    monthNumbers(shiftMonth(currentMonth, -1), rooms),
+    monthNumbers(currentMonth, rooms, cut),
+    monthNumbers(shiftMonth(currentMonth, -1), rooms, cut),
     monthNumbers(nextMonth, rooms),
     monthNumbers(shiftMonth(nextMonth, -12), rooms),
     balances(null),

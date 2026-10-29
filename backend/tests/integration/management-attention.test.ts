@@ -40,11 +40,12 @@ test("sem reservas e sem ano anterior, o próximo mês abaixo de 50% alerta", as
 
 test("queda de diária de R$ 15 não alerta; de R$ 30 alerta com os descontos", async () => {
   const { rooms } = fixture;
-  await fixture.insertStay({ room: rooms.a1, ...night(previousMonth, 3), total: 300, status: "Concluída", paid: 300 });
+  // Tudo no dia 1, para valer qualquer que seja hoje (os indicadores do mês atual param em hoje).
+  await fixture.insertStay({ room: rooms.a1, ...night(previousMonth, 0), total: 300, status: "Concluída", paid: 300 });
   await fixture.insertStay({ room: rooms.a2, ...night(currentMonth, 0), total: 285, paid: 285 });
   assert.ok(!(await alerts()).some((alert) => alert.kind === "rate-drop"));
 
-  await fixture.insertStay({ room: rooms.a1, ...night(currentMonth, 1), total: 255, paid: 255, discount: 30 });
+  await fixture.insertStay({ room: rooms.a1, ...night(currentMonth, 0), total: 255, paid: 255, discount: 30 });
   const drop = (await alerts()).find((alert) => alert.kind === "rate-drop");
   assert.ok(drop);
   assert.equal(drop.categoryId, fixture.categories.a);

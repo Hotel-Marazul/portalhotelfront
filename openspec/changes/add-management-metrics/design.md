@@ -30,6 +30,8 @@ Alternativa descartada: o mês do check-in, como na `revenue-summary`. Isso cria
 | A receber | soma do saldo (`total_price` − pagamentos líquidos de reversão) das reservas não canceladas com alguma noite no mês |
 | Vencido | parte do saldo de reservas não canceladas cujo check-out já passou |
 
+No mês atual, todos os indicadores (inclusive por categoria) param em hoje: as contas usam os dias 1 a hoje, e o mês anterior e o ano anterior são cortados no mesmo dia. O fechamento previsto é a receita do mês inteiro. Meses passados e futuros contam inteiros. Decisão do usuário em 2026-10-29: o KPI mostra o "até agora", como no canvas.
+
 "Quartos operacionais" usa o estado atual (ativos e fora de manutenção), igual ao `counter-summary`. Por categoria, as mesmas contas, só com os quartos da categoria.
 
 ### Comparações

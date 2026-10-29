@@ -58,6 +58,7 @@ test("o mês divide a receita pelas noites e deixa canceladas de fora", async ()
 
   assert.deepEqual(body.previousMonth, {
     month: previous,
+    days: daysInMonth(previous),
     revenue: 1000,
     occupancy: body.previousMonth.occupancy,
     averageDailyRate: 250,
@@ -137,6 +138,22 @@ test("já reservado: 35 dias a partir de hoje", async () => {
   assert.deepEqual(body.days.slice(0, 3).map((day: { band: number }) => day.band), [0, 2, 0]);
   assert.equal(body.average, Math.round((3 / (3 * 35)) * 1000) / 10);
   assert.equal((await request("/api/management/booked-ahead", receptionist)).status, 403);
+});
+
+test("no mês atual, os indicadores param em hoje e o resto é já reservado", async () => {
+  const today = formatHotelDate(new Date());
+  const elapsed = Number(today.slice(8, 10));
+  const body = await (await request("/api/management/month", admin)).json();
+  // Do teste anterior: R$ 300 hoje e R$ 300 amanhã no a1, R$ 200 amanhã no b1.
+  const tomorrowInMonth = addCivilDays(today, 1).startsWith(currentMonth);
+  assert.equal(body.kpis.revenue, 300);
+  assert.equal(body.kpis.realized, 300);
+  assert.equal(body.kpis.roomNights, 1);
+  assert.equal(body.kpis.forecast, tomorrowInMonth ? 800 : 300);
+  assert.equal(body.kpis.booked, tomorrowInMonth ? 500 : 0);
+  assert.equal(body.kpis.occupancy, Math.round((1 / (3 * elapsed)) * 1000) / 10);
+  assert.equal(body.previousMonth.days, Math.min(elapsed, daysInMonth(month)));
+  assert.equal(body.days.length, daysInMonth(currentMonth));
 });
 
 test("exportar o mês em CSV para o Excel", async () => {

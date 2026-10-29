@@ -20,11 +20,15 @@ A Gestão SHALL atribuir a receita de cada reserva não cancelada às suas noite
 - **THEN** a noite de 26/out aparece como realizado e a de 28/out como já reservado
 
 ### Requirement: Indicadores do mês
-A Gestão SHALL mostrar, para o mês escolhido, receita, ocupação (quarto-noites vendidas ÷ quartos operacionais × dias), diária média (receita ÷ quarto-noites vendidas), RevPAR (receita ÷ quartos operacionais × dias) e a receber (saldo das reservas não canceladas com noite no mês), com o vencido dentro dele. No mês atual SHALL mostrar os dias passados e o fechamento previsto (realizado + já reservado).
+A Gestão SHALL mostrar, para o mês escolhido, receita, ocupação (quarto-noites vendidas ÷ quartos operacionais × dias), diária média (receita ÷ quarto-noites vendidas), RevPAR (receita ÷ quartos operacionais × dias) e a receber (saldo das reservas não canceladas com noite no mês), com o vencido dentro dele. No mês atual, os indicadores SHALL contar só as noites até hoje e comparar com os meses anteriores até o mesmo dia; o cabeçalho SHALL mostrar os dias passados e o fechamento previsto (realizado + já reservado).
 
 #### Scenario: Diária média e RevPAR
 - **WHEN** o mês tem 30 dias, 10 quartos operacionais, 150 quarto-noites vendidas e R$ 60.000 de receita
 - **THEN** a ocupação é 50%, a diária média é R$ 400 e o RevPAR é R$ 200
+
+#### Scenario: Mês atual até hoje
+- **WHEN** hoje é 27/out, há R$ 96.400 em noites de 1 a 27/out e R$ 15.400 em noites de 28 a 31/out
+- **THEN** a receita mostra R$ 96.400, comparada com as noites de 1 a 27/set, e o cabeçalho mostra "27 de 31 dias · fechamento previsto em R$ 111,8 mil"
 
 #### Scenario: Mês passado
 - **WHEN** o gerente abre um mês já encerrado
