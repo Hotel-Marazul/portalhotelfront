@@ -1,6 +1,6 @@
 ## 1. Backend
 
-- [ ] 1.1 Funções puras em `management-metrics.ts`: validação do período, período anterior, mesmas datas do ano anterior (29/fev → 28/fev), agrupamento dia/semana/mês e meta diária por dia. Verificar: testes de unidade cobrem os limites de 62 e 186 dias, o trimestre com 14 semanas, a meta de 25/out a 5/nov e o 29/fev, e passam em `npm test`.
+- [x] 1.1 Funções puras em `management-metrics.ts`: validação do período, período anterior, mesmas datas do ano anterior (29/fev → 28/fev), agrupamento dia/semana/mês e meta diária por dia. Verificar: testes de unidade cobrem os limites de 62 e 186 dias, o trimestre com 14 semanas, a meta de 25/out a 5/nov e o 29/fev, e passam em `npm test`.
 - [ ] 1.2 `GET /api/management/period?from=&to=` no lugar de `month` (corte até hoje, comparações, grupos com realizado e já reservado, meta do período e `goalMonth`, categorias). Verificar: `tests/integration/management-metrics.test.ts` adaptado; mais de 366 dias, início depois do fim ou antes da primeira reserva dão 400; recepção dá 403.
 - [ ] 1.3 `GET /api/management/export?from=&to=` com o nome `gestao-AAAA-MM-DD-a-AAAA-MM-DD.csv`. Verificar: teste de integração com 15 linhas de dia numa quinzena.
 

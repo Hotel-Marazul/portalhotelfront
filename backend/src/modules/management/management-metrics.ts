@@ -130,3 +130,72 @@ export function occupancyBand(rate: number): 0 | 1 | 2 | 3 {
   if (rate >= 50) return 1;
   return 0;
 }
+
+// ---- Período livre [from, to], com `to` inclusivo ----
+
+/** Maior período aceito, em dias. */
+export const MAX_PERIOD_DAYS = 366;
+/** Até quantos dias o gráfico agrupa por dia; acima, por semana. */
+export const DAY_GROUP_LIMIT = 62;
+/** Até quantos dias o gráfico agrupa por semana; acima, por mês. */
+export const WEEK_GROUP_LIMIT = 186;
+
+const CIVIL_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+export function isCivilDate(value: string): boolean {
+  return CIVIL_DATE_PATTERN.test(value) && addCivilDays(value, 0) === value;
+}
+
+/** Dias de [from, to], contando as duas pontas. */
+export function periodDayCount(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+}
+
+/** Os mesmos `n` dias logo antes de `from`. */
+export function previousPeriod(from: string, to: string): { from: string; to: string } {
+  const days = periodDayCount(from, to);
+  return { from: addCivilDays(from, -days), to: addCivilDays(from, -1) };
+}
+
+/** A mesma data `years` anos depois (ou antes); 29/fev vira 28/fev quando o ano não é bissexto. */
+export function shiftYear(value: string, years: number): string {
+  const [year, month, day] = value.split("-").map(Number);
+  const target = `${year + years}-${String(month).padStart(2, "0")}`;
+  return `${target}-${String(Math.min(day, daysInMonth(target))).padStart(2, "0")}`;
+}
+
+export type Granularity = "day" | "week" | "month";
+
+export function granularity(days: number): Granularity {
+  if (days <= DAY_GROUP_LIMIT) return "day";
+  if (days <= WEEK_GROUP_LIMIT) return "week";
+  return "month";
+}
+
+/** Grupos do gráfico: dias, blocos de 7 dias a partir de `from` ou meses civis cortados no período. */
+export function periodGroups(from: string, to: string, unit: Granularity): Array<{ start: string; end: string }> {
+  const groups: Array<{ start: string; end: string }> = [];
+  for (let start = from; start <= to; ) {
+    let end: string;
+    if (unit === "day") end = start;
+    else if (unit === "week") end = addCivilDays(start, 6);
+    else end = addCivilDays(monthEndExclusive(monthOf(start)), -1);
+    if (end > to) end = to;
+    groups.push({ start, end });
+    start = addCivilDays(end, 1);
+  }
+  return groups;
+}
+
+/** Meses civis (YYYY-MM) que o período toca. */
+export function periodMonths(from: string, to: string): string[] {
+  const months: string[] = [];
+  for (let month = monthOf(from); month <= monthOf(to); month = shiftMonth(month, 1)) months.push(month);
+  return months;
+}
+
+/** Meta de cada dia (meta do mês ÷ dias do mês); null se algum mês do período não tem meta. */
+export function dailyGoals(from: string, to: string, goals: Map<string, number>): Map<string, number> | null {
+  if (periodMonths(from, to).some((month) => !goals.has(month))) return null;
+  return new Map(civilDays(from, addCivilDays(to, 1)).map((day) => [day, goals.get(monthOf(day))! / daysInMonth(monthOf(day))]));
+}
