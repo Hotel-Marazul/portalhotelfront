@@ -32,7 +32,8 @@ export function formatRate(rate: number): string {
 // Respostas de /api/management/*.
 
 export interface PeriodComparison {
-  month: string;
+  from: string;
+  to: string;
   days: number;
   revenue: number;
   occupancy: number;
@@ -40,13 +41,16 @@ export interface PeriodComparison {
   revpar: number | null;
 }
 
-export interface ManagementDay {
-  date: string;
-  revenue: number;
-  realized: boolean;
+export type Granularity = "day" | "week" | "month";
+
+export interface ManagementGroup {
+  start: string;
+  end: string;
+  realized: number;
+  booked: number;
   roomNights: number;
-  occupancy: number;
   previousYearRevenue: number | null;
+  goal: number | null;
 }
 
 export interface ManagementCategory {
@@ -63,14 +67,16 @@ export interface ManagementCategory {
   discountedReservations: number;
 }
 
-export interface ManagementMonth {
-  month: string;
+export interface ManagementPeriod {
+  from: string;
+  to: string;
   today: string;
-  firstMonth: string;
-  lastMonth: string;
-  isCurrent: boolean;
-  daysInMonth: number;
+  firstDay: string;
+  lastDay: string;
+  days: number;
+  includesToday: boolean;
   daysElapsed: number | null;
+  granularity: Granularity;
   kpis: {
     revenue: number;
     roomNights: number;
@@ -85,10 +91,12 @@ export interface ManagementMonth {
     toReceive: number;
     overdue: number;
   };
-  previousMonth: PeriodComparison | null;
+  previousPeriod: PeriodComparison | null;
   previousYear: PeriodComparison | null;
-  goal: { amount: number; daily: number } | null;
-  days: ManagementDay[];
+  goal: number | null;
+  goalMonth: string | null;
+  monthlyGoal: number | null;
+  groups: ManagementGroup[];
   categories: ManagementCategory[];
 }
 
@@ -130,20 +138,6 @@ export function shiftMonth(month: string, months: number): string {
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 
-/** `?mes=` só vale dentro do intervalo que o backend aceita; fora dele (ou sem), o mês atual. */
-export function resolveMonthParam(value: string | null | undefined, range: { currentMonth: string; firstMonth?: string; lastMonth?: string }): string {
-  if (!value || !MONTH_PARAM.test(value)) return range.currentMonth;
-  if (range.firstMonth && value < range.firstMonth) return range.currentMonth;
-  if (value > (range.lastMonth ?? shiftMonth(range.currentMonth, 12))) return range.currentMonth;
-  return value;
-}
-
-export function monthNavigation(month: string, firstMonth: string, lastMonth: string) {
-  const previous = shiftMonth(month, -1);
-  const next = shiftMonth(month, 1);
-  return { previous: previous >= firstMonth ? previous : null, next: next <= lastMonth ? next : null };
-}
-
 /** "outubro de 2026". */
 export function monthName(month: string): string {
   const parts = monthParts(month);
@@ -156,18 +150,6 @@ export function monthShort(month: string, referenceMonth?: string): string {
   if (!parts) return month;
   const sameYear = referenceMonth ? referenceMonth.slice(0, 4) === month.slice(0, 4) : true;
   return sameYear ? MONTHS_SHORT[parts.index] : `${MONTHS_SHORT[parts.index]}/${parts.year}`;
-}
-
-/** Cabeçalho: "Outubro até agora" e "27 de 31 dias · fechamento previsto em" no mês atual. */
-export function managementHeading(data: Pick<ManagementMonth, "month" | "isCurrent" | "today" | "daysInMonth" | "daysElapsed">): { title: string; detail: string; showForecast: boolean } {
-  const parts = monthParts(data.month);
-  const name = parts ? capitalize(MONTHS[parts.index]) : data.month;
-  if (data.isCurrent) {
-    return { title: `${name} até agora`, detail: `${data.daysElapsed} de ${data.daysInMonth} dias · fechamento previsto em`, showForecast: true };
-  }
-  const title = `${name} de ${parts?.year ?? ""}`.trim();
-  if (data.month < data.today.slice(0, 7)) return { title, detail: `Mês fechado · ${data.daysInMonth} dias`, showForecast: false };
-  return { title, detail: "Só noites já reservadas", showForecast: false };
 }
 
 const signed = (value: number, text: string) => `${value > 0 ? "+" : value < 0 ? MINUS : ""}${text}`;
@@ -201,7 +183,7 @@ export function formatWholeCurrency(value: number): string {
   return `${rounded < 0 ? MINUS : ""}R$ ${Math.abs(rounded).toLocaleString("pt-BR")}`;
 }
 
-const CHART_STEPS = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10_000, 20_000, 25_000, 50_000, 100_000];
+const CHART_STEPS = [100, 200, 250, 500, 1000, 2000, 2500, 5000, 10_000, 20_000, 25_000, 50_000, 100_000, 200_000, 250_000, 500_000];
 
 /** Escala do gráfico em 3 faixas iguais que cobrem o maior valor: 0, 2 mil, 4 mil, 6 mil. */
 export function chartScale(maxValue: number): { max: number; ticks: number[] } {
@@ -313,6 +295,134 @@ export function alertView(alert: AttentionAlert): AlertView {
   }
 }
 
-export function exportFileName(month: string): string {
-  return `gestao-${month}.csv`;
+// ---- Período [from, to], com as duas pontas incluídas ----
+
+const CIVIL_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Maior período que o backend aceita, em dias. */
+export const MAX_PERIOD_DAYS = 366;
+
+function civil(date: Date): string {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
+
+export function addDays(value: string, days: number): string {
+  const [year, month, day] = value.split("-").map(Number);
+  return civil(new Date(Date.UTC(year, month - 1, day + days)));
+}
+
+export function isCivilDate(value: string | null | undefined): value is string {
+  return !!value && CIVIL_DATE.test(value) && addDays(value, 0) === value;
+}
+
+/** Dias de [from, to], contando as duas pontas. */
+export function periodLength(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000) + 1;
+}
+
+export function monthBounds(month: string): { from: string; to: string } {
+  return { from: `${month}-01`, to: addDays(`${shiftMonth(month, 1)}-01`, -1) };
+}
+
+/** Mês civil coberto inteiro pelo período, ou null. */
+export function wholeMonthOf(from: string, to: string): string | null {
+  const bounds = monthBounds(from.slice(0, 7));
+  return bounds.from === from && bounds.to === to ? from.slice(0, 7) : null;
+}
+
+/**
+ * Período da URL: `?de=&ate=`; o `?mes=` antigo vira o mês inteiro. Sem parâmetro válido, o mês atual.
+ * Os limites de primeira reserva e de 12 meses à frente ficam com o backend, que responde 400 fora deles.
+ */
+export function resolvePeriodParams(params: { de?: string | null; ate?: string | null; mes?: string | null }, today: string): { from: string; to: string } {
+  const { de, ate, mes } = params;
+  if (isCivilDate(de) && isCivilDate(ate) && de <= ate && periodLength(de, ate) <= MAX_PERIOD_DAYS) return { from: de, to: ate };
+  if (mes && MONTH_PARAM.test(mes)) return monthBounds(mes);
+  return monthBounds(today.slice(0, 7));
+}
+
+export interface PeriodPreset {
+  key: string;
+  label: string;
+  from: string;
+  to: string;
+}
+
+/** Atalhos do seletor de período. */
+export function periodPresets(today: string): PeriodPreset[] {
+  const month = today.slice(0, 7);
+  const year = today.slice(0, 4);
+  return [
+    { key: "this-month", label: "Este mês", ...monthBounds(month) },
+    { key: "last-month", label: "Mês passado", ...monthBounds(shiftMonth(month, -1)) },
+    { key: "last-30", label: "Últimos 30 dias", from: addDays(today, -29), to: today },
+    { key: "this-year", label: "Este ano", from: `${year}-01-01`, to: `${year}-12-31` },
+  ];
+}
+
+/** "1 out – 31 out 2026", ou "15 dez 2025 – 10 jan 2026" quando muda o ano. */
+export function formatPeriod(from: string, to: string): string {
+  if (from === to) return `${formatDayMonth(from)} ${from.slice(0, 4)}`;
+  if (from.slice(0, 4) === to.slice(0, 4)) return `${formatDayMonth(from)} – ${formatDayMonth(to)} ${to.slice(0, 4)}`;
+  return `${formatDayMonth(from)} ${from.slice(0, 4)} – ${formatDayMonth(to)} ${to.slice(0, 4)}`;
+}
+
+/** Cabeçalho: "Outubro até agora" e "27 de 31 dias · fechamento previsto em" quando o período contém hoje. */
+export function periodHeading(data: Pick<ManagementPeriod, "from" | "to" | "today" | "days" | "includesToday" | "daysElapsed">): { title: string; detail: string; showForecast: boolean } {
+  const month = wholeMonthOf(data.from, data.to);
+  const name = month ? capitalize(MONTHS[Number(month.slice(5, 7)) - 1]) : null;
+  if (data.includesToday) {
+    return {
+      title: name ? `${name} até agora` : `${formatPeriod(data.from, data.to)}`,
+      detail: `${data.daysElapsed} de ${data.days} dias · fechamento previsto em`,
+      showForecast: true,
+    };
+  }
+  const title = name ? `${name} de ${data.from.slice(0, 4)}` : formatPeriod(data.from, data.to);
+  if (data.to < data.today) return { title, detail: `${month ? "Mês fechado" : "Período fechado"} · ${data.days} dias`, showForecast: false };
+  return { title, detail: "Só noites já reservadas", showForecast: false };
+}
+
+/** Rótulo da comparação nas notas: "set" se o período anterior é um mês inteiro; senão "período anterior". */
+export function previousPeriodLabel(previous: Pick<PeriodComparison, "from" | "to">, from: string): string {
+  const month = wholeMonthOf(previous.from, previous.to);
+  return month ? monthShort(month, from.slice(0, 7)) : "período anterior";
+}
+
+export function chartTitle(granularity: Granularity): string {
+  return granularity === "day" ? "Receita por dia" : granularity === "week" ? "Receita por semana" : "Receita por mês";
+}
+
+/** Rótulo do eixo: dia 1, 8, 15… no mês; a cada 7 dias em outro período; semana a semana alternada; todo mês. */
+export function groupAxisLabel(group: Pick<ManagementGroup, "start">, granularity: Granularity, index: number, monthAligned: boolean): string {
+  if (granularity === "month") return MONTHS_SHORT[Number(group.start.slice(5, 7)) - 1];
+  if (granularity === "week") return index % 2 === 0 ? formatDayMonth(group.start) : "";
+  const day = Number(group.start.slice(8, 10));
+  if (monthAligned) return [1, 8, 15, 22, 29].includes(day) ? String(day) : "";
+  return index % 7 === 0 ? formatDayMonth(group.start) : "";
+}
+
+export function groupTitle(group: Pick<ManagementGroup, "start" | "end">, granularity: Granularity): string {
+  if (granularity === "day") return formatDayMonth(group.start);
+  if (granularity === "month") return monthName(group.start.slice(0, 7));
+  return `${formatDayMonth(group.start)} – ${formatDayMonth(group.end)}`;
+}
+
+/** Semanas do calendário do seletor, de domingo a sábado; dias de fora do mês ficam null. */
+export function calendarWeeks(month: string): Array<Array<string | null>> {
+  const { from, to } = monthBounds(month);
+  const weeks: Array<Array<string | null>> = [];
+  let week: Array<string | null> = Array.from({ length: weekday(from) }, () => null);
+  for (let day = from; day <= to; day = addDays(day, 1)) {
+    week.push(day);
+    if (week.length === 7) {
+      weeks.push(week);
+      week = [];
+    }
+  }
+  if (week.length > 0) weeks.push([...week, ...Array.from({ length: 7 - week.length }, () => null)]);
+  return weeks;
+}
+
+export function exportFileName(from: string, to: string): string {
+  return `gestao-${from}-a-${to}.csv`;
 }

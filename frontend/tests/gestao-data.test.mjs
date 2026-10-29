@@ -4,18 +4,23 @@ import {
   alertView,
   bookedAheadLabel,
   bookedAheadWeekdays,
+  calendarWeeks,
+  chartTitle,
   chartScale,
   exportFileName,
   formatCompactCurrency,
+  formatPeriod,
+  groupAxisLabel,
   formatTick,
-  managementHeading,
   moneyChangeNote,
   monthChange,
-  monthNavigation,
   monthShort,
+  periodHeading,
+  periodPresets,
   pointsChangeNote,
+  previousPeriodLabel,
   relativeChangeNote,
-  resolveMonthParam,
+  resolvePeriodParams,
 } from '../src/components/gestao/gestao-data.ts';
 
 test('compact currency for small, thousand and million values', () => {
@@ -25,30 +30,6 @@ test('compact currency for small, thousand and million values', () => {
   assert.equal(formatCompactCurrency(999_960), 'R$ 1 mi');
   assert.equal(formatCompactCurrency(1_240_000), 'R$ 1,2 mi');
   assert.equal(formatCompactCurrency(-4180), '−R$ 4,2 mil');
-});
-
-test('month param falls back to the current month outside the range', () => {
-  const range = { currentMonth: '2026-10', firstMonth: '2026-03', lastMonth: '2027-10' };
-  assert.equal(resolveMonthParam('2026-09', range), '2026-09');
-  assert.equal(resolveMonthParam(null, range), '2026-10');
-  assert.equal(resolveMonthParam('2026-02', range), '2026-10');
-  assert.equal(resolveMonthParam('2027-11', range), '2026-10');
-  assert.equal(resolveMonthParam('2026-13', range), '2026-10');
-  assert.equal(resolveMonthParam('2027-10', { currentMonth: '2026-10' }), '2027-10');
-});
-
-test('arrows stop at the first month and 12 months ahead', () => {
-  assert.deepEqual(monthNavigation('2026-03', '2026-03', '2027-10'), { previous: null, next: '2026-04' });
-  assert.deepEqual(monthNavigation('2027-10', '2026-03', '2027-10'), { previous: '2027-09', next: null });
-});
-
-test('heading for the current, a past and a future month', () => {
-  const base = { today: '2026-10-27', daysInMonth: 31 };
-  assert.deepEqual(managementHeading({ ...base, month: '2026-10', isCurrent: true, daysElapsed: 27 }), {
-    title: 'Outubro até agora', detail: '27 de 31 dias · fechamento previsto em', showForecast: true,
-  });
-  assert.equal(managementHeading({ ...base, month: '2026-09', isCurrent: false, daysElapsed: null, daysInMonth: 30 }).detail, 'Mês fechado · 30 dias');
-  assert.equal(managementHeading({ ...base, month: '2026-11', isCurrent: false, daysElapsed: null }).title, 'Novembro de 2026');
 });
 
 test('KPI notes as in the canvas', () => {
@@ -88,5 +69,51 @@ test('attention alerts read like the canvas', () => {
   assert.equal(drop.title, 'Diária do Super Luxo caiu R$ 35');
   assert.equal(drop.value, '−R$ 35');
   assert.equal(alertView({ kind: 'season', from: '2026-12-15', until: '2027-03-01', catalogName: null, soldShare: 42, href: '/categoria' }).title, 'Tarifa sazonal começa 15 dez');
-  assert.equal(exportFileName('2026-10'), 'gestao-2026-10.csv');
+  assert.equal(exportFileName('2026-10-01', '2026-10-15'), 'gestao-2026-10-01-a-2026-10-15.csv');
+});
+
+test('period from the URL, the old ?mes= link, and the fallback to the current month', () => {
+  const today = '2026-10-29';
+  assert.deepEqual(resolvePeriodParams({ de: '2026-10-01', ate: '2026-10-15' }, today), { from: '2026-10-01', to: '2026-10-15' });
+  assert.deepEqual(resolvePeriodParams({ mes: '2026-09' }, today), { from: '2026-09-01', to: '2026-09-30' });
+  assert.deepEqual(resolvePeriodParams({}, today), { from: '2026-10-01', to: '2026-10-31' });
+  assert.deepEqual(resolvePeriodParams({ de: '2026-10-15', ate: '2026-10-01' }, today), { from: '2026-10-01', to: '2026-10-31' });
+  assert.deepEqual(resolvePeriodParams({ de: '2025-01-01', ate: '2026-02-01' }, today), { from: '2026-10-01', to: '2026-10-31' });
+  assert.deepEqual(resolvePeriodParams({ de: '2026-02-30', ate: '2026-03-01' }, today), { from: '2026-10-01', to: '2026-10-31' });
+});
+
+test('presets as in the picker', () => {
+  assert.deepEqual(periodPresets('2026-10-29').map((preset) => [preset.label, preset.from, preset.to]), [
+    ['Este mês', '2026-10-01', '2026-10-31'],
+    ['Mês passado', '2026-09-01', '2026-09-30'],
+    ['Últimos 30 dias', '2026-09-30', '2026-10-29'],
+    ['Este ano', '2026-01-01', '2026-12-31'],
+  ]);
+});
+
+test('period label and heading', () => {
+  assert.equal(formatPeriod('2026-10-01', '2026-10-31'), '1 out – 31 out 2026');
+  assert.equal(formatPeriod('2025-12-15', '2026-01-10'), '15 dez 2025 – 10 jan 2026');
+  const base = { today: '2026-10-27' };
+  assert.deepEqual(periodHeading({ ...base, from: '2026-10-01', to: '2026-10-31', days: 31, includesToday: true, daysElapsed: 27 }),
+    { title: 'Outubro até agora', detail: '27 de 31 dias · fechamento previsto em', showForecast: true });
+  assert.equal(periodHeading({ ...base, from: '2026-09-01', to: '2026-09-30', days: 30, includesToday: false, daysElapsed: null }).detail, 'Mês fechado · 30 dias');
+  assert.equal(periodHeading({ ...base, from: '2026-09-01', to: '2026-09-15', days: 15, includesToday: false, daysElapsed: null }).title, '1 set – 15 set 2026');
+  assert.equal(periodHeading({ ...base, from: '2026-11-01', to: '2026-11-30', days: 30, includesToday: false, daysElapsed: null }).detail, 'Só noites já reservadas');
+});
+
+test('comparison label, chart title and axis labels', () => {
+  assert.equal(previousPeriodLabel({ from: '2026-09-01', to: '2026-09-30' }, '2026-10-01'), 'set');
+  assert.equal(previousPeriodLabel({ from: '2026-09-16', to: '2026-09-30' }, '2026-10-01'), 'período anterior');
+  assert.equal(chartTitle('week'), 'Receita por semana');
+  assert.equal(groupAxisLabel({ start: '2026-10-08' }, 'day', 7, true), '8');
+  assert.equal(groupAxisLabel({ start: '2026-10-09' }, 'day', 8, true), '');
+  assert.equal(groupAxisLabel({ start: '2026-03-01' }, 'month', 2, false), 'mar');
+});
+
+test('picker calendar weeks start on Sunday', () => {
+  const weeks = calendarWeeks('2026-10');
+  assert.deepEqual(weeks[0], [null, null, null, null, '2026-10-01', '2026-10-02', '2026-10-03']);
+  assert.equal(weeks.flat().filter(Boolean).length, 31);
+  assert.ok(weeks.every((week) => week.length === 7));
 });
