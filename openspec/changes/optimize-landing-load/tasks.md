@@ -10,4 +10,4 @@
 
 ## 3. Medir depois
 
-- [ ] 3.1 Rodar o mesmo teste e anotar o antes e depois em `results.md`.
+- [x] 3.1 Rodar o mesmo teste e anotar o antes e depois em `results.md`.
