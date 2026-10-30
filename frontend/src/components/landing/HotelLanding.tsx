@@ -77,7 +77,7 @@ export default function HotelLanding() {
             <p className={styles.eyebrow}>O hotel</p>
             <h2 id="intro-title">Há 30 anos, o verão da família.</h2>
             <p>O Marazul recebe famílias em Curumim há 30 anos. Muitas voltam todo verão, na mesma época, há muitos anos.</p>
-            <p>Enquanto as crianças se dividem entre a piscina infantil e o espaço kids, os adultos ficam na beira da piscina. O mar está a três quadras, descendo a Avenida Aimoré.</p>
+            <p>Enquanto as crianças se dividem entre a piscina infantil e o espaço kids, os adultos ficam na beira da piscina. O mar fica a três quadras do hotel.</p>
             <dl className={styles.introStats}>
               <div><dt>30 anos</dt><dd>construindo lazer em Curumim</dd></div>
               <div><dt>Família</dt><dd>hóspedes que voltam todo verão</dd></div>
