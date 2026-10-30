@@ -59,7 +59,7 @@ export default function HotelLanding() {
           </div>
           <div className={styles.heroContent}>
             <p className={styles.heroLocation}><MapPin aria-hidden="true" />Curumim · Litoral Norte gaúcho</p>
-            <h1 id="hero-title" data-reveal="rise">Dias leves a três quadras do mar.</h1>
+            <h1 id="hero-title">Dias leves a três quadras do mar.</h1>
             <p className={styles.heroSubtitle}>Piscinas, café da manhã e quartos para a família inteira, na avenida principal de Curumim.</p>
             <div className={styles.heroActions}>
               <a className={styles.primaryButton} href={WHATSAPP_RESERVATION_URL} target="_blank" rel="noopener noreferrer">
@@ -69,22 +69,22 @@ export default function HotelLanding() {
             </div>
           </div>
         </section>
-        <ul className={styles.highlights} aria-label="Destaques do hotel">
+        <ul className={styles.highlights} aria-label="Destaques do hotel" data-reveal="stagger">
           {HOTEL_HIGHLIGHTS.map(item => <li key={item.title}><strong>{item.title}</strong><span>{item.text}</span></li>)}
         </ul>
         <section className={styles.intro} id="o-hotel" aria-labelledby="intro-title">
-          <div className={styles.introText}>
+          <div className={styles.introText} data-reveal="rise">
             <p className={styles.eyebrow}>O hotel</p>
             <h2 id="intro-title">Há 30 anos, o verão da família.</h2>
-            <p>Faz três décadas que o Marazul recebe famílias em Curumim. Muita gente que chegou criança hoje volta com os próprios filhos, no mesmo mês, às vezes no mesmo quarto.</p>
-            <p>É esse o nosso jeito: lazer para todas as idades, equipe que conhece os hóspedes pelo nome e a Avenida Aimoré, a três quadras do mar.</p>
+            <p>O Marazul recebe famílias em Curumim há 30 anos. Muitas voltam todo verão, na mesma época, há muitos anos.</p>
+            <p>Enquanto as crianças se dividem entre a piscina infantil e o espaço kids, os adultos ficam na beira da piscina. O mar está a três quadras, descendo a Avenida Aimoré.</p>
             <dl className={styles.introStats}>
               <div><dt>30 anos</dt><dd>construindo lazer em Curumim</dd></div>
               <div><dt>Família</dt><dd>hóspedes que voltam todo verão</dd></div>
             </dl>
             <a className={styles.textLink} href="#acomodacoes">Escolha o seu quarto <ArrowRight aria-hidden="true" /></a>
           </div>
-          <figure className={styles.introPhoto} data-reveal="rise">
+          <figure className={styles.introPhoto} data-reveal="rise" style={{ animationDelay: "120ms" }}>
             <div>
               <Image src={HOTEL_IMAGES.arrival} alt="Fachada e entrada do Hotel Marazul na Avenida Aimoré" fill sizes="(max-width: 860px) 92vw, 52vw" />
             </div>
@@ -94,7 +94,7 @@ export default function HotelLanding() {
         <HotelSpaces />
         <HotelLeisure />
         <HotelBreakfast />
-        <section className={styles.contact} id="contato" aria-labelledby="contact-title">
+        <section className={styles.contact} id="contato" aria-labelledby="contact-title" data-reveal="stagger">
           <div className={styles.contactCard}>
             <div>
               <p className={styles.eyebrow}>Localização</p>

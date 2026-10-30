@@ -13,12 +13,15 @@ export function useHotelMotion(paused: boolean) {
     const update = () => {
       observer?.disconnect();
       if (paused || preference.matches) {
+        delete root.dataset.motion;
         root.querySelectorAll<HTMLElement>("[data-reveal]").forEach(node => {
           node.dataset.seen = "true";
           delete node.dataset.entered;
         });
         return;
       }
+      // Só esconde o que ainda vai entrar depois que o observador existe; sem JS tudo aparece.
+      root.dataset.motion = "ready";
       observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
           if (entry.isIntersecting) {
@@ -28,7 +31,7 @@ export function useHotelMotion(paused: boolean) {
             observer?.unobserve(node);
           }
         });
-      }, { threshold: 0.12 });
+      }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
       root.querySelectorAll("[data-reveal]:not([data-seen])").forEach(node => observer?.observe(node));
     };
     update();

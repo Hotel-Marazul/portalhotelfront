@@ -127,7 +127,6 @@
 .bento li:nth-child(2) { grid-row: span 2; }
 .bento li:nth-child(n + 5) { grid-column: span 2; }
 .bento button { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: none; border-radius: var(--radius); overflow: hidden; background: var(--foam); text-align: left; }
-.bento img { transition: transform .5s ease; }
 .bento button:hover img { transform: scale(1.04); }
 .bento button span { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; padding: 40px 18px 16px; color: #fff; font-size: 14px; background: linear-gradient(180deg, rgba(8, 36, 46, 0), rgba(8, 36, 46, .78)); }
 .bento button strong { font-family: var(--display); font-weight: 500; font-size: 22px; line-height: 1.2; }
@@ -188,11 +187,36 @@
 .lightboxBar svg { width: 18px; height: 18px; }
 
 /* Movimento */
-.photoTransition { animation: dissolve .35s ease-out; }
-.landing [data-reveal] { opacity: 1; }
-.landing [data-entered="true"][data-reveal="rise"] { animation: rise .6s cubic-bezier(.2, .7, .2, 1) both; }
-@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes dissolve { from { opacity: .3; } to { opacity: 1; } }
+/* Leve e curto: entra subindo uns pixels, uma vez só. */
+:root:has(.landing) { scroll-behavior: smooth; }
+.landing { --ease: cubic-bezier(.22, .8, .24, 1); }
+.photoTransition { animation: dissolve .45s ease-out; }
+.heroMedia img { animation: heroSettle 2.4s var(--ease) both; }
+.heroContent > * { animation: rise .9s var(--ease) both; }
+.heroContent > :nth-child(2) { animation-delay: .12s; }
+.heroContent > :nth-child(3) { animation-delay: .24s; }
+.heroContent > :nth-child(4) { animation-delay: .36s; }
+.landing[data-motion="ready"] [data-reveal="rise"]:not([data-seen]),
+.landing[data-motion="ready"] [data-reveal="stagger"]:not([data-seen]) > * { opacity: 0; }
+.landing [data-entered="true"][data-reveal="rise"] { animation: rise .8s var(--ease) both; }
+.landing [data-entered="true"][data-reveal="stagger"] > * { animation: rise .8s var(--ease) both; }
+.landing [data-entered="true"][data-reveal="stagger"] > :nth-child(2) { animation-delay: .08s; }
+.landing [data-entered="true"][data-reveal="stagger"] > :nth-child(3) { animation-delay: .16s; }
+.landing [data-entered="true"][data-reveal="stagger"] > :nth-child(4) { animation-delay: .24s; }
+.landing [data-entered="true"][data-reveal="stagger"] > :nth-child(5) { animation-delay: .32s; }
+.landing [data-entered="true"][data-reveal="stagger"] > :nth-child(6) { animation-delay: .4s; }
+.roomPanel { animation: dissolve .5s ease-out; }
+.primaryButton:hover, .headerBooking:hover, .ghostButton:hover { transform: translateY(-1px); }
+.bento button { transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.bento button:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(16, 48, 58, .16); }
+.bento img { transition: transform .9s var(--ease); }
+.thumbs button { transition: opacity .25s, border-color .25s, transform .25s var(--ease); }
+.thumbs button:hover { transform: translateY(-2px); }
+.floatingWhatsapp { animation: popIn .6s var(--ease) 1.2s both; }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes dissolve { from { opacity: .25; } to { opacity: 1; } }
+@keyframes heroSettle { from { transform: scale(1.07); } to { transform: scale(1); } }
+@keyframes popIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 1080px) {
   .navigation { gap: 16px; }
@@ -256,4 +280,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .landing *, .landing *::before, .landing *::after { animation: none !important; transition: none !important; }
+  :root:has(.landing) { scroll-behavior: auto; }
 }

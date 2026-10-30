@@ -14,12 +14,12 @@ export default function HotelSpaces() {
 
   return (
     <section id="acomodacoes" className={styles.rooms} aria-labelledby="rooms-title">
-      <div className={styles.sectionHeading}>
+      <div className={styles.sectionHeading} data-reveal="rise">
         <p className={styles.eyebrow}>Acomodações</p>
         <h2 id="rooms-title">Quatro jeitos de ficar.</h2>
         <p>Do apartamento prático para a família ao Super Luxo com dois ambientes. Veja as fotos de cada um.</p>
       </div>
-      <div className={styles.roomTabs} role="group" aria-label="Escolha uma categoria de acomodação">
+      <div className={styles.roomTabs} data-reveal="rise" role="group" aria-label="Escolha uma categoria de acomodação">
         {ACCOMMODATIONS.map((item, index) => (
           <button type="button" key={item.name} aria-pressed={roomIndex === index}
             aria-controls="room-details" onClick={() => setRoomIndex(index)}>
@@ -40,7 +40,7 @@ function RoomPanel({ room }: { room: Accommodation }) {
   const step = (delta: number) => setPhotoIndex(index => (index + delta + room.photos.length) % room.photos.length);
 
   return (
-    <div className={styles.roomPanel} id="room-details" data-reveal="rise">
+    <div className={styles.roomPanel} id="room-details">
       <div className={styles.roomGallery}>
         <div className={styles.roomPhoto}>
           <Image key={photo.src} className={styles.photoTransition} src={photo.src} alt={photo.alt}
