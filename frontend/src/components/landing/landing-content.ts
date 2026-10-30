@@ -25,6 +25,7 @@ export const LANDING_NAVIGATION = [
   { label: "Acomodações", href: "#acomodacoes" },
   { label: "Lazer", href: "#lazer" },
   { label: "Café da manhã", href: "#cafe-da-manha" },
+  { label: "Avaliações", href: "#avaliacoes" },
   { label: "Localização", href: "#contato" },
 ];
 
@@ -32,7 +33,7 @@ export const LEISURE_PHOTOS: (HotelPhoto & { title: string })[] = [
   { src: site("piscina.jpg"), title: "Piscinas", caption: "Adulto e infantil, com espreguiçadeiras e guarda-sóis.", alt: "Piscina do Hotel Marazul sob céu azul, com guarda-sóis e espreguiçadeiras" },
   { src: site("espaco-kids.jpg"), title: "Espaço kids", caption: "Piscina de bolinhas, balanço e brinquedos.", alt: "Espaço kids com piscina de bolinhas, balanço e brinquedos" },
   { src: "/hotel/tratadas/sala-de-jogos.jpg", title: "Sala de jogos", caption: "Sinuca, pebolim e tênis de mesa.", alt: "Sala de jogos com mesas de sinuca, tênis de mesa e pebolim" },
-  { src: "/hotel/tratadas/lobby.jpg", title: "Sala de estar", caption: "Para ler, conversar ou não fazer nada.", alt: "Sala de estar com sofás, poltronas e plantas" },
+  { src: "/hotel/tratadas/lobby.jpg", title: "Sala de estar", caption: "Sofás e poltronas para a conversa depois da praia.", alt: "Sala de estar com sofás, poltronas e plantas" },
   { src: site("piscina-escada.jpg"), title: "Água azulzinha", caption: "Um mergulho no meio da tarde.", alt: "Escada e degraus da piscina com azulejos azuis" },
   { src: site("espaco-kids-2.jpg"), title: "Brincar junto", caption: "Cantinho das crianças ao lado da sala de estar.", alt: "Espaço kids com gangorras, mesinhas e tapete colorido" },
 ];
@@ -123,4 +124,15 @@ export const ACCOMMODATIONS: Accommodation[] = [
       ]).map(photo => ({ ...photo, caption: "Com sacada conjugada" })),
     ],
   },
+];
+
+// Nota e trechos copiados do Google Maps em 2026-10-29; conferir de tempos em tempos.
+export const GOOGLE_REVIEWS_URL = "https://maps.google.com/?cid=3893630669646209356";
+export const GOOGLE_RATING = { score: "4,3", count: 200 };
+
+export const GUEST_REVIEWS = [
+  { name: "Maria Regina R.", when: "2 anos atrás", text: "Há mais de 20 anos frequento o hotel! A cada ano tem melhorias no sentido de atender às demandas e sugestões dos clientes." },
+  { name: "Camila R.", when: "2 anos atrás", text: "A simpatia desde o primeiro contato é de se admirar, impossível não se sentir acolhido." },
+  { name: "Rafaela A.", when: "2 anos atrás", text: "Terceiro veraneio aqui e continuarei voltando! Equipe proprietária atenciosa, quartos ótimos." },
+  { name: "Brenda", when: "7 meses atrás", text: "Café da manhã é muito bom com muita variedade, a piscina é ótima, sempre bem limpa e organizada." },
 ];

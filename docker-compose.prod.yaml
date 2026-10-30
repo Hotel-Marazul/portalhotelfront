@@ -34,6 +34,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: https://app.${DOMAIN:?DOMAIN is required.}
         NEXT_PUBLIC_HOTEL_TIMEZONE: ${HOTEL_TIMEZONE:-America/Sao_Paulo}
+        SITE_URL: https://${DOMAIN}
     <<: *restart
     environment:
       SITE_URL: https://${DOMAIN}

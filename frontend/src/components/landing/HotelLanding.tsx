@@ -6,11 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Clock, MapPin, Menu, X } from "lucide-react";
 import WhatsappIcon from "./WhatsappIcon";
 import HotelLogo from "../layout/HotelLogo";
-import { HOTEL_HIGHLIGHTS, HOTEL_IMAGES, LANDING_NAVIGATION, WHATSAPP_RESERVATION_URL } from "./landing-content";
+import { GOOGLE_RATING, HOTEL_HIGHLIGHTS, HOTEL_IMAGES, LANDING_NAVIGATION, WHATSAPP_RESERVATION_URL } from "./landing-content";
 import { useHotelMotion } from "./useHotelMotion";
 import HotelSpaces from "./HotelSpaces";
 import HotelBreakfast from "./HotelBreakfast";
 import HotelLeisure from "./HotelLeisure";
+import HotelReviews from "./HotelReviews";
 import { fraunces } from "../../styles/fonts";
 import styles from "./landing.module.css";
 
@@ -45,7 +46,7 @@ export default function HotelLanding() {
           {LANDING_NAVIGATION.map(item => <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</a>)}
         </nav>
         <a className={styles.headerBooking} href={WHATSAPP_RESERVATION_URL} target="_blank" rel="noopener noreferrer">
-          <WhatsappIcon aria-hidden="true" /><span>Reservar</span>
+          <WhatsappIcon aria-hidden="true" /><span>Reservar<span className={styles.longLabel}> pelo WhatsApp</span></span>
         </a>
         <button type="button" ref={menuButtonRef} className={styles.menuButton}
           aria-expanded={menuOpen} aria-controls="hotel-navigation" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
@@ -59,8 +60,8 @@ export default function HotelLanding() {
           </div>
           <div className={styles.heroContent}>
             <p className={styles.heroLocation}><MapPin aria-hidden="true" />Curumim · Litoral Norte gaúcho</p>
-            <h1 id="hero-title">Dias leves a três quadras do mar.</h1>
-            <p className={styles.heroSubtitle}>Piscinas, café da manhã e quartos para a família inteira, na avenida principal de Curumim.</p>
+            <h1 id="hero-title">Há 30 anos, o verão das famílias em Curumim.</h1>
+            <p className={styles.heroSubtitle}>Piscinas, espaço kids e café da manhã, a três quadras do mar.</p>
             <div className={styles.heroActions}>
               <a className={styles.primaryButton} href={WHATSAPP_RESERVATION_URL} target="_blank" rel="noopener noreferrer">
                 <WhatsappIcon aria-hidden="true" />Consultar datas
@@ -75,12 +76,12 @@ export default function HotelLanding() {
         <section className={styles.intro} id="o-hotel" aria-labelledby="intro-title">
           <div className={styles.introText} data-reveal="rise">
             <p className={styles.eyebrow}>O hotel</p>
-            <h2 id="intro-title">Há 30 anos, o verão da família.</h2>
-            <p>O Marazul recebe famílias em Curumim há 30 anos. Muitas voltam todo verão, na mesma época, há muitos anos.</p>
+            <h2 id="intro-title">Um hotel de família, atendido pelos donos.</h2>
+            <p>Quem recebe você no Marazul é a família dos donos. Muitos hóspedes voltam todo verão, na mesma época, há muitos anos.</p>
             <p>Enquanto as crianças se dividem entre a piscina infantil e o espaço kids, os adultos ficam na beira da piscina. O mar fica a três quadras do hotel.</p>
             <dl className={styles.introStats}>
-              <div><dt>30 anos</dt><dd>construindo lazer em Curumim</dd></div>
-              <div><dt>Família</dt><dd>hóspedes que voltam todo verão</dd></div>
+              <div><dt>{GOOGLE_RATING.score} no Google</dt><dd>{GOOGLE_RATING.count} avaliações de hóspedes</dd></div>
+              <div><dt>21 verões</dt><dd>de uma hóspede que sempre volta</dd></div>
             </dl>
             <a className={styles.textLink} href="#acomodacoes">Escolha o seu quarto <ArrowRight aria-hidden="true" /></a>
           </div>
@@ -94,6 +95,7 @@ export default function HotelLanding() {
         <HotelSpaces />
         <HotelLeisure />
         <HotelBreakfast />
+        <HotelReviews />
         <section className={styles.contact} id="contato" aria-labelledby="contact-title" data-reveal="stagger">
           <div className={styles.contactCard}>
             <div>

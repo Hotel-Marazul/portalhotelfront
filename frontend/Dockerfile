@@ -3,7 +3,10 @@ FROM node:22-slim AS build
 WORKDIR /app
 ARG NEXT_PUBLIC_API_URL
 ARG NEXT_PUBLIC_HOTEL_TIMEZONE=America/Sao_Paulo
+# A landing é gerada no build: sem o domínio aqui, ela sai sem imagem de compartilhamento.
+ARG SITE_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    SITE_URL=$SITE_URL \
     NEXT_PUBLIC_HOTEL_TIMEZONE=$NEXT_PUBLIC_HOTEL_TIMEZONE \
     NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
