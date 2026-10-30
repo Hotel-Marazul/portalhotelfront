@@ -3,14 +3,20 @@ import { existsSync } from "node:fs";
 import test from "node:test";
 import * as content from "../src/components/landing/landing-content.ts";
 
-test("the public gallery and rooms use the ten approved, existing photos", () => {
-  const images = [content.HOTEL_IMAGES?.pool, content.HOTEL_IMAGES?.arrival,
-    content.HOTEL_IMAGES?.breakfast, content.HOTEL_IMAGES?.restaurant,
-    ...content.ACCOMMODATIONS.map(room => room.image), ...content.LANDING_GALLERY.map(photo => photo.src)];
-  assert.equal(new Set(images).size, 10);
+test("every landing photo exists under /hotel and has alt text", () => {
+  const photos = [...content.LEISURE_PHOTOS, ...content.ACCOMMODATIONS.flatMap(room => room.photos)];
+  const images = [...Object.values(content.HOTEL_IMAGES), ...photos.map(photo => photo.src)];
   for (const image of images) {
-    assert.match(image ?? "", /^\/hotel\/tratadas\//);
+    assert.match(image ?? "", /^\/hotel\/(tratadas|site)\//);
     assert.ok(existsSync(new URL(`../public${image}`, import.meta.url)), image);
+  }
+  for (const photo of photos) assert.ok(photo.alt?.trim(), photo.src);
+});
+
+test("each room category has its own photo gallery", () => {
+  for (const room of content.ACCOMMODATIONS) {
+    assert.ok(room.photos.length > 0, room.name);
+    assert.equal(new Set(room.photos.map(photo => photo.src)).size, room.photos.length, room.name);
   }
 });
 
