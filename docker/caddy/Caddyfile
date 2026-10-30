@@ -26,6 +26,16 @@
 	reverse_proxy frontend:3000
 }
 
+# Domínio extra (ex.: o .com quando o principal é o .com.br): tudo redireciona para o principal.
+# Sem ALT_DOMAIN o bloco fica num nome .localhost, que não pede certificado ao Let's Encrypt.
+{$ALT_DOMAIN:alt.localhost}, www.{$ALT_DOMAIN:alt.localhost} {
+	redir https://{$DOMAIN}{uri} permanent
+}
+
+app.{$ALT_DOMAIN:alt.localhost} {
+	redir https://app.{$DOMAIN}{uri} permanent
+}
+
 # Portal e API na mesma origem: sem CORS no navegador, cookie preso a este host.
 app.{$DOMAIN} {
 	import common

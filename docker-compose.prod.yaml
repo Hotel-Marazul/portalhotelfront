@@ -17,6 +17,8 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?DOMAIN is required, e.g. hotelmarazul.com}
       ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is required for Let's Encrypt.}
+      # Vazio quebraria o Caddyfile ("www."): sem domínio extra, cai num nome .localhost.
+      ALT_DOMAIN: ${ALT_DOMAIN:-alt.localhost}
     volumes:
       # A pasta, não o arquivo: o git troca o arquivo a cada deploy e um bind de arquivo ficaria na versão velha.
       - ./docker/caddy:/etc/caddy:ro
