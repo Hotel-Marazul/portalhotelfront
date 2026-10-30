@@ -5,8 +5,8 @@ const siteUrl = process.env.SITE_URL;
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,
-  title: "Hotel Marazul | Seu tempo de descanso em Curumim",
-  description: "Conheça o Hotel Marazul em Curumim, RS. Acomodações, piscinas e momentos para aproveitar o litoral com a família. Planeje sua estadia com a nossa equipe.",
+  title: "Hotel Marazul | Há 30 anos, o verão da família em Curumim",
+  description: "Há 30 anos recebendo famílias em Curumim, RS, a três quadras do mar. Quatro categorias de apartamentos, piscinas, espaço kids e café da manhã.",
   openGraph: {
     title: "Hotel Marazul — Curumim, RS",
     description: "Dias leves. Boas lembranças. Conheça o seu próximo descanso em Curumim.",

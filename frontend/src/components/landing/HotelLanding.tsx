@@ -2,22 +2,32 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { ArrowDown, MapPin, Menu, Pause, Play, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Clock, MapPin, Menu, X } from "lucide-react";
 import WhatsappIcon from "./WhatsappIcon";
 import HotelLogo from "../layout/HotelLogo";
-import { HOTEL_IMAGES, LANDING_NAVIGATION, WHATSAPP_RESERVATION_URL } from "./landing-content";
+import { HOTEL_HIGHLIGHTS, HOTEL_IMAGES, LANDING_NAVIGATION, WHATSAPP_RESERVATION_URL } from "./landing-content";
 import { useHotelMotion } from "./useHotelMotion";
 import HotelSpaces from "./HotelSpaces";
 import HotelBreakfast from "./HotelBreakfast";
 import HotelLeisure from "./HotelLeisure";
+import { fraunces } from "../../styles/fonts";
 import styles from "./landing.module.css";
+
+const MAP_URL = "https://www.google.com/maps/search/?api=1&query=Hotel+Marazul+Avenida+Aimor%C3%A9+250+Curumim";
 
 export default function HotelLanding() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [paused, setPaused] = useState(false);
-  const rootRef = useHotelMotion(paused);
+  const [scrolled, setScrolled] = useState(false);
+  const rootRef = useHotelMotion(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
 
   const closeMenu = () => {
     setMenuOpen(false);
@@ -25,89 +35,96 @@ export default function HotelLanding() {
   };
 
   return (
-    <div ref={rootRef} className={styles.landing} data-paused={paused}>
+    <div ref={rootRef} className={`${styles.landing} ${fraunces.variable}`}>
       <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
-      <header className={styles.header} onKeyDown={event => {
+      <header className={styles.header} data-scrolled={scrolled || menuOpen} onKeyDown={event => {
         if (event.key === "Escape" && menuOpen) closeMenu();
       }}>
         <Link href="/" className={styles.logo} aria-label="Hotel Marazul, início"><HotelLogo /></Link>
-        <button type="button" ref={menuButtonRef} className={styles.menuButton}
-          aria-expanded={menuOpen} aria-controls="hotel-navigation" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
-          onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}</button>
         <nav className={styles.navigation} aria-label="Navegação do hotel" id="hotel-navigation" data-open={menuOpen}>
           {LANDING_NAVIGATION.map(item => <a key={item.href} href={item.href} onClick={() => setMenuOpen(false)}>{item.label}</a>)}
         </nav>
         <a className={styles.headerBooking} href={WHATSAPP_RESERVATION_URL} target="_blank" rel="noopener noreferrer">
-          <WhatsappIcon aria-hidden="true" />Consultar estadia
+          <WhatsappIcon aria-hidden="true" /><span>Reservar</span>
         </a>
+        <button type="button" ref={menuButtonRef} className={styles.menuButton}
+          aria-expanded={menuOpen} aria-controls="hotel-navigation" aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+          onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}</button>
       </header>
       <main id="conteudo" tabIndex={-1}>
         <section className={styles.hero} aria-labelledby="hero-title">
-          <p className={styles.heroLocation}><MapPin aria-hidden="true" />Curumim, Rio Grande do Sul</p>
-          <h1 id="hero-title" data-reveal="title">Dias leves.<br />Boas lembranças.</h1>
-          <p className={styles.heroSubtitle}>Seu descanso a três quadras do mar.</p>
-          <div className={styles.heroFrame} data-reveal="frame">
-            <div className={styles.heroMedia}>
-              <Image src={HOTEL_IMAGES.pool} alt="Piscinas e pátio do Hotel Marazul, com cadeiras e guarda-sóis"
-                fill priority sizes="(max-width: 760px) 94vw, 90vw" />
+          <div className={styles.heroMedia}>
+            <Image src={HOTEL_IMAGES.pool} alt="Piscina adulto e piscina infantil no pátio do Hotel Marazul"
+              fill preload sizes="100vw" />
+          </div>
+          <div className={styles.heroContent}>
+            <p className={styles.heroLocation}><MapPin aria-hidden="true" />Curumim · Litoral Norte gaúcho</p>
+            <h1 id="hero-title" data-reveal="rise">Dias leves a três quadras do mar.</h1>
+            <p className={styles.heroSubtitle}>Piscinas, café da manhã e quartos para a família inteira, na avenida principal de Curumim.</p>
+            <div className={styles.heroActions}>
+              <a className={styles.primaryButton} href={WHATSAPP_RESERVATION_URL} target="_blank" rel="noopener noreferrer">
+                <WhatsappIcon aria-hidden="true" />Consultar datas
+              </a>
+              <a className={styles.ghostButton} href="#acomodacoes">Ver acomodações <ArrowRight aria-hidden="true" /></a>
             </div>
           </div>
-          <div className={styles.heroFooter}>
-            <span>Um lugar para voltar.</span>
-            <a href="#o-hotel">Conheça o Marazul <ArrowDown aria-hidden="true" /></a>
-            <button type="button" onClick={() => setPaused(!paused)} aria-pressed={paused}>
-              {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
-              {paused ? "Retomar movimento" : "Pausar movimento"}
-            </button>
-          </div>
         </section>
+        <ul className={styles.highlights} aria-label="Destaques do hotel">
+          {HOTEL_HIGHLIGHTS.map(item => <li key={item.title}><strong>{item.title}</strong><span>{item.text}</span></li>)}
+        </ul>
         <section className={styles.intro} id="o-hotel" aria-labelledby="intro-title">
-          <figure className={styles.introFigure}>
-            <div className={styles.introPhoto}>
-              <Image src={HOTEL_IMAGES.arrival} alt="Fachada e entrada do Hotel Marazul na Avenida Aimoré"
-                fill sizes="(max-width: 760px) 92vw, 47vw" />
+          <div className={styles.introText}>
+            <p className={styles.eyebrow}>O hotel</p>
+            <h2 id="intro-title">Há 30 anos, o verão da família.</h2>
+            <p>Faz três décadas que o Marazul recebe famílias em Curumim. Muita gente que chegou criança hoje volta com os próprios filhos, no mesmo mês, às vezes no mesmo quarto.</p>
+            <p>É esse o nosso jeito: lazer para todas as idades, equipe que conhece os hóspedes pelo nome e a Avenida Aimoré, a três quadras do mar.</p>
+            <dl className={styles.introStats}>
+              <div><dt>30 anos</dt><dd>construindo lazer em Curumim</dd></div>
+              <div><dt>Família</dt><dd>hóspedes que voltam todo verão</dd></div>
+            </dl>
+            <a className={styles.textLink} href="#acomodacoes">Escolha o seu quarto <ArrowRight aria-hidden="true" /></a>
+          </div>
+          <figure className={styles.introPhoto} data-reveal="rise">
+            <div>
+              <Image src={HOTEL_IMAGES.arrival} alt="Fachada e entrada do Hotel Marazul na Avenida Aimoré" fill sizes="(max-width: 860px) 92vw, 52vw" />
             </div>
             <figcaption>Av. Aimoré, 250. Pode chegar.</figcaption>
           </figure>
-          <div className={styles.introText}>
-            <p>Bem-vindo ao Hotel Marazul</p>
-            <h2 id="intro-title">Uma pausa<br />que faz bem.</h2>
-            <p>Tem coisa que só os dias de praia têm. A conversa que se estende, o mergulho no meio da tarde, a vontade de ficar mais um pouquinho.</p>
-            <p>Na avenida principal de Curumim, estamos a três quadras do mar e bem perto do que importa: tempo com quem você gosta.</p>
-            <a className={styles.textLink} href="#acomodacoes">Encontre o seu cantinho</a>
-          </div>
         </section>
         <HotelSpaces />
-        <HotelBreakfast />
         <HotelLeisure />
+        <HotelBreakfast />
         <section className={styles.contact} id="contato" aria-labelledby="contact-title">
-          <div className={styles.contactLocation}>
-            <div><MapPin className={styles.pin} aria-hidden="true" /><h2 id="contact-title">Um endereço<br />para guardar.</h2></div>
-            <div className={styles.contactDetails}>
+          <div className={styles.contactCard}>
+            <div>
+              <p className={styles.eyebrow}>Localização</p>
+              <h2 id="contact-title">Um endereço para guardar.</h2>
               <address>Avenida Aimoré, 250<br />Curumim, Capão da Canoa — RS</address>
               <p>A três quadras da praia.</p>
-              <a className={styles.textLink} href="https://www.google.com/maps/search/?api=1&query=Hotel+Marazul+Avenida+Aimor%C3%A9+250+Curumim"
-                target="_blank" rel="noopener noreferrer">Abrir no mapa</a>
-              <dl className={styles.contactHours}><div><dt>Check-in</dt><dd>A partir das 14h</dd></div><div><dt>Check-out</dt><dd>Até as 12h</dd></div></dl>
+              <a className={styles.textLink} href={MAP_URL} target="_blank" rel="noopener noreferrer">Abrir no mapa <ArrowRight aria-hidden="true" /></a>
             </div>
+            <dl className={styles.contactHours}>
+              <div><dt><Clock aria-hidden="true" />Check-in</dt><dd>a partir das 14h</dd></div>
+              <div><dt><Clock aria-hidden="true" />Check-out</dt><dd>até as 12h</dd></div>
+            </dl>
           </div>
           <div className={styles.contactInvitation}>
-            <p>A próxima lembrança é sua.</p>
-            <h3>Vamos combinar<br />seus dias por aqui?</h3>
+            <h3>Vamos combinar seus dias por aqui?</h3>
+            <p>Consulte datas, acomodações e valores com a nossa equipe.</p>
             <a className={styles.primaryButton} href={WHATSAPP_RESERVATION_URL} target="_blank" rel="noopener noreferrer">
               <WhatsappIcon aria-hidden="true" />Conversar no WhatsApp
             </a>
-            <p>Consulte datas, acomodações e valores com a nossa equipe.</p>
             <a className={styles.phone} href="tel:+5551982180262">(51) 9 8218-0262</a>
           </div>
         </section>
       </main>
       <footer className={styles.footer}>
-        <Link href="/" aria-label="Hotel Marazul, início"><HotelLogo /></Link>
-        <p>Curumim fica na memória.</p>
+        <Link href="/" className={styles.footerLogo} aria-label="Hotel Marazul, início"><HotelLogo /></Link>
         <nav aria-label="Links do rodapé">{LANDING_NAVIGATION.map(item => <a key={item.href} href={item.href}>{item.label}</a>)}</nav>
         <div className={styles.footerBase}><span>Hotel Marazul · Curumim, RS</span><Link href="/login">Acesso da equipe</Link></div>
       </footer>
+      <a className={styles.floatingWhatsapp} href={WHATSAPP_RESERVATION_URL} target="_blank" rel="noopener noreferrer"
+        aria-label="Conversar no WhatsApp"><WhatsappIcon aria-hidden="true" /></a>
     </div>
   );
 }
