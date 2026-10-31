@@ -193,7 +193,8 @@ test("no mês atual, os indicadores param em hoje e o resto é já reservado", a
   assert.equal(body.kpis.forecast, tomorrowInMonth ? 800 : 300);
   assert.equal(body.kpis.booked, tomorrowInMonth ? 500 : 0);
   assert.equal(body.kpis.occupancy, Math.round((1 / (3 * elapsed)) * 1000) / 10);
-  assert.equal(body.previousPeriod?.days ?? elapsed, elapsed);
+  // O comparativo para no fim do mês anterior quando ele é mais curto.
+  assert.equal(body.previousPeriod.days, Math.min(elapsed, daysInMonth(month)));
   assert.equal(body.daily.length, daysInMonth(currentMonth));
 });
 

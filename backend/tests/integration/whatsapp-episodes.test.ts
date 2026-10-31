@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
-import test from "node:test";
+import test, { after } from "node:test";
 import { pool } from "../../src/db/client.js";
 import { initializeDatabase } from "../../src/db/init.js";
 import { closeIdleEpisodes } from "../../src/modules/whatsapp/jobs.js";
@@ -9,7 +9,7 @@ import { ingestWebhookPayload } from "../../src/modules/whatsapp/ingestion.servi
 
 const inbound = JSON.parse(readFileSync("tests/fixtures/whatsapp/messages-upsert-inbound-text.json", "utf8"));
 
-test("fecha atendimento ocioso e abre outro sem perder o desfecho", async () => {
+async function verifyIdleEpisode(triageStatus: "idle" | "pending" | "running") {
   await initializeDatabase();
   const contactId = randomUUID();
   const conversationId = randomUUID();
@@ -26,8 +26,8 @@ test("fecha atendimento ocioso e abre outro sem perder o desfecho", async () => 
     await pool.query(
       `INSERT INTO whatsapp_conversations
        (id, contact_id, last_message_at, awaiting_since, unread_count, triage_status)
-       VALUES ($1, $2, NOW() - INTERVAL '8 days', NOW() - INTERVAL '8 days', 3, 'pending')`,
-      [conversationId, contactId]
+       VALUES ($1, $2, NOW() - INTERVAL '8 days', NOW() - INTERVAL '8 days', 3, $3)`,
+      [conversationId, contactId, triageStatus]
     );
     await pool.query(
       `INSERT INTO whatsapp_episodes
@@ -62,9 +62,16 @@ test("fecha atendimento ocioso e abre outro sem perder o desfecho", async () => 
       "SELECT awaiting_since::text, unread_count, triage_status FROM whatsapp_conversations WHERE id = $1",
       [conversationId]
     );
-    assert.equal(conversationAfterClose.rows[0]?.awaiting_since, null);
-    assert.equal(conversationAfterClose.rows[0]?.unread_count, 0);
-    assert.equal(conversationAfterClose.rows[0]?.triage_status, "idle");
+    const conversation = conversationAfterClose.rows[0];
+    assert.ok(conversation);
+    assert.equal(conversation.triage_status, triageStatus);
+    if (triageStatus === "idle") {
+      assert.equal(conversation.awaiting_since, null);
+      assert.equal(conversation.unread_count, 0);
+    } else {
+      assert.ok(conversation.awaiting_since, "A releitura solicitada deve permanecer na fila.");
+      assert.equal(conversation.unread_count, 3);
+    }
 
     await ingestWebhookPayload({
       ...inbound,
@@ -95,6 +102,12 @@ test("fecha atendimento ocioso e abre outro sem perder o desfecho", async () => 
     assert.equal(episodes.rows[1]?.outcome, null);
   } finally {
     await pool.query("DELETE FROM whatsapp_contacts WHERE id = $1", [contactId]);
-    await pool.end();
   }
-});
+}
+
+for (const triageStatus of ["idle", "pending", "running"] as const) {
+  test(`fecha atendimento ocioso e reabre sem perder o desfecho (triagem ${triageStatus})`,
+    () => verifyIdleEpisode(triageStatus));
+}
+
+after(() => pool.end());

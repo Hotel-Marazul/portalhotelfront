@@ -164,7 +164,7 @@ test("fatos da conversa não expõem PII e reutilizam o preço da cotação", { 
       });
       assert.equal(quote.status, 200);
       const quoteBody = await quote.json() as { pricing: { totalPrice: number } };
-      const categoryPrice = facts.prices.find((price) => price.category === `${category} — ${label}`);
+      const categoryPrice = facts.prices.find((price) => price.category === `${category} — ${label} — tarifa padrão`);
       assert.equal(categoryPrice?.total, quoteBody.pricing.totalPrice.toFixed(2), label);
     }
   } finally {

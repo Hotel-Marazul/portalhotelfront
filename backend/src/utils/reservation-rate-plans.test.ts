@@ -10,7 +10,7 @@ const plan: RatePlan = {
 };
 const input: ReservationPricingInput = {
   checkInDate: "2026-12-31", checkOutDate: "2027-01-05", categoryId: "category",
-  guests: [], pricingRules: [], singlePrice: 100, ratePlan: plan
+  guests: [], pricingRules: [], singlePrice: 100, couplePrice: null, ratePlan: plan
 };
 
 test("diária especial cobra o valor por noite e preserva a versão no snapshot", () => {
