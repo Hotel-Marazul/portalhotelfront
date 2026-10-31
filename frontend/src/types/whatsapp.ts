@@ -27,6 +27,7 @@ export interface QueueResponse {
 
 export interface ConversationDetail {
   id: string;
+  triageStatus: "idle" | "pending" | "running" | "done" | "failed" | "skipped";
   contact: {
     id: string;
     displayName: string;
@@ -40,6 +41,7 @@ export interface ConversationDetail {
   position: number | null;
   reasons: Array<{ text: string; weight: number }>;
   reading: {
+    analyzedAt?: string;
     id: string;
     intent: string;
     model: string;
@@ -49,6 +51,15 @@ export interface ConversationDetail {
     adults: number | null;
     childrenAges: number[];
     requests: string[];
+    booking?: {
+      category: { id: string; name: string } | null;
+      mealPlan: "breakfast" | "half_board" | null;
+      reservationName: string | null;
+      city: string | null;
+    } | null;
+    registration?: {
+      cpf: { masked: string; status: "received" | "invalid"; messageId: string } | null;
+    };
     missingFields: string[];
     availability: Array<{ category: string; roomsFree: number }>;
     prices: Array<{ category: string; total: string }>;

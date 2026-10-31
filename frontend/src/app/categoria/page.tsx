@@ -7,6 +7,7 @@ import { useCurrentUser } from "../../hooks/useCurrentUser";
 import type { Category, Room } from "../../utils/models";
 import { formatReservationCalendarDate } from "../../utils/reservation";
 import InactiveRecordsSheet from "../../components/cadastros/InactiveRecordsSheet";
+import RatePlans from "../../components/categorias/RatePlans";
 import CategoriaSheet from "../../components/categorias/CategoriaSheet";
 import HospedesAdicionais from "../../components/categorias/HospedesAdicionais";
 import RegraSheet from "../../components/categorias/RegraSheet";
@@ -125,6 +126,7 @@ export default function CategoriasPage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-6 min-[900px]:min-h-0 min-[900px]:overflow-y-auto">
+          {categoriesState.kind === "ready" && <RatePlans categories={sorted} canEdit={canEdit} />}
           {categoriesState.kind === "ready" && <ValidadeTarifas periods={periods} today={today} categoryCount={sorted.length} />}
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { quickRepliesRouter } from "./quick-replies.routes.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -29,6 +30,7 @@ import {
 } from "./learning.service.js";
 import { runLearningProposals } from "./proposals.job.js";
 import { getWhatsappConfiguration } from "./configuration.service.js";
+import { requestConversationReanalysis } from "./triage.worker.js";
 import { HistorySyncBusyError, runHistorySync } from "./history-sync.service.js";
 import { createEvolutionClient, EvolutionError } from "./evolution-client.js";
 import { contentDispositionFor, mediaContentSecurityPolicy, parseByteRange, servedContentType } from "./media.js";
@@ -237,6 +239,8 @@ whatsappRouter.post(
   })
 );
 
+whatsappRouter.use(quickRepliesRouter);
+
 whatsappRouter.get(
   "/queue",
   validate({ query: whatsappQueueQuerySchema }),
@@ -331,6 +335,7 @@ whatsappRouter.post(
         clientRequestId: req.body.clientRequestId,
         suggestionId: req.body.suggestionId ?? null,
         lastSeenMessageId: req.body.lastSeenMessageId ?? null,
+        quickReplies: req.body.quickReplies,
         force: req.body.force
       });
       res.status(result.statusCode).json(result.message);
@@ -468,6 +473,19 @@ whatsappRouter.post(
       }
       next(error);
     }
+  })
+);
+
+whatsappRouter.post(
+  "/conversations/:id/reanalyze",
+  validate({ params: whatsappContactIdSchema, body: z.object({ ifStale: z.boolean().optional() }).strict().default({}) }),
+  asyncHandler(async (req, res) => {
+    const result = await requestConversationReanalysis(req.params.id, { ifStale: req.body.ifStale });
+    if (result === "not_found") throw new HttpError(404, "Conversa não encontrada.");
+    if (result === "not_waiting") throw new HttpError(409, "A conversa não está aguardando resposta.");
+    if (result === "no_inbound") throw new HttpError(409, "A conversa ainda não tem mensagem recebida.");
+    if (result === "unavailable") throw new HttpError(503, "A IA não está disponível para reanálise.");
+    res.status(result === "cached" ? 200 : 202).json({ status: result });
   })
 );
 

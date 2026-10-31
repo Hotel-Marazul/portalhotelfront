@@ -4,8 +4,9 @@ const isProduction = process.env.NODE_ENV === "production";
 // Em produção a API é a mesma origem (app.hotelmarazul.com/api); em dev é outra porta.
 const apiOrigin = (process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:5000").replace(/\/+$/, "");
 
-// Report-only: o App Router injeta scripts inline e uma CSP imposta sem nonce quebraria
-// páginas em silêncio. As violações aparecem no console; endurecer depois de conferir.
+// O App Router estático precisa dos scripts inline de hidratação. Mantemos essa
+// exceção explícita, mas bloqueamos outras violações em produção. Em desenvolvimento
+// a política apenas relata, para não interromper HMR e as ferramentas do Next.
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isProduction ? "" : " 'unsafe-eval'"}`,
@@ -21,7 +22,7 @@ const contentSecurityPolicy = [
 ].join("; ");
 
 const securityHeaders = [
-  { key: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
+  { key: isProduction ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only", value: contentSecurityPolicy },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

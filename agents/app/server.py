@@ -7,6 +7,7 @@ from app.logger import log_event
 from app.router import create_router
 from app.settings import settings
 from app.whatsapp_router import create_whatsapp_router
+from app.assistant_router import create_assistant_router
 from tools.retrieval import RetrievalPipeline
 from whatsapp.model_client import ModelClient
 
@@ -24,6 +25,7 @@ def create_app(
     )
     app.include_router(create_router())
     app.include_router(create_whatsapp_router(whatsapp_model_client, whatsapp_retrieval))
+    app.include_router(create_assistant_router(whatsapp_model_client))
     return app
 
 

@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useAssistantScreen } from "../assistant/AssistantProvider";
+import type { ScreenContext } from "../assistant/assistant-context";
+import type { RatePlanSelection } from "../categorias/RatePlanSelect";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import apiClient from "../../services/api";
 import type { GuestForm, PricingRule, ReservationDto, ReservationPaymentDto, ReservationStatus } from "../../types/reservations";
@@ -74,6 +77,8 @@ export default function ReservationDrawer({
   const [checkInDate, setCheckInDate] = useState<Date | null>(null);
   const [checkOutDate, setCheckOutDate] = useState<Date | null>(null);
   const [guests, setGuests] = useState<GuestForm[]>([]);
+  const [ratePlan, setRatePlan] = useState<RatePlanSelection>(null);
+  const ratePlanFields = ratePlan ? { ratePlanId: ratePlan.id, ratePlanVersion: ratePlan.version } : { ratePlanId: null };
   const [mealPlan, setMealPlan] = useState<MealPlan>("breakfast");
   const [dailyRateOverride, setDailyRateOverride] = useState("");
   const [discountAmount, setDiscountAmount] = useState("");
@@ -103,6 +108,10 @@ export default function ReservationDrawer({
   const statusSubmittingRef = useRef(false);
 
   const reservationId = reservation?.id ?? null;
+  const assistantContext = useMemo<ScreenContext | null>(() => open && reservationId
+    ? { screen: "reservas", reservationId, filters: {} } : null, [open, reservationId]);
+  useAssistantScreen(assistantContext);
+
 
   // Outra reserva: volta ao Resumo e ao modo pedido pela tela.
   useEffect(() => {
@@ -116,8 +125,9 @@ export default function ReservationDrawer({
     setCheckInDate(parseReservationPickerDate(source.checkInDate));
     setCheckOutDate(parseReservationPickerDate(source.checkOutDate));
     setGuests(source.guests.map((g) => ({ id: g.id, name: g.name, age: g.age, pricingRuleId: g.pricingRuleId || null })));
+    setRatePlan(source.pricing?.ratePlan ?? null);
     setMealPlan(source.pricing?.mealPlan ?? "breakfast");
-    setDailyRateOverride(source.pricing?.priceSource === "manual" ? source.pricing.dailyRate.toFixed(2) : "");
+    setDailyRateOverride(source.pricing?.priceSource === "manual" ? source.pricing.dailyRate?.toFixed(2) ?? "" : "");
     setDiscountAmount(source.pricing && source.pricing.discountAmount > 0 ? source.pricing.discountAmount.toFixed(2) : "");
     setPriceOverrideReason(source.pricing?.overrideReason ?? "");
     setClearDailyRateOverride(false);
@@ -200,7 +210,7 @@ export default function ReservationDrawer({
     ? {
       reservationId: reservation.id, roomId: reservation.roomId, clientId: reservation.clientId,
       checkInDate: formatReservationPickerDate(checkInDate), checkOutDate: formatReservationPickerDate(checkOutDate),
-      guests, mealPlan, clearDailyRateOverride,
+      guests, mealPlan, ...ratePlanFields, clearDailyRateOverride,
       ...(dailyRateOverride.trim() ? { dailyRateOverride: Number(dailyRateOverride) } : {}),
       discountAmount: Number(discountAmount || 0),
       ...(priceOverrideReason.trim() ? { priceOverrideReason: priceOverrideReason.trim() } : {})
@@ -266,6 +276,7 @@ export default function ReservationDrawer({
       const updateData = {
         id: reservation.id,
         mealPlan,
+        ...ratePlanFields,
         roomId: reservation.roomId,
         clientId: reservation.clientId,
         checkInDate: formatReservationPickerDate(checkInDate!),
@@ -427,6 +438,8 @@ export default function ReservationDrawer({
       onCheckIn: setCheckInDate,
       onCheckOut: setCheckOutDate,
       onMealPlan: setMealPlan,
+      ratePlan,
+      onRatePlan: (value: RatePlanSelection) => { setRatePlan(value); if(value) { setDailyRateOverride(""); setClearDailyRateOverride(true); } },
       onDailyRate: (value: string) => { setDailyRateOverride(value); setClearDailyRateOverride(false); },
       onDiscount: setDiscountAmount,
       onReason: setPriceOverrideReason,

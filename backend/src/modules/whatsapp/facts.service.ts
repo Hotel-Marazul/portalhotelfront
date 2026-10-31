@@ -1,13 +1,16 @@
+import { listRatePlans } from "../rate-plans/rate-plans.service.js";
 import { formatHotelDate, hotelCivilDateToUtc, calculateReservationPricing } from "../../utils/reservation.js";
 import type { PricingRule, ReservationGuest } from "../../domain/models.js";
 import { query } from "../../db/client.js";
 import { findAvailableRooms } from "../rooms/availability.service.js";
+import { bookingDecisions } from "./booking-reading.js";
 
 interface ReadingFactsInput {
   checkIn: string | null;
   checkOut: string | null;
   adults: number | null;
   childrenAges: number[];
+  requests?: string[];
 }
 
 interface CategoryRow {
@@ -55,6 +58,8 @@ export async function buildConversationFacts(conversationId: string, reading: Re
   const categories = await query<CategoryRow>(
     `SELECT id, name, price::text, single_price::text, couple_price::text, half_board_price::text, rate_valid_from::text, rate_valid_until::text, tariff_catalog_code FROM categories WHERE active ORDER BY name`
   );
+  const booking = bookingDecisions(reading.requests ?? [], categories);
+  const selectedCategories = booking.category ? categories.filter((category) => category.id === booking.category!.id) : categories;
   const rulesRows = await query<{
     id: string; description: string; min_age: number; max_age: number; price: string; billing_basis: "per_stay" | "per_daily"; catalog_code: string | null;
   }>("SELECT id, description, min_age, max_age, price::text, billing_basis, catalog_code FROM pricing_rules ORDER BY catalog_code NULLS LAST, min_age");
@@ -70,6 +75,7 @@ export async function buildConversationFacts(conversationId: string, reading: Re
   const operational = await query<{ count: number }>(
     "SELECT COUNT(*)::int AS count FROM rooms WHERE status <> 'Manutenção' AND active"
   );
+  const ratePlans = await listRatePlans();
   let availability: Array<{ category: string; roomsFree: number }> = [];
   let prices: Array<{ category: string; total: string }> = [];
   if (reading.checkIn && reading.checkOut && reading.adults) {
@@ -79,13 +85,14 @@ export async function buildConversationFacts(conversationId: string, reading: Re
       const rooms = await findAvailableRooms(checkIn, checkOut, reading.adults + reading.childrenAges.length);
       const roomsByCategory = new Map<string, number>();
       for (const room of rooms) roomsByCategory.set(room.category_id, (roomsByCategory.get(room.category_id) ?? 0) + 1);
-      availability = categories
-        .filter((category) => roomsByCategory.has(category.id))
+      availability = selectedCategories
+        .filter((category) => booking.category || roomsByCategory.has(category.id))
         .map((category) => ({ category: category.name, roomsFree: roomsByCategory.get(category.id) ?? 0 }));
-      for (const category of categories.filter((item) => roomsByCategory.has(item.id))) {
+      for (const category of selectedCategories.filter((item) => roomsByCategory.has(item.id))) {
         const categoryRules = rules.filter((_, index) => rulesRows[index].catalog_code === category.tariff_catalog_code);
         const guests = pricingGuests(reading, categoryRules);
-        for (const mealPlan of ["breakfast", "half_board"] as const) {
+        for (const mealPlan of booking.mealPlan ? [booking.mealPlan] : ["breakfast", "half_board"] as const) {
+        for (const ratePlan of [undefined, ...ratePlans.filter(p=>p.active)]) {
         try {
           const pricing = calculateReservationPricing({
             checkInDate: reading.checkIn,
@@ -93,6 +100,7 @@ export async function buildConversationFacts(conversationId: string, reading: Re
             guests,
             pricingRules: categoryRules,
             mealPlan,
+            ratePlan, categoryId: category.id,
             halfBoardPrice: category.half_board_price == null ? null : Number(category.half_board_price),
             rateValidFrom: category.rate_valid_from,
             rateValidUntil: category.rate_valid_until,
@@ -100,9 +108,10 @@ export async function buildConversationFacts(conversationId: string, reading: Re
             couplePrice: category.couple_price ? Number(category.couple_price) : null,
             legacyDailyPrice: Number(category.price)
           });
-          prices.push({ category: `${category.name} — ${mealPlan === "breakfast" ? "só café" : "meia pensão"}`, total: pricing.totalPrice.toFixed(2) });
+          prices.push({ category: `${category.name} — ${mealPlan === "breakfast" ? "só café" : "meia pensão"}${ratePlan ? ` — ${ratePlan.name} (${ratePlan.billingMode === "package" ? "pacote fechado" : "diária especial"})` : " — tarifa padrão"}`, total: pricing.totalPrice.toFixed(2) });
         } catch {
-          // A category without enough pricing data is omitted, never guessed.
+          // Incompatible periods and missing prices are omitted, never guessed.
+        }
         }
         }
       }
@@ -132,6 +141,7 @@ export async function buildConversationFacts(conversationId: string, reading: Re
     )
     : [];
   return {
+    booking,
     hotelToday: formatHotelDate(new Date()),
     stay: {
       checkIn: reading.checkIn,

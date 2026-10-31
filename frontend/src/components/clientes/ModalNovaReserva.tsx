@@ -1,5 +1,6 @@
 "use client";
 
+import RatePlanSelect, { type RatePlanSelection } from "../categorias/RatePlanSelect";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Loader2, Sparkles } from "lucide-react";
 import apiClient from "../../services/api";
@@ -95,6 +96,8 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
   const [checkInDate, setCheckInDate] = useState<Date | null>(null);
   const [checkOutDate, setCheckOutDate] = useState<Date | null>(null);
   const [companions, setCompanions] = useState<Companion[]>([]);
+  const [ratePlan, setRatePlan] = useState<RatePlanSelection>(null);
+  const ratePlanFields = ratePlan ? { ratePlanId: ratePlan.id, ratePlanVersion: ratePlan.version } : { ratePlanId: null };
   const [mealPlan, setMealPlan] = useState<MealPlan>("breakfast");
   const [deferDetails, setDeferDetails] = useState(false);
   const [roomId, setRoomId] = useState("");
@@ -220,7 +223,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     : null;
 
   const quote = useReservationQuote(open && selectedRoom && selectedClient && checkIn && checkOut && !datesError && adjustmentFields
-    ? deferDetails ? null : { roomId: selectedRoom.id, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, guests, mealPlan, ...adjustmentFields }
+    ? deferDetails ? null : { roomId: selectedRoom.id, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, guests, mealPlan, ...ratePlanFields, ...adjustmentFields }
     : null);
 
   const handleClose = useCallback(() => {
@@ -230,6 +233,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     setCheckOutDate(null);
     setCompanions([]);
     setMealPlan("breakfast");
+    setRatePlan(null);
     setDeferDetails(false);
     setRoomId("");
     setAdjustment(EMPTY_ADJUSTMENT);
@@ -242,7 +246,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     setCreateIdempotencyKey(null);
     setCreateAttemptFingerprint(null);
     onClose();
-  }, [onClose]);
+  }, [onClose, setMealPlan, setRatePlan, setDeferDetails, setRoomId, setAdjustment, setAdjustOpen, setRoomTakenMessage, setSubmitError]);
 
   // Confere de novo, com o tamanho real do grupo, logo antes de criar.
   const revalidateAvailability = async (): Promise<boolean> => {
@@ -312,7 +316,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
 
       const payload = deferDetails
         ? { roomId, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, deferDetails: true }
-        : { mealPlan, roomId, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, guests, ...adjustmentFields };
+        : { mealPlan, ...ratePlanFields, roomId, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, guests, ...adjustmentFields };
       const attempt = getIdempotencyAttempt(
         createIdempotencyKey && createAttemptFingerprint
           ? { key: createIdempotencyKey, fingerprint: createAttemptFingerprint }
@@ -420,6 +424,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
             >
               Quarto e alimentação
             </SectionTitle>
+            {!deferDetails && <RatePlanSelect value={ratePlan} onChange={value=>{ setRatePlan(value); if(value) setAdjustment(prev=>({...prev,dailyRateOverride:""})); }} checkIn={checkIn} checkOut={checkOut} mealPlan={mealPlan} categoryId={selectedRoom?.categoryId ?? undefined} disabled={loading} />}
             {roomTakenMessage && <p role="alert" className="m-0 text-[13px] font-medium text-danger">{roomTakenMessage}</p>}
             <RoomPicker
               groups={groups}
@@ -446,7 +451,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
             <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <Field label="Diária aplicada">
                 <Input inputMode="decimal" placeholder="vazio = tarifa da categoria" className="[&_input]:font-mono" value={adjustment.dailyRateOverride}
-                  disabled={loading} onChange={(event) => setAdjustmentField("dailyRateOverride", event.target.value)} />
+                  disabled={loading || Boolean(ratePlan)} onChange={(event) => setAdjustmentField("dailyRateOverride", event.target.value)} />
               </Field>
               <Field label="Desconto total">
                 <Input inputMode="decimal" placeholder="R$ 0,00" className="[&_input]:font-mono" value={adjustment.discountAmount}

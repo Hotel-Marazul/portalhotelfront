@@ -226,6 +226,13 @@ async function ingestInbound(
       [score.level, episodeId]
     );
     await supersedeSuggestions(client, conversation.id);
+  } else {
+    // Older messages arriving late can still complete the booking context.
+    await client.query(
+      `UPDATE whatsapp_conversations SET triage_status = 'pending', triage_requested_at = NOW() WHERE id = $1`,
+      [conversation.id]
+    );
+    await supersedeSuggestions(client, conversation.id);
   }
 }
 

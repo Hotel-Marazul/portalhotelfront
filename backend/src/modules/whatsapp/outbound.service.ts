@@ -1,3 +1,5 @@
+import { validateQuickReplyUses } from "./quick-replies.service.js";
+import type { QuickReplyUse } from "./quick-replies.contract.js";
 import { randomUUID } from "node:crypto";
 import { env } from "../../config/env.js";
 import { pool, query } from "../../db/client.js";
@@ -21,6 +23,7 @@ export interface SendMessageInput {
   clientRequestId: string;
   suggestionId?: string | null;
   lastSeenMessageId?: string | null;
+  quickReplies?: QuickReplyUse[];
   force?: boolean;
 }
 
@@ -225,6 +228,8 @@ export async function sendMessage(input: SendMessageInput) {
         });
       }
     }
+
+    await validateQuickReplyUses(db, input.conversationId, input.userId, text, input.quickReplies ?? []);
 
     let origin = "portal_manual";
     if (input.suggestionId) {

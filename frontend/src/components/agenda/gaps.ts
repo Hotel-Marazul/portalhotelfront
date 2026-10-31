@@ -118,7 +118,7 @@ export interface MoveDetail {
   checkOutDate: string;
   version: number;
   guests: Array<{ name: string; age: number | null; pricingRuleId?: string | null }>;
-  pricing?: { mealPlan?: "breakfast" | "half_board"; dailyRate: number; priceSource: "catalog" | "manual"; discountAmount: number; overrideReason?: string } | null;
+  pricing?: { mealPlan?: "breakfast" | "half_board"; dailyRate: number | null; ratePlan?: { id: string; version: number }; priceSource: "catalog" | "manual"; discountAmount: number; overrideReason?: string } | null;
 }
 
 /**
@@ -131,7 +131,7 @@ export function buildMovePayload(
   origin: { categoryId: string; label: string },
 ) {
   const pricing = detail.pricing;
-  const keepRate = Boolean(pricing) && (origin.categoryId !== target.categoryId || pricing!.priceSource === "manual");
+  const keepRate = Boolean(pricing) && !pricing?.ratePlan && pricing?.dailyRate !== null && (origin.categoryId !== target.categoryId || pricing!.priceSource === "manual");
   const discount = pricing?.discountAmount ?? 0;
   const reason = pricing?.overrideReason?.trim()
     || (keepRate || discount > 0 ? `Diária reservada mantida na troca do quarto ${origin.label} para o ${target.label}.` : undefined);
@@ -142,6 +142,7 @@ export function buildMovePayload(
     checkInDate: toReservationCalendarDate(detail.checkInDate),
     checkOutDate: toReservationCalendarDate(detail.checkOutDate),
     version: detail.version,
+    ...(pricing?.ratePlan ? { ratePlanId: pricing.ratePlan.id, ratePlanVersion: pricing.ratePlan.version } : {}),
     mealPlan: pricing?.mealPlan ?? "breakfast",
     guests: detail.guests.map((guest) => ({ name: guest.name, age: guest.age, pricingRuleId: guest.pricingRuleId ?? null })),
     ...(keepRate ? { dailyRateOverride: pricing!.dailyRate } : {}),

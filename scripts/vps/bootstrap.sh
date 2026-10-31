@@ -64,16 +64,17 @@ DB_NAME=portal_hotel
 DB_USER=portal
 DB_PASSWORD=$(secret)
 
-# Primeiro gerente: entre com este e-mail e esta senha, troque a senha no portal e apague a linha da senha.
+# Primeiro gerente: após criar o usuário, remova e-mail E senha de bootstrap deste arquivo.
 BOOTSTRAP_ADMIN_NAME=Gerente
 BOOTSTRAP_ADMIN_EMAIL=
 BOOTSTRAP_ADMIN_PASSWORD=$(openssl rand -base64 18)
 
 AGENTS_API_KEY=$(secret)
 OPENAI_API_KEY=
-OPENAI_MODEL=gpt-4o-mini
-WHATSAPP_AI_MODEL=
-WHATSAPP_AI_REASONING_EFFORT=
+OPENAI_MODEL=gpt-5.6-luna
+WHATSAPP_AI_MODEL=gpt-5.6-luna
+WHATSAPP_AI_REASONING_EFFORT=medium
+ASSISTANT_ENABLED=false
 
 WHATSAPP_ENABLED=false
 WHATSAPP_AI_ENABLED=false

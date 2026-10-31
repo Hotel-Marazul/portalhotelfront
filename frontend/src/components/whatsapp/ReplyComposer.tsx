@@ -1,12 +1,18 @@
 "use client";
 
 import { forwardRef, type RefObject } from "react";
-import { ArrowRight, ChevronDown, ChevronUp, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronUp, RefreshCw, Sparkles } from "lucide-react";
 import type { Suggestion } from "../../types/whatsapp";
 import { cx } from "../ui/cx";
 import { gapNotice } from "./whatsapp-view";
 
+import { useQuickReplyMenu } from "./useQuickReplyMenu";
+import type { QuickReply, SlashToken } from "./quick-replies";
+
 interface ReplyComposerProps {
+  onQuickReply: (reply: QuickReply, token: SlashToken) => void;
+  quickReplyBusy: boolean;
+  quickReplyControls: React.ReactNode;
   contactName: string;
   firstName: string;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -20,6 +26,8 @@ interface ReplyComposerProps {
   onToggleSuggestion: () => void;
   onUseSuggestion: () => void;
   onDismissSuggestion: () => void;
+  onReanalyzeSuggestion: () => void;
+  reanalyzing: boolean;
   showFirstContact: boolean;
   onInsertPrivacyNotice: (() => void) | null;
   conversationChanged: boolean;
@@ -31,14 +39,21 @@ const linkButton = "border-0 bg-transparent p-0 text-xs font-medium text-accent-
 // Caixa de resposta: a sugestão da IA fica acima e só entra no texto com "Usar e editar".
 const ReplyComposer = forwardRef<HTMLDivElement, ReplyComposerProps>(function ReplyComposer(props, ref) {
   const { suggestion, text, sendBlocked, remainingGaps } = props;
+  const quick = useQuickReplyMenu(text, props.onQuickReply, props.quickReplyBusy || sendBlocked);
   const gaps = gapNotice(remainingGaps);
   const notice = sendBlocked
     ? { text: "Envio bloqueado enquanto o número estiver desconectado.", className: "text-danger" }
     : gaps ? { text: gaps, className: "text-warn-fg" } : null;
-  const canSend = Boolean(text.trim()) && !sendBlocked && remainingGaps === 0;
+  const canSend = Boolean(text.trim()) && !props.quickReplyBusy && !sendBlocked && remainingGaps === 0;
 
   return (
     <div ref={ref} className="flex shrink-0 flex-col gap-2.5 border-t border-rule px-5 pt-3 pb-4 max-[899px]:px-3">
+      {props.reanalyzing && !suggestion && (
+        <p role="status" className="m-0 flex items-center gap-2 rounded-block border border-accent-200 bg-accent-50 px-3.5 py-3 text-sm text-accent-700">
+          <RefreshCw aria-hidden="true" className="size-4 animate-spin" />
+          Reanalisando a conversa com a IA…
+        </p>
+      )}
       {suggestion && (
         <section aria-label="Sugestão da IA" className="flex flex-col gap-2 rounded-block border border-accent-200 bg-accent-50 px-3.5 py-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -54,6 +69,9 @@ const ReplyComposer = forwardRef<HTMLDivElement, ReplyComposerProps>(function Re
               {props.suggestionCollapsed ? <ChevronUp aria-hidden="true" className="size-3.5 shrink-0" /> : <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />}
             </button>
             <span className="flex gap-1">
+              <button type="button" disabled={props.reanalyzing} onClick={props.onReanalyzeSuggestion} className="inline-flex min-h-7 items-center gap-1 rounded-[7px] px-2.5 text-[13px] text-fg-2 transition-colors hover:bg-accent-100 hover:text-fg disabled:opacity-50">
+                <RefreshCw aria-hidden="true" className="size-3.5" /> Reanalisar
+              </button>
               <button type="button" onClick={props.onDismissSuggestion} className="min-h-7 rounded-[7px] px-2.5 text-[13px] text-fg-2 transition-colors hover:bg-accent-100 hover:text-fg">Descartar</button>
               <button type="button" onClick={props.onUseSuggestion} className="min-h-7 rounded-[7px] bg-accent px-3 text-[13px] font-medium text-on-dark transition-colors hover:bg-accent-700">Usar e editar</button>
             </span>
@@ -84,15 +102,22 @@ const ReplyComposer = forwardRef<HTMLDivElement, ReplyComposerProps>(function Re
         </p>
       )}
 
+      {props.quickReplyControls}
+      {quick.menu}
       <div className="flex flex-col rounded-block border border-border bg-surface focus-within:border-accent focus-within:ring-3 focus-within:ring-accent-100">
         <textarea
           ref={props.textareaRef}
+          aria-controls={quick.open ? quick.listId : undefined}
+          aria-activedescendant={quick.activeId}
+          aria-autocomplete="list"
           aria-label={`Resposta para ${props.contactName}`}
-          placeholder={sendBlocked ? "Envio bloqueado enquanto o número estiver desconectado" : `Responder ${props.firstName}`}
+          placeholder={sendBlocked ? "Envio bloqueado enquanto o número estiver desconectado" : `Responder ${props.firstName} · digite / para respostas prontas`}
           rows={2}
           value={text}
-          onChange={(event) => props.onTextChange(event.target.value)}
+          onSelect={(event) => quick.setCursor(event.currentTarget.selectionStart)}
+          onChange={(event) => { quick.onInput(event.target.selectionStart); props.onTextChange(event.target.value); }}
           onKeyDown={(event) => {
+            if (quick.onKeyDown(event)) return;
             if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
             event.preventDefault();
             props.onSend();

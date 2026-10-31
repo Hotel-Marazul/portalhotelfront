@@ -61,6 +61,7 @@ interface Props {
   /** Hoje no fuso do hotel; null até montar no navegador. */
   today: string | null;
   onSelect: (reservation: ReservationDto) => void;
+  onMoveReservation?: (reservation: ReservationDto, room: TimelineRoom) => void;
   /** Brechas a marcar; vazio quando "Brechas e encaixes" está desligado. */
   gaps?: Gap<ReservationDto>[];
   selectedGapId?: string | null;
@@ -69,7 +70,7 @@ interface Props {
   onShiftDays?: (days: number) => void;
 }
 
-export default function TimelineGrid({ rooms, reservations, start, days, today, onSelect, gaps = [], selectedGapId = null, onSelectGap, onShiftDays }: Props) {
+export default function TimelineGrid({ rooms, reservations, start, days, today, onSelect, onMoveReservation, gaps = [], selectedGapId = null, onSelectGap, onShiftDays }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [dayWidth, setDayWidth] = useState(MIN_DAY_WIDTH);
   const [roomWidth, setRoomWidth] = useState(ROOM_WIDTH);
@@ -174,7 +175,12 @@ export default function TimelineGrid({ rooms, reservations, start, days, today, 
               const laid = assignTimelineLanes(items);
               const lanes = Math.max(1, ...laid.map((item) => item.lane + 1));
               return (
-                <div key={room.id} className="flex border-b border-muted" style={{ height: 4 + lanes * LANE_HEIGHT }}>
+                <div key={room.id} className="flex border-b border-muted" style={{ height: 4 + lanes * LANE_HEIGHT }} onDragOver={(event) => { if (onMoveReservation) event.preventDefault(); }} onDrop={(event) => {
+                  event.preventDefault();
+                  const reservationId = event.dataTransfer.getData("application/x-portalhotel-reservation");
+                  const reservation = reservations.find((item) => item.id === reservationId);
+                  if (reservation && reservation.roomId !== room.id) onMoveReservation?.(reservation, room);
+                }}>
                   <div style={{ width: roomWidth }} className={cx("sticky left-0 z-[3] flex flex-none items-center border-r border-rule bg-surface", compact ? "gap-1.5 px-2.5" : "gap-2 px-3.5")}>
                     <span className="min-w-0 truncate font-mono text-[13px] font-medium">{label}</span>
                     <span className="inline-flex items-center gap-[3px] text-xs text-fg-3" title={`Até ${room.capacity} ${room.capacity === 1 ? "pessoa" : "pessoas"}`}>
@@ -249,6 +255,8 @@ export default function TimelineGrid({ rooms, reservations, start, days, today, 
                         <button
                           key={reservation.id}
                           type="button"
+                          draggable={Boolean(onMoveReservation)}
+                          onDragStart={(event) => { event.dataTransfer.setData("application/x-portalhotel-reservation", reservation.id); event.dataTransfer.effectAllowed = "move"; }}
                           onClick={() => onSelect(reservation)}
                           title={description}
                           aria-label={`${description}. Abrir reserva`}

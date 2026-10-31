@@ -132,7 +132,7 @@ deploy:
   script:
     - test -f "$DEPLOY_ENV_FILE" || { echo "Falta $DEPLOY_ENV_FILE na VPS"; exit 1; }
     - docker compose -f docker-compose.prod.yaml --env-file "$DEPLOY_ENV_FILE" config --quiet
-    - docker compose -f docker-compose.prod.yaml --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans
+    - docker compose -f docker-compose.prod.yaml --env-file "$DEPLOY_ENV_FILE" up -d --build --remove-orphans --wait --wait-timeout 180
     # O Caddy não é recriado quando só o Caddyfile muda: recarrega sem derrubar conexões.
     # Quando ele acabou de ser recriado (mudou o .env), a API de admin leva alguns segundos para subir.
     - |
@@ -143,7 +143,7 @@ deploy:
         [ "$attempt" -eq 6 ] && exit 1
         sleep 5
       done
-    - docker image prune -f
+    # Preserve imagens anteriores até concluir o aceite e a janela de reversão.
     # Espera o backend responder antes de dar o deploy como feito.
     - |
       for attempt in $(seq 1 30); do

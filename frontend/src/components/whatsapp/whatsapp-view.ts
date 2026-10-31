@@ -49,7 +49,14 @@ export function availabilityRows(
   for (const item of prices) {
     const row = rows.get(item.category);
     if (row) row.total = item.total;
-    else rows.set(item.category, { category: item.category, roomsFree: null, total: item.total });
+    else {
+      // Price labels include meal/tariff details; availability uses the base
+      // category. Join those rows without repeating an empty category row.
+      const baseName = item.category.split(" — ")[0];
+      const availabilityRow = availability.find(candidate => candidate.category === baseName);
+      if (availabilityRow && rows.get(baseName)?.total === null) rows.delete(baseName);
+      rows.set(item.category, { category: item.category, roomsFree: availabilityRow?.roomsFree ?? null, total: item.total });
+    }
   }
   return [...rows.values()];
 }

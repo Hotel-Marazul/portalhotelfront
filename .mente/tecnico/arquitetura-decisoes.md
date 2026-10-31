@@ -203,3 +203,39 @@ try {
   client.release();
 }
 ```
+
+
+## 2026-10-31 — Respostas prontas e Base do hotel no WhatsApp
+
+A change `add-whatsapp-hotel-knowledge` adiciona modelos e fatos persistidos no backend, com edição por admin, versão otimista e conteúdo público consultável pela recepção. O `/` abre modelos; a prévia exige completar lacunas antes da inserção, e o envio continua humano.
+
+Expansão e envio vinculados usam contexto por usuário/conversa e hash para detectar modelo, reserva ou fatos alterados. Variáveis são uma allowlist, não um motor de execução. Fatos internos nunca entram no contexto de sugestões ou expansão. Preço, disponibilidade e pagamentos continuam nas fontes operacionais; o cadastro não substitui essas regras. A IA recebe fatos públicos como dados, separados das instruções; isso não elimina a necessidade de avaliação adversarial do modelo.
+
+Schema aditivo e validade de 24 horas para metadados de expansão; rollback de aplicação preserva dados. Implementação validada em banco temporário PostgreSQL 18.6 e navegador com APIs simuladas; ativação e aceite no ambiente do hotel continuam pendentes. Rotinas, mídia, notas internas e manutenção ficam em changes futuras.
+
+## 2026-10-31 — Contexto de datas no WhatsApp
+
+Triagem e sugestão compartilham um histórico cronológico contínuo de até 100 mensagens recentes, limitado a 8.000 caracteres totais e 2.000 por mensagem. O corte anterior em 20 mensagens excluía propostas de datas aceitas antes da discussão de categoria e pagamento. A proposta pode ocupar mensagens consecutivas do hotel, com o período seguido de “Pode ser?”; o aceite só resolve datas quando sua referência for inequívoca.
+
+O ano de uma estadia sazonal sem ano explícito usa o timestamp da mensagem relevante no fuso do hotel. Datas ambíguas continuam ausentes; o backend permanece responsável por preço, disponibilidade e persistência. O contrato ampliado exige reinício dos agentes. Durante a atualização, uma rejeição explícita do limite antigo permite repetir com 20 mensagens sem uma segunda cota. O contexto omite CPF/CNPJ e mensagens com chaves Pix ou instruções bancárias, preservando os originais no sistema.
+
+O aceite visual foi confirmado na conversa autenticada após o reinício e a ação Reanalisar: a leitura lateral exibiu 31/12/2026–05/01/2027, 5 noites, sem datas faltantes. A avaliação sintética de modelo continua pendente em `add-whatsapp-new-year-date-context`.
+
+## Tarifas comerciais flexíveis — 2026-10-31
+
+Planos de diária especial e pacote fechado ficam separados do regime de alimentação. O catálogo inicia vazio; somente a gerência cadastra valores. A recepção escolhe explicitamente a tarifa na reserva. Pacotes exigem as datas exatas e têm base cobrada uma vez, `dailyRate: null` e `baseTotal` explícito. Adicionais por idade mantêm a cobrança diária ou por hospedagem já cadastrada. O snapshot guarda versão e valores; alterações não financeiras preservam o preço salvo. Novas cotações financeiras exigem plano ativo e versão atual. A integração operacional completa com dados isolados permanece pendente nesta entrega visual; ver `openspec/changes/add-flexible-rate-plans/`.
+
+
+## Assistente contextual global — continuação em 2026-10-31
+
+Um provider no AppShell mantém o chat durante navegação, com histórico somente em memória. Contexto explícito por turno inclui tela, filtros e reserva selecionada. O detalhe modal oferece dock dentro do Sheet; o contexto anterior é restaurado ao fechar. A IA continua consultiva: `quick_reply_draft` prepara uma prévia, e a gravação depende de revisão e clique de admin na rota existente de respostas rápidas. Nenhuma reserva, pagamento ou mensagem de hóspede é alterado pelo modelo. Ativação local por ASSISTANT_ENABLED; produção não foi alterada. A aceitação visual depende da disponibilidade das ferramentas de navegador.
+
+
+## WhatsApp — fila persistente ao selecionar conversa (2026-10-31)
+
+A seleção `?c=` muda apenas o painel da conversa, cuja chave continua isolando mensagens e rascunhos. A fila, busca, filtros, estado de conexão e polling pertencem ao componente pai persistente. A chave da conversa não deve envolver a central inteira: isso desmontava a fila e perdia o scroll. A seleção usa o History API integrado ao Next, sem navegação RSC ou rolagem da página, mantendo Voltar/Avançar. Respostas de buscas canceladas e consultas de fila substituídas são ignoradas. Tipos/lint são conferidos separadamente do aceite visual, que depende do navegador disponível.
+
+
+## Assistente — pareamento de modelo e raciocínio (2026-10-31)
+
+Após reproduzir o 400 unsupported_parameter em reasoning.effort, o assistente passou a reutilizar o cliente padrão do WhatsApp para manter modelo e raciocínio coerentes. O usuário confirmou gpt-5.6-luna/medium. O contexto passou a identificar a conversa aberta e consultar somente sua leitura estruturada, com fonte validada e sem mensagens brutas ou detalhes financeiros. A consulta real pelo serviço de aplicação retornou resposta e fonte; o aceite visual permanece separado.

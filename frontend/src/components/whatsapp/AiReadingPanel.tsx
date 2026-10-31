@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Sparkles } from "lucide-react";
+import { ChevronDown, RefreshCw, Sparkles } from "lucide-react";
 import type { ConversationDetail } from "../../types/whatsapp";
 import { formatBRL, guestSummary, intentLabel, missingFieldsNotice, readingPeriod } from "../../utils/whatsapp";
 import { cx } from "../ui/cx";
@@ -11,6 +11,8 @@ type Verdict = NonNullable<ConversationDetail["myFeedback"]>;
 interface AiReadingPanelProps {
   detail: ConversationDetail;
   onFeedback: (verdict: Verdict) => void;
+  onReanalyze?: () => void;
+  reanalyzing?: boolean;
 }
 
 const FEEDBACK: Array<{ verdict: Verdict; short: string; label: string }> = [
@@ -19,11 +21,20 @@ const FEEDBACK: Array<{ verdict: Verdict; short: string; label: string }> = [
   { verdict: "should_be_lower", short: "Descer", label: "Deveria descer" },
 ];
 
-export default function AiReadingPanel({ detail, onFeedback }: AiReadingPanelProps) {
+export default function AiReadingPanel({ detail, onFeedback, onReanalyze, reanalyzing = false }: AiReadingPanelProps) {
   const { reading, reasons, position } = detail;
   const missing = reading ? missingFieldsNotice(reading.missingFields) : null;
   const rows = reading ? availabilityRows(reading.availability, reading.prices) : [];
   const hasTotals = rows.some((row) => row.total !== null);
+  const booking = reading?.booking;
+  const cpf = reading?.registration?.cpf;
+  const registrationRows = [
+    { label: "Nome da reserva", value: booking?.reservationName ?? "Não informado" },
+    { label: "CPF enviado", value: cpf ? `${cpf.masked}${cpf.status === "invalid" ? " · verificar documento" : " · recebido"}` : "Não informado" },
+    { label: "Cidade", value: booking?.city ?? "Não informada" },
+    { label: "Contato do WhatsApp", value: /\d/.test(detail.contact.phone) ? detail.contact.phone : "Número indisponível" }
+  ];
+  const specialRequests = reading?.requests.filter(request => !booking || !/^(?:categoria|categoria escolhida|alimenta[çc][ãa]o|regime|nome da reserva|cadastro|nome do cadastro|cidade):/i.test(request)) ?? [];
   const scoreText = detail.score !== null && position ? `${detail.score} pts · ${position}º na fila` : "fora da fila";
 
   return (
@@ -36,10 +47,24 @@ export default function AiReadingPanel({ detail, onFeedback }: AiReadingPanelPro
         <span className="font-mono text-xs text-fg-2">{scoreText}</span>
       </div>
 
+      {onReanalyze && <button type="button" onClick={onReanalyze} disabled={reanalyzing}
+        className="inline-flex min-h-9 items-center justify-center gap-2 rounded-control border border-border bg-surface px-3 text-xs font-medium text-fg-2 hover:bg-muted disabled:cursor-wait disabled:opacity-60">
+        <RefreshCw aria-hidden="true" className={cx("size-3.5", reanalyzing && "animate-spin")} />
+        {reanalyzing ? "Reanalisando conversa…" : "Reanalisar conversa"}
+      </button>}
+      {reanalyzing && <p role="status" className="m-0 text-xs text-fg-3">Relendo o histórico. Os dados abaixo serão atualizados.</p>}
+      {reading?.analyzedAt && <p className="m-0 text-[11px] text-fg-3">Última leitura: <time dateTime={reading.analyzedAt}>{new Date(reading.analyzedAt).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}</time></p>}
+      {detail.triageStatus === "failed" && <p role="alert" className="m-0 text-xs text-danger">Não foi possível atualizar a leitura. Tente reanalisar novamente.</p>}
+
       {reading ? (
         <>
           <p className="m-0 text-[17px] font-semibold tracking-[-0.01em]">{intentLabel(reading.intent)}</p>
+          <p className="m-0 text-xs font-medium text-fg-3">Definido na conversa</p>
           <dl className="m-0 flex flex-col">
+            <div className="flex justify-between gap-3 border-b border-rule py-[7px] text-[13px]">
+              <dt className="shrink-0 text-fg-3">Categoria</dt>
+              <dd className="m-0 text-right font-medium">{booking?.category?.name ?? "A definir"}</dd>
+            </div>
             <div className="flex justify-between gap-3 border-b border-rule py-[7px] text-[13px]">
               <dt className="shrink-0 text-fg-3">Período</dt>
               <dd className="m-0 text-right font-medium">{readingPeriod(reading.checkIn, reading.checkOut, reading.nights)}</dd>
@@ -48,7 +73,26 @@ export default function AiReadingPanel({ detail, onFeedback }: AiReadingPanelPro
               <dt className="shrink-0 text-fg-3">Hóspedes</dt>
               <dd className="m-0 text-right font-medium">{guestSummary(reading.adults, reading.childrenAges)}</dd>
             </div>
+            <div className="flex justify-between gap-3 border-b border-rule py-[7px] text-[13px]">
+              <dt className="shrink-0 text-fg-3">Alimentação</dt>
+              <dd className="m-0 text-right font-medium">{booking?.mealPlan === "breakfast" ? "Café da manhã" : booking?.mealPlan === "half_board" ? "Meia pensão" : "A definir"}</dd>
+            </div>
+            <div className="flex justify-between gap-3 border-b border-rule py-[7px] text-[13px]">
+              <dt className="shrink-0 text-fg-3">Quarto</dt>
+              <dd className="m-0 text-right text-fg-2">A definir pela recepção</dd>
+            </div>
           </dl>
+
+          <section aria-labelledby="dados-reserva-titulo" className="flex flex-col gap-1">
+            <h3 id="dados-reserva-titulo" className="m-0 text-xs font-semibold text-fg-2">Dados para a reserva</h3>
+            <dl className="m-0 flex flex-col">
+              {registrationRows.map(item => <div key={item.label} className="flex justify-between gap-3 border-b border-rule py-[7px] text-xs">
+                <dt className="shrink-0 text-fg-3">{item.label}</dt>
+                <dd className="m-0 break-words text-right text-fg-2">{item.value}</dd>
+              </div>)}
+            </dl>
+            <p className="m-0 text-[11px] text-fg-3">Informações da conversa. Confira antes de cadastrar ou vincular o hóspede.</p>
+          </section>
 
           {rows.length > 0 && (
             <table className="w-full border-collapse text-xs">
@@ -72,9 +116,9 @@ export default function AiReadingPanel({ detail, onFeedback }: AiReadingPanelPro
             </table>
           )}
 
-          {reading.requests.length > 0 && (
+          {specialRequests.length > 0 && (
             <ul aria-label="Pedidos" className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-              {reading.requests.map((request) => (
+              {specialRequests.map((request) => (
                 <li key={request} className="inline-flex min-h-6 items-center rounded-bar bg-surface px-2 text-xs shadow-[inset_0_0_0_1px_var(--border)]">{request}</li>
               ))}
             </ul>

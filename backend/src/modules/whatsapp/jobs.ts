@@ -32,6 +32,7 @@ export async function closeIdleEpisodes(): Promise<void> {
        SET awaiting_since = NULL, unread_count = 0,
            triage_status = 'idle', triage_requested_at = NULL
        WHERE last_message_at < NOW() - INTERVAL '7 days'
+         AND triage_status NOT IN ('pending', 'running')
          AND current_episode_id IN (SELECT id FROM whatsapp_episodes WHERE closed_at IS NOT NULL)`
     );
     await client.query("COMMIT");

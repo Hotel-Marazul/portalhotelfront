@@ -28,7 +28,8 @@ export const clientBodySchema = z.object({
 });
 
 export const updateClientBodySchema = clientBodySchema.extend({
-  cpf: clientBodySchema.shape.cpf.optional()
+  // Omitir CPF na edição preserva o valor salvo; não aplicar o default de criação.
+  cpf: clientBodySchema.shape.cpf.removeDefault().optional()
 });
 
 export const clientIdSchema = z.object({

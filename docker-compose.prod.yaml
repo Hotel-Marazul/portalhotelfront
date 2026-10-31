@@ -1,10 +1,15 @@
 # Produção na VPS: docker compose -f docker-compose.prod.yaml --env-file .env.production up -d --build
 # Só o Caddy publica portas (80/443). Banco, backend, agents e Evolution ficam na rede interna.
-# Para acessar o banco: ssh -L 5432:localhost:5432 vps  +  docker compose ... exec db psql
+# Para acessar o banco: use docker compose exec db psql dentro da VPS.
 name: marazul
 
 x-restart: &restart
   restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
 
 services:
   caddy:
@@ -36,6 +41,12 @@ services:
         NEXT_PUBLIC_HOTEL_TIMEZONE: ${HOTEL_TIMEZONE:-America/Sao_Paulo}
         SITE_URL: https://${DOMAIN}
     <<: *restart
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login', {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
     environment:
       SITE_URL: https://${DOMAIN}
     volumes:
@@ -48,6 +59,12 @@ services:
   backend:
     build: ./backend
     <<: *restart
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/health', {signal: AbortSignal.timeout(4000)}).then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 6
     environment:
       NODE_ENV: production
       PORT: "5000"
@@ -67,6 +84,8 @@ services:
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD-}
       AGENTS_API_URL: http://agents:5050
       AGENTS_API_KEY: ${AGENTS_API_KEY:?AGENTS_API_KEY is required (openssl rand -hex 32).}
+      # Assistente fora desta entrega, mesmo que o arquivo da VPS tenha a flag antiga.
+      ASSISTANT_ENABLED: "false"
       WHATSAPP_ENABLED: ${WHATSAPP_ENABLED:-false}
       EVOLUTION_API_URL: http://evolution:8080
       EVOLUTION_API_KEY: ${EVOLUTION_API_KEY-}
@@ -83,6 +102,12 @@ services:
   agents:
     build: ./agents
     <<: *restart
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, urllib.request; req = urllib.request.Request('http://127.0.0.1:5050/health', headers={'X-API-Key': os.environ['AGENTS_API_KEY']}); urllib.request.urlopen(req, timeout=4).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
     environment:
       NODE_ENV: production
       AGENTS_PORT: "5050"

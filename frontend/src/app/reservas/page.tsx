@@ -1,6 +1,9 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAssistantScreen } from "../../components/assistant/AssistantProvider";
+import { addReservationCalendarDays, formatReservationCalendarDate } from "../../utils/reservation";
+import type { ScreenContext } from "../../components/assistant/assistant-context";
 import { Plus } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import apiClient from "../../services/api";
@@ -133,6 +136,13 @@ function ReservationsPageContent() {
     ...(checkInFrom ? { checkInFrom } : {}),
     ...(checkInTo ? { checkInTo } : {}),
   }), [listText, agendaRooms, checkInFrom, checkInTo]);
+  const assistantContext = useMemo<ScreenContext>(() => ({ screen: "reservas", filters: workspaceView === "lista"
+    ? { ...baseParams, status: statuses }
+    : { status: ["Pendente", "Confirmada", "EmAndamento", "Concluída"], ...(agendaPeriod ? {
+      checkOutFrom: agendaPeriod.start,
+      checkInTo: formatReservationCalendarDate(addReservationCalendarDays(agendaPeriod.start, agendaPeriod.days - 1))
+    } : {}) } }), [workspaceView, baseParams, statuses, agendaPeriod]);
+  useAssistantScreen(assistantContext, workspaceView === "lista" ? "Lista de reservas" : "Agenda");
   const baseKey = JSON.stringify(baseParams);
   const statusParam = listStatusParam(statuses);
 

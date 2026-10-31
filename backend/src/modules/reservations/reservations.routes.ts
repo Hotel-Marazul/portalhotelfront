@@ -1,3 +1,6 @@
+import type { PoolClient } from "pg";
+import { loadRatePlan } from "../rate-plans/rate-plans.service.js";
+import type { RatePlan } from "../rate-plans/rate-plans.schema.js";
 import { createHash, randomUUID } from "crypto";
 import { Request, Response, Router } from "express";
 import { pool, query } from "../../db/client.js";
@@ -93,6 +96,7 @@ interface PricingRuleRow {
 }
 
 interface RoomForReservationRow {
+  category_id: string;
   bookable?: boolean;
   tariff_catalog_code: string | null;
   half_board_price: string | null;
@@ -185,6 +189,8 @@ function requestFingerprint(input: unknown) {
 }
 
 function reservationRequestFingerprint(input: {
+  ratePlanId?: string | null;
+  ratePlanVersion?: number;
   roomId: string;
   clientId: string;
   checkInDate: Date;
@@ -198,6 +204,7 @@ function reservationRequestFingerprint(input: {
   deferDetails?: boolean;
 }) {
   return createHash("sha256").update(JSON.stringify({
+    ...(input.ratePlanId ? { ratePlanId: input.ratePlanId, ratePlanVersion: input.ratePlanVersion } : {}),
     roomId: input.roomId,
     clientId: input.clientId,
     checkInDate: input.checkInDate.toISOString(),
@@ -289,6 +296,7 @@ function calculateReservationPricingOrHttpError(params: {
   dailyRateOverride?: number;
   discountAmount?: number;
   mealPlan: "breakfast" | "half_board";
+  ratePlan?: RatePlan;
 }): ReservationPricingResult {
   try {
     return calculateReservationPricing({
@@ -303,6 +311,8 @@ function calculateReservationPricingOrHttpError(params: {
       rateValidFrom: params.room.rate_valid_from,
       rateValidUntil: params.room.rate_valid_until,
       mealPlan: params.mealPlan,
+      ratePlan: params.ratePlan,
+      categoryId: params.room.category_id,
       dailyRateOverride: params.dailyRateOverride,
       discountAmount: params.discountAmount
     });
@@ -315,6 +325,8 @@ function calculateReservationPricingOrHttpError(params: {
 }
 
 interface PricingAdjustmentBody {
+  ratePlanId?: string | null;
+  ratePlanVersion?: number;
   mealPlan?: "breakfast" | "half_board";
   dailyRateOverride?: number;
   discountAmount?: number;
@@ -322,7 +334,8 @@ interface PricingAdjustmentBody {
   clearDailyRateOverride?: boolean;
 }
 
-function resolveReservationPricingSnapshot(params: {
+async function resolveReservationPricingSnapshot(params: {
+  db?: Pick<PoolClient, "query">;
   room: RoomForReservationRow;
   guests: ReservationGuest[];
   pricingRules: PricingRule[];
@@ -332,7 +345,10 @@ function resolveReservationPricingSnapshot(params: {
   existing?: ReservationReferenceRow;
   pricedByUserId?: string;
 }) {
+  const ratePlanId = params.body.ratePlanId === undefined ? params.existing?.pricing_snapshot?.ratePlan?.id : params.body.ratePlanId;
+  const ratePlanVersion = params.body.ratePlanVersion ?? params.existing?.pricing_snapshot?.ratePlan?.version;
   const preserveManualRate =
+    !ratePlanId &&
     params.body.dailyRateOverride === undefined &&
     !params.body.clearDailyRateOverride &&
     params.existing?.price_source === "manual" &&
@@ -349,6 +365,7 @@ function resolveReservationPricingSnapshot(params: {
     roomId: params.room.id,
     checkIn: params.checkInDate.toISOString(), checkOut: params.checkOutDate.toISOString(),
     guests: params.guests.map(({ age, pricingRuleId }) => ({ age, pricingRuleId })),
+    ...(ratePlanId ? { ratePlanId, ratePlanVersion } : {}),
     mealPlan, dailyRateOverride: dailyRateOverride ?? null, discountAmount
   };
   const inputHash = requestFingerprint(pricingInput);
@@ -368,7 +385,8 @@ function resolveReservationPricingSnapshot(params: {
     checkOutDate: params.checkOutDate,
     dailyRateOverride,
     discountAmount,
-    mealPlan
+    mealPlan,
+    ratePlan: ratePlanId ? await loadRatePlan(ratePlanId, ratePlanVersion, params.db) : undefined
   });
 
   const hasManualAdjustment = pricing.priceSource === "manual" || pricing.discountAmount > 0;
@@ -667,7 +685,7 @@ async function getReservationDetailsByIds(reservationIds: string[]) {
   });
 }
 
-async function getReservationDetailById(reservationId: string) {
+export async function getReservationDetailById(reservationId: string) {
   const [reservation] = await getReservationDetailsByIds([reservationId]);
   return reservation ?? null;
 }
@@ -794,7 +812,7 @@ reservationsRouter.post(
 
     const [roomRows, clientRows, existingRows] = await Promise.all([
       query<RoomForReservationRow>(
-        `SELECT rm.id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
+        `SELECT rm.id, rm.category_id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
                 c.single_price::text AS single_price, c.couple_price::text AS couple_price,
                 c.half_board_price::text AS half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
                 rm.active AND c.active AS bookable
@@ -848,7 +866,7 @@ reservationsRouter.post(
     applyCatalogGuestRules(guests, room, pricingRuleRows);
     const pricingRules = mapPricingRules(pricingRuleRows);
     validateReservationGuests(guests, room.capacity, pricingRules);
-    const { pricing } = resolveReservationPricingSnapshot({
+    const { pricing } = await resolveReservationPricingSnapshot({
       room,
       guests,
       pricingRules,
@@ -869,25 +887,23 @@ reservationsRouter.post(
   })
 );
 
-reservationsRouter.get(
-  ["/reservations", "/Reservations"],
-  validate({ query: reservationListQuerySchema }),
-  asyncHandler(async (req, res) => {
-    const page = Number(req.query.page ?? 1);
-    const pageSize = Number(req.query.pageSize ?? req.query.limit ?? 20);
+export async function listReservationsRead(rawQuery: unknown) {
+    const input = reservationListQuerySchema.parse(rawQuery);
+    const page = Number(input.page ?? 1);
+    const pageSize = Number(input.pageSize ?? input.limit ?? 20);
     const offset = (page - 1) * pageSize;
 
-    const statusFilter = Array.isArray(req.query.status)
-      ? req.query.status as string[]
-      : req.query.status
-        ? [String(req.query.status)]
+    const statusFilter = Array.isArray(input.status)
+      ? input.status as string[]
+      : input.status
+        ? [String(input.status)]
         : null;
-    const searchParam = ((req.query.search ?? req.query.q) as string | undefined)?.trim() || null;
-    const roomId = (req.query.roomId as string | undefined) || null;
-    const checkInFrom = (req.query.checkInFrom as string | undefined) || null;
-    const checkInTo = (req.query.checkInTo as string | undefined) || null;
-    const checkOutFrom = (req.query.checkOutFrom as string | undefined) || null;
-    const checkOutTo = (req.query.checkOutTo as string | undefined) || null;
+    const searchParam = (input.search ?? input.q)?.trim() || null;
+    const roomId = input.roomId || null;
+    const checkInFrom = input.checkInFrom || null;
+    const checkInTo = input.checkInTo || null;
+    const checkOutFrom = input.checkOutFrom || null;
+    const checkOutTo = input.checkOutTo || null;
 
     // Build a shared WHERE clause applied to both COUNT and SELECT queries.
     // Parameters are positional; we accumulate them in order.
@@ -1023,8 +1039,13 @@ reservationsRouter.get(
       items = reservationRowsToDto(reservationRows, guestRows);
     }
 
-    res.json({ items, total, page, pageSize });
-  })
+    return { items, total, page, pageSize };
+}
+
+reservationsRouter.get(
+  ["/reservations", "/Reservations"],
+  validate({ query: reservationListQuerySchema }),
+  asyncHandler(async (req, res) => { res.json(await listReservationsRead(req.query)); })
 );
 
 reservationsRouter.post(
@@ -1062,6 +1083,8 @@ reservationsRouter.post(
         pricingRuleId: g.pricingRuleId ?? null
       }));
       const fingerprint = reservationRequestFingerprint({
+        ratePlanId: req.body.ratePlanId,
+        ratePlanVersion: req.body.ratePlanVersion,
         roomId: req.body.roomId,
         clientId: req.body.clientId,
         checkInDate,
@@ -1092,7 +1115,7 @@ reservationsRouter.post(
       }
 
       const roomRows = await client.query<RoomForReservationRow>(
-        `SELECT rm.id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
+        `SELECT rm.id, rm.category_id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
                 c.single_price::text AS single_price, c.couple_price::text AS couple_price,
                 c.half_board_price::text AS half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
                 rm.active AND c.active AS bookable
@@ -1169,7 +1192,8 @@ reservationsRouter.post(
       const pricingRules = mapPricingRules(priceRuleRows.rows);
       validateReservationGuests(guests, room.capacity, pricingRules);
 
-      const pricingSnapshot = resolveReservationPricingSnapshot({
+      const pricingSnapshot = await resolveReservationPricingSnapshot({
+        db: client,
         room,
         guests,
         pricingRules,
@@ -1297,7 +1321,7 @@ reservationsRouter.put(
         await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [roomId]);
       }
       const roomRows = await client.query<RoomForReservationRow>(
-        `SELECT rm.id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
+        `SELECT rm.id, rm.category_id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
                 c.single_price::text AS single_price, c.couple_price::text AS couple_price,
                 c.half_board_price::text AS half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
                 rm.active AND c.active AS bookable
@@ -1389,7 +1413,8 @@ reservationsRouter.put(
       const pricingRules = mapPricingRules(priceRuleRows.rows);
       validateReservationGuests(guests, room.capacity, pricingRules);
 
-      const pricingSnapshot = resolveReservationPricingSnapshot({
+      const pricingSnapshot = await resolveReservationPricingSnapshot({
+        db: client,
         room,
         guests,
         pricingRules,

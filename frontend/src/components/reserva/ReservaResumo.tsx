@@ -1,5 +1,7 @@
 "use client";
 
+import RatePlanSelect, { type RatePlanSelection } from "../categorias/RatePlanSelect";
+import { formatReservationPickerDate } from "../../utils/reservation";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ReservationDto, ReservationPricingDto } from "../../types/reservations";
@@ -17,6 +19,8 @@ export interface ResumoEdit {
   checkIn: Date | null;
   checkOut: Date | null;
   mealPlan: MealPlan;
+  ratePlan: RatePlanSelection;
+  onRatePlan: (value: RatePlanSelection) => void;
   dailyRateOverride: string;
   discountAmount: string;
   priceOverrideReason: string;
@@ -70,6 +74,7 @@ export default function ReservaResumo({ reservation, pricing, edit }: Props) {
         <Row label="Quarto">
           {roomText.length ? <><span className="font-mono">{roomText[0]}</span>{roomText[1] ? ` · ${roomText[1]}` : ""}</> : "—"}
         </Row>
+        {!edit && pricing?.ratePlan && <Row label="Tarifa">{pricing.ratePlan.name} · {pricing.ratePlan.billingMode === "package" ? "Pacote fechado" : "Diária especial"}</Row>}
         {!edit && <Row label="Alimentação">{pricing?.mealPlan ? MEAL_LABELS[pricing.mealPlan] : "—"}</Row>}
       </dl>
 
@@ -81,6 +86,7 @@ export default function ReservaResumo({ reservation, pricing, edit }: Props) {
           <Field label="Check-out" hint={edit.checkIn && edit.checkOut && edit.checkOut > edit.checkIn ? formatNights(calculateNights(edit.checkIn, edit.checkOut)) : undefined}>
             <DatePicker value={edit.checkOut} onChange={edit.onCheckOut} minDate={edit.checkIn ?? undefined} />
           </Field>
+          <div className="col-span-2 max-[480px]:col-span-1"><RatePlanSelect value={edit.ratePlan} onChange={edit.onRatePlan} checkIn={edit.checkIn ? formatReservationPickerDate(edit.checkIn) : null} checkOut={edit.checkOut ? formatReservationPickerDate(edit.checkOut) : null} mealPlan={edit.mealPlan} /></div>
           <Field label="Alimentação" className="col-span-2 max-[480px]:col-span-1">
             <Select value={edit.mealPlan} onChange={(event) => edit.onMealPlan(event.target.value as MealPlan)}>
               <option value="breakfast">Só café</option>
@@ -102,7 +108,7 @@ export default function ReservaResumo({ reservation, pricing, edit }: Props) {
             {priceLines(pricing).map((line, index) => (
               <div key={line.label} className="contents">
                 <dt className={index === 0 ? "" : "text-fg-3"}>
-                  {index === 0 ? <>{line.label} × <span className="font-mono">{formatCurrency(pricing.dailyRate)}</span></> : line.label}
+                  {index === 0 && pricing.dailyRate !== null ? <>{line.label} × <span className="font-mono">{formatCurrency(pricing.dailyRate ?? 0)}</span></> : line.label}
                   {line.adjusted && <span className="text-warn"> · diária ajustada</span>}
                 </dt>
                 <dd className={line.value === null ? "m-0 text-right font-mono text-fg-3" : "m-0 text-right font-mono"}>
@@ -123,7 +129,7 @@ export default function ReservaResumo({ reservation, pricing, edit }: Props) {
         )}
         {!edit && pricing?.priceSource === "manual" && (
           <p className="m-0 text-xs leading-relaxed text-warn-fg">
-            Diária ajustada para {formatCurrency(pricing.dailyRate)}{pricing.overrideReason ? `: “${pricing.overrideReason}”.` : "."}
+            Diária ajustada para {formatCurrency(pricing.dailyRate ?? 0)}{pricing.overrideReason ? `: “${pricing.overrideReason}”.` : "."}
           </p>
         )}
         {!edit && pricing?.priceSource !== "manual" && pricing?.overrideReason && (
@@ -134,7 +140,7 @@ export default function ReservaResumo({ reservation, pricing, edit }: Props) {
       {edit && (
         <div className="grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
           <Field label="Diária aplicada (opcional)" hint="Vazia usa a tarifa da categoria; preenchida vale somente para esta reserva.">
-            <Input type="number" min={0.01} step="0.01" className="[&_input]:font-mono" value={edit.dailyRateOverride} onChange={(event) => edit.onDailyRate(event.target.value)} />
+            <Input disabled={Boolean(edit.ratePlan)} type="number" min={0.01} step="0.01" className="[&_input]:font-mono" value={edit.dailyRateOverride} onChange={(event) => edit.onDailyRate(event.target.value)} />
           </Field>
           <Field label="Desconto total (opcional)">
             <Input type="number" min={0} step="0.01" className="[&_input]:font-mono" value={edit.discountAmount} onChange={(event) => edit.onDiscount(event.target.value)} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { AssistantDock } from "../assistant/AssistantProvider";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
@@ -37,6 +38,7 @@ export default function Sheet({ open, onOpenChange, title, description, closeLab
           // Sem descrição, o Radix pede aria-describedby explícito.
           {...(description ? {} : { "aria-describedby": undefined })}
         >
+          <AssistantDock />
           <header className="flex items-start gap-3 border-b border-rule px-6 pt-5 pb-4">
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <Dialog.Title className="m-0 text-[22px] leading-tight font-semibold tracking-[-0.02em]">{title}</Dialog.Title>

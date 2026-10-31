@@ -1,3 +1,4 @@
+import { ratePlansRouter } from '../modules/rate-plans/rate-plans.routes.js';
 import { Router } from "express";
 import { authRouter } from "../modules/auth/auth.routes.js";
 import { categoriesRouter } from "../modules/categories/categories.routes.js";
@@ -10,12 +11,14 @@ import { roomsRouter } from "../modules/rooms/rooms.routes.js";
 import { whatsappRouter } from "../modules/whatsapp/whatsapp.routes.js";
 import { whatsappWebhookRouter } from "../modules/whatsapp/whatsapp-webhook.routes.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
+import { assistantRouter } from "../modules/assistant/assistant.routes.js";
 
 export const apiRouter = Router();
 
 apiRouter.use(authRouter);
 apiRouter.use("/whatsapp", whatsappWebhookRouter);
 apiRouter.use(authMiddleware);
+apiRouter.use("/assistant", assistantRouter);
 
 apiRouter.get("/User/me", (req, res) => {
   if (!req.user) {
@@ -28,6 +31,7 @@ apiRouter.get("/User/me", (req, res) => {
 apiRouter.use("/whatsapp", whatsappRouter);
 apiRouter.use(deactivationRouter);
 apiRouter.use(categoriesRouter);
+apiRouter.use(ratePlansRouter);
 apiRouter.use(clientsRouter);
 apiRouter.use(pricingRulesRouter);
 apiRouter.use(roomsRouter);

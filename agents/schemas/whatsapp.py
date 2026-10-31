@@ -57,7 +57,7 @@ class TriageRequest(WhatsappBaseModel):
     timezone: HotelTimezone
     guest_first_name: str | None = Field(default=None, alias="guestFirstName", max_length=80)
     known_context: KnownContext = Field(default_factory=KnownContext, alias="knownContext")
-    messages: list[WhatsappMessage] = Field(min_length=1, max_length=20)
+    messages: list[WhatsappMessage] = Field(min_length=1, max_length=100)
 
     @model_validator(mode="after")
     def message_budget(self) -> "TriageRequest":
@@ -97,15 +97,32 @@ class SuggestionReading(WhatsappBaseModel):
     requests: list[ShortRequest] = Field(default_factory=list, max_length=5)
 
 
+class HotelKnowledgeFact(WhatsappBaseModel):
+    key: str = Field(min_length=2, max_length=60, pattern=r"^[a-z][a-z0-9_-]+$")
+    value: str = Field(min_length=1, max_length=2000)
+
+
+class HotelKnowledge(WhatsappBaseModel):
+    facts: list[HotelKnowledgeFact] = Field(default_factory=list, max_length=30)
+    truncated: bool = False
+
+    @model_validator(mode="after")
+    def content_budget(self) -> "HotelKnowledge":
+        if sum(len(f.key) + len(f.value) for f in self.facts) > 12_000:
+            raise ValueError("hotelKnowledge excede 12.000 caracteres")
+        return self
+
+
 class SuggestionRequest(WhatsappBaseModel):
     timezone: HotelTimezone = "America/Sao_Paulo"
     hotel_name: str = Field(alias="hotelName", min_length=1, max_length=120)
     guest_first_name: str | None = Field(default=None, alias="guestFirstName", max_length=80)
     reading: SuggestionReading
     facts: dict[str, Any] = Field(default_factory=dict)
+    hotel_knowledge: HotelKnowledge = Field(default_factory=HotelKnowledge, alias="hotelKnowledge")
     reply_rules: list[str] = Field(default_factory=list, alias="replyRules", max_length=20)
     is_first_outbound: bool = Field(default=False, alias="isFirstOutbound")
-    messages: list[WhatsappMessage] = Field(min_length=1, max_length=20)
+    messages: list[WhatsappMessage] = Field(min_length=1, max_length=100)
 
     @model_validator(mode="after")
     def message_budget(self) -> "SuggestionRequest":

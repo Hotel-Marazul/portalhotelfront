@@ -48,6 +48,8 @@ const envSchema = z.object({
   HOTEL_TIMEZONE: hotelTimezone,
   AGENTS_API_URL: z.string().url().optional(),
   AGENTS_API_KEY: z.string().min(32).optional(),
+  ASSISTANT_ENABLED: envBoolean,
+  ASSISTANT_DAILY_LIMIT: z.coerce.number().int().min(1).max(1000).default(100),
   WHATSAPP_ENABLED: envBoolean,
   EVOLUTION_API_URL: optionalEnvUrl,
   // URL interna do backend que a Evolution chama (ex.: http://backend:5000/api/whatsapp/webhook).
@@ -120,11 +122,11 @@ const envSchema = z.object({
     });
   }
 
-  if (values.WHATSAPP_AI_ENABLED && (!values.AGENTS_API_URL || !values.AGENTS_API_KEY)) {
+  if ((values.WHATSAPP_AI_ENABLED || values.ASSISTANT_ENABLED) && (!values.AGENTS_API_URL || !values.AGENTS_API_KEY)) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["AGENTS_API_URL"],
-      message: "AGENTS_API_URL e AGENTS_API_KEY são obrigatórios quando WHATSAPP_AI_ENABLED=true."
+      message: "AGENTS_API_URL e AGENTS_API_KEY são obrigatórios quando a IA do WhatsApp ou o assistente está habilitado."
     });
   }
 });

@@ -39,6 +39,8 @@ const civilDateSchema = z
 
 const reservationBodySchema = z.object({
   roomId: uuidSchema,
+  ratePlanId: uuidSchema.nullable().optional(),
+  ratePlanVersion: z.number().int().positive().optional(),
   mealPlan: z.enum(["breakfast", "half_board"]).optional(),
   clientId: uuidSchema,
   checkInDate: reservationDateSchema,
@@ -56,6 +58,8 @@ const reservationBodySchema = z.object({
 });
 
 type PricingAdjustmentData = {
+  ratePlanId?: string | null;
+  ratePlanVersion?: number;
   dailyRateOverride?: number;
   discountAmount?: number;
   priceOverrideReason?: string;
@@ -65,6 +69,9 @@ function validatePricingAdjustment(
   data: PricingAdjustmentData,
   context: z.RefinementCtx
 ) {
+  if (data.ratePlanId && (!data.ratePlanVersion || data.dailyRateOverride !== undefined)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["ratePlanId"], message: "Informe a versão da tarifa especial e remova a diária manual." });
+  }
   const hasDiscount = Number(data.discountAmount ?? 0) > 0;
   const hasManualAdjustment = data.dailyRateOverride !== undefined || hasDiscount;
 
@@ -87,7 +94,7 @@ export const createReservationSchema = reservationBodySchema.superRefine((data, 
     if (data.status !== "Pendente") {
       context.addIssue({ code: z.ZodIssueCode.custom, path: ["status"], message: "Uma reserva parcial deve iniciar como Pendente." });
     }
-    if (data.guests.length > 0 || data.mealPlan !== undefined || data.dailyRateOverride !== undefined || (data.discountAmount ?? 0) > 0 || data.priceOverrideReason !== undefined) {
+    if (data.ratePlanId || data.guests.length > 0 || data.mealPlan !== undefined || data.dailyRateOverride !== undefined || (data.discountAmount ?? 0) > 0 || data.priceOverrideReason !== undefined) {
       context.addIssue({ code: z.ZodIssueCode.custom, path: ["deferDetails"], message: "Deixe hóspedes, alimentação e valores para o check-in." });
     }
     return;

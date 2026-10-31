@@ -38,9 +38,9 @@ export default function ReservationSummary({ rows, pricing, pricingPending, pric
           <>
             <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-[13px]">
               <dt className="text-fg-2">
-                Diária {pricing.priceSource === "manual" ? "aplicada" : RATE_LABEL[pricing.rateType]} · <span className="font-mono">{pricing.nights}</span> {pricing.nights === 1 ? "noite" : "noites"}
+                {pricing.ratePlan?.billingMode === "package" ? `Pacote ${pricing.ratePlan.name}` : <>Diária {pricing.priceSource === "manual" ? "aplicada" : RATE_LABEL[pricing.rateType]}</>} · <span className="font-mono">{pricing.nights}</span> {pricing.nights === 1 ? "noite" : "noites"}
               </dt>
-              <dd className="m-0 text-right font-mono">{formatCurrency(pricing.dailyRate)}</dd>
+              <dd className="m-0 text-right font-mono">{formatCurrency(pricing.dailyRate ?? pricing.baseTotal ?? 0)}</dd>
               {pricing.additionalDailyTotal > 0 && (
                 <>
                   <dt className="text-fg-2">Adicionais por diária</dt>

@@ -1,9 +1,11 @@
+import { createHash } from "node:crypto";
+import { loadPublicKnowledge } from "./quick-replies.service.js";
 import { randomUUID } from "node:crypto";
 import { env } from "../../config/env.js";
 import { pool, query } from "../../db/client.js";
 import { aiAvailability, suggestReplyWithAgents } from "./agents-client.js";
 import { buildConversationFacts } from "./facts.service.js";
-import type { TriageAgentMessage } from "./agents-client.js";
+import { loadAiConversationMessages } from "./message-context.js";
 
 export class SuggestionError extends Error {
   constructor(public readonly code: "invalid_price" | "invalid_parts") {
@@ -54,18 +56,6 @@ function mapSuggestion(row: {
   };
 }
 
-async function loadMessages(conversationId: string): Promise<TriageAgentMessage[]> {
-  const rows = await query<TriageAgentMessage>(
-    `SELECT direction, body AS text,
-            to_char(sent_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "sentAt",
-            CASE WHEN media_type = 'text' THEN NULL ELSE media_type END AS media
-     FROM whatsapp_messages WHERE conversation_id = $1
-     ORDER BY sent_at DESC, id DESC LIMIT 20`,
-    [conversationId]
-  );
-  return rows.reverse();
-}
-
 export async function getOrCreateSuggestion(conversationId: string) {
   const availability = await aiAvailability();
   if (!availability.available) return null;
@@ -75,6 +65,7 @@ export async function getOrCreateSuggestion(conversationId: string) {
     await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [conversationId]);
     const context = await db.query<{
       current_reading_id: string | null;
+      triage_status: string;
       contact_id: string;
       contact_name: string;
       first_name: string | null;
@@ -88,7 +79,7 @@ export async function getOrCreateSuggestion(conversationId: string) {
       reading_requests: string[] | null;
       last_inbound_id: string | null;
     }>(
-      `SELECT conversation.current_reading_id, contact.id AS contact_id,
+      `SELECT conversation.current_reading_id, conversation.triage_status, contact.id AS contact_id,
               contact.push_name AS contact_name,
               split_part(client.full_name, ' ', 1) AS first_name,
               reading.facts AS reading_facts,
@@ -117,21 +108,29 @@ export async function getOrCreateSuggestion(conversationId: string) {
       await db.query("ROLLBACK");
       return null;
     }
+    if (row.triage_status === "pending" || row.triage_status === "running") {
+      await db.query("ROLLBACK");
+      return null;
+    }
+    const hotelKnowledge = await loadPublicKnowledge(db);
+    const knowledgeSnapshot = createHash("sha256").update(JSON.stringify(hotelKnowledge)).digest("hex");
     const live = await db.query<{
+      hotel_knowledge_snapshot: string | null;
       id: string; parts: SuggestionPart[]; text: string; basis: string[]; reply_to_message_id: string;
       status: "shown" | "used" | "dismissed" | "superseded";
     }>(
-      `SELECT id, parts, text, basis, reply_to_message_id, status
+      `SELECT id, parts, text, basis, reply_to_message_id, status, hotel_knowledge_snapshot
        FROM whatsapp_reply_suggestions
        WHERE conversation_id = $1 AND reply_to_message_id = $2 AND status <> 'superseded'
        LIMIT 1`,
       [conversationId, row.last_inbound_id]
     );
-    if (live.rows[0]) {
+    if (live.rows[0] && (live.rows[0].status !== "shown" || live.rows[0].hotel_knowledge_snapshot === knowledgeSnapshot)) {
       await db.query("COMMIT");
       return live.rows[0].status === "shown" ? mapSuggestion(live.rows[0]) : null;
     }
 
+    if (live.rows[0]) await db.query("UPDATE whatsapp_reply_suggestions SET status='superseded' WHERE id=$1", [live.rows[0].id]);
     const reading = {
       intent: row.reading_intent,
       checkIn: row.reading_check_in,
@@ -144,18 +143,20 @@ export async function getOrCreateSuggestion(conversationId: string) {
       checkIn: row.reading_check_in,
       checkOut: row.reading_check_out,
       adults: row.reading_adults,
-      childrenAges: row.reading_children_ages ?? []
+      childrenAges: row.reading_children_ages ?? [],
+      requests: row.reading_requests ?? []
     });
     const rules = await db.query<{ instruction: string }>(
       "SELECT instruction FROM whatsapp_ai_rules WHERE kind = 'reply' AND status = 'active' ORDER BY proposed_at"
     );
-    const messages = await loadMessages(conversationId);
+    const messages = await loadAiConversationMessages(conversationId);
     const response = await suggestReplyWithAgents({
       timezone: env.HOTEL_TIMEZONE,
       hotelName: "Hotel Marazul",
       guestFirstName: row.first_name ?? row.contact_name ?? null,
       reading,
       facts,
+      hotelKnowledge,
       replyRules: rules.rows.map((rule) => rule.instruction),
       isFirstOutbound: false,
       messages
@@ -164,9 +165,9 @@ export async function getOrCreateSuggestion(conversationId: string) {
     const id = randomUUID();
     await db.query(
       `INSERT INTO whatsapp_reply_suggestions
-       (id, conversation_id, reply_to_message_id, parts, text, basis, model)
-       VALUES ($1, $2, $3, $4::jsonb, $5, $6, 'agents')`,
-      [id, conversationId, row.last_inbound_id, JSON.stringify(response.parts), validated.text, response.basis]
+       (id, conversation_id, reply_to_message_id, parts, text, basis, model, hotel_knowledge_snapshot)
+       VALUES ($1, $2, $3, $4::jsonb, $5, $6, 'agents', $7)`,
+      [id, conversationId, row.last_inbound_id, JSON.stringify(response.parts), validated.text, response.basis, knowledgeSnapshot]
     );
     await db.query("COMMIT");
     return mapSuggestion({ id, parts: response.parts, text: validated.text, basis: response.basis, reply_to_message_id: row.last_inbound_id });

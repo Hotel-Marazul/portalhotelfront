@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "agents/app/server.py": {
-    "mtime": 1793218900.8384132,
-    "seen": 1793243502.2795775,
-    "ast_hash": "cdf0682128057859694d8d4e8cc5a729",
+    "mtime": 1793473928.3982852,
+    "seen": 1793475164.4639363,
+    "ast_hash": "00a59e7a1006a6f010485f7dfa835df1",
     "semantic_hash": ""
   },
   "agents/app/settings.py": {
@@ -66,9 +66,9 @@
     "semantic_hash": ""
   },
   "agents/schemas/whatsapp.py": {
-    "mtime": 1793145987.3916302,
-    "seen": 1793146011.290124,
-    "ast_hash": "f8a79fc18abb193516a4c4def7d9a7ab",
+    "mtime": 1793465992.4012692,
+    "seen": 1793466350.2379577,
+    "ast_hash": "47f78c7204cea41dbeedbce7e7c0b737",
     "semantic_hash": ""
   },
   "agents/tests/fixtures/sample_conversations.json": {
@@ -84,16 +84,16 @@
     "semantic_hash": ""
   },
   "agents/tests/test_whatsapp_router.py": {
-    "mtime": 1793145987.2296312,
-    "seen": 1793146011.2901332,
-    "ast_hash": "8efeb57f2debb61353097023a18474c7",
+    "mtime": 1793465992.4962695,
+    "seen": 1793466350.2379727,
+    "ast_hash": "c4abf98d693424d473dc00c72fbb6104",
     "semantic_hash": ""
   },
   "agents/tests/test_whatsapp_schemas.py": {
-    "mtime": 1790296015.8334622,
-    "seen": 1793068019.6006095,
-    "ast_hash": "37b19586b08386dbba178b9b73175fa4",
-    "semantic_hash": "37b19586b08386dbba178b9b73175fa4"
+    "mtime": 1793466072.4385478,
+    "seen": 1793466350.2379737,
+    "ast_hash": "bf5acad3d17e100c50709c5db98d9e81",
+    "semantic_hash": ""
   },
   "agents/tools/__init__.py": {
     "mtime": 1788036380.6284873,
@@ -150,9 +150,9 @@
     "semantic_hash": ""
   },
   "backend/package.json": {
-    "mtime": 1793222380.565953,
-    "seen": 1793243502.2796063,
-    "ast_hash": "44a79398771ec1eb3572d12e588be489",
+    "mtime": 1793475252.5481896,
+    "seen": 1793475565.6308968,
+    "ast_hash": "c80b5824ba5f8e9ad8f8d218fa6bd898",
     "semantic_hash": ""
   },
   "backend/src/app.ts": {
@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "backend/src/config/env.ts": {
-    "mtime": 1793240213.3421664,
-    "seen": 1793243502.2796087,
-    "ast_hash": "5f660a7e4e8f25abd75624287fa4cf45",
+    "mtime": 1793480832.9209785,
+    "seen": 1793481139.5076976,
+    "ast_hash": "e6ade888e90e4877d002b0f18943d4fe",
     "semantic_hash": ""
   },
   "backend/src/db/backfill-client-phones.ts": {
@@ -186,9 +186,9 @@
     "semantic_hash": "d4cdf34bbad848576ab91a7927e593ea"
   },
   "backend/src/db/init.ts": {
-    "mtime": 1793244124.4751785,
-    "seen": 1793246751.394465,
-    "ast_hash": "717883b37b72f0bffb6d2d59317327fd",
+    "mtime": 1793472116.1670902,
+    "seen": 1793472385.787909,
+    "ast_hash": "f3ce7fe0a23cc417b89e887637a62a72",
     "semantic_hash": ""
   },
   "backend/src/db/reservation-diagnostics.ts": {
@@ -246,10 +246,10 @@
     "semantic_hash": "4728c245d790da400de2ef9744157abb"
   },
   "backend/src/middlewares/validate.ts": {
-    "mtime": 1788036380.630773,
-    "seen": 1793068019.600635,
-    "ast_hash": "b37969c02e366d31b1dda2b5692010e5",
-    "semantic_hash": "b37969c02e366d31b1dda2b5692010e5"
+    "mtime": 1793475313.1885746,
+    "seen": 1793475565.6309314,
+    "ast_hash": "80a2592bd258b5aa86fc87c3d8c9f4ff",
+    "semantic_hash": ""
   },
   "backend/src/modules/auth/auth.routes.ts": {
     "mtime": 1793219229.0390828,
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "backend/src/modules/clients/clients.schema.ts": {
-    "mtime": 1793223304.298048,
-    "seen": 1793243502.2796483,
-    "ast_hash": "855cf91b4238e33457490600e5e7dfda",
+    "mtime": 1793475353.8464963,
+    "seen": 1793475565.6309478,
+    "ast_hash": "87fa157ae5edc689a25d3ddef0922e59",
     "semantic_hash": ""
   },
   "backend/src/modules/pricing-rules/pricing-rules.routes.ts": {
@@ -300,15 +300,15 @@
     "semantic_hash": ""
   },
   "backend/src/modules/reservations/reservations.routes.ts": {
-    "mtime": 1793223449.4347858,
-    "seen": 1793243502.2796562,
-    "ast_hash": "dd1d365b3428885e212fa98523dae126",
+    "mtime": 1793473957.5207438,
+    "seen": 1793475164.4640265,
+    "ast_hash": "e5783167165e2b22206d050566e98b9a",
     "semantic_hash": ""
   },
   "backend/src/modules/reservations/reservations.schema.ts": {
-    "mtime": 1793156626.9011948,
-    "seen": 1793156725.7233107,
-    "ast_hash": "bd040c571608e61be2a5d1c573be95e4",
+    "mtime": 1793472134.3197246,
+    "seen": 1793472385.7879574,
+    "ast_hash": "988fd89e61e4c69abc08b8ae1f86b723",
     "semantic_hash": ""
   },
   "backend/src/modules/rooms/availability.service.ts": {
@@ -330,10 +330,10 @@
     "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/agents-client.ts": {
-    "mtime": 1790296015.8344262,
-    "seen": 1793068019.6006463,
-    "ast_hash": "f0409e6928265cd08cbf02025e630698",
-    "semantic_hash": "f0409e6928265cd08cbf02025e630698"
+    "mtime": 1793466213.9910474,
+    "seen": 1793466350.2380428,
+    "ast_hash": "0435385c44a491d18a46672c37533e7c",
+    "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/configuration.service.test.ts": {
     "mtime": 1790537285.0065851,
@@ -378,9 +378,9 @@
     "semantic_hash": "bd2a18707b26937adae10422f211fa9c"
   },
   "backend/src/modules/whatsapp/facts.service.ts": {
-    "mtime": 1793223514.120988,
-    "seen": 1793243502.2796772,
-    "ast_hash": "87fdc3ec70017b77319cd261334f7ad1",
+    "mtime": 1793479180.8392873,
+    "seen": 1793479302.2711544,
+    "ast_hash": "134fbc7cc2cbe58c3633b36d8d374da1",
     "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/history-sync.service.ts": {
@@ -390,16 +390,16 @@
     "semantic_hash": "6e8ef711687ef4ab48a23c5b94ae18f5"
   },
   "backend/src/modules/whatsapp/ingestion.service.ts": {
-    "mtime": 1793223514.122969,
-    "seen": 1793243502.2796812,
-    "ast_hash": "2623a9114ad49d6895455ea7b48652b6",
+    "mtime": 1793478949.1046991,
+    "seen": 1793478987.8503263,
+    "ast_hash": "95df946f3f8e4f5c3dce83b06ea5b2dc",
     "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/jobs.ts": {
-    "mtime": 1791047123.8118231,
-    "seen": 1793068019.6006556,
-    "ast_hash": "266e558b2f3a84553bd635e73383b19e",
-    "semantic_hash": "266e558b2f3a84553bd635e73383b19e"
+    "mtime": 1793478949.1046991,
+    "seen": 1793478987.8503277,
+    "ast_hash": "9e8b3371a7d7a3f885bd727e11e48463",
+    "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/learning.service.ts": {
     "mtime": 1791045514.7576237,
@@ -438,10 +438,10 @@
     "semantic_hash": "9dfe578e03bf292a9eeebf1cbeef748c"
   },
   "backend/src/modules/whatsapp/outbound.service.ts": {
-    "mtime": 1792942956.5792263,
-    "seen": 1793068019.600661,
-    "ast_hash": "3e4b46a6f9281fc6f947228afe0c1cef",
-    "semantic_hash": "3e4b46a6f9281fc6f947228afe0c1cef"
+    "mtime": 1793458571.9146802,
+    "seen": 1793459713.8300402,
+    "ast_hash": "6feb8136a728130ba832963a4bb62f2f",
+    "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/phone.test.ts": {
     "mtime": 1792942956.5792263,
@@ -468,16 +468,16 @@
     "semantic_hash": "91513f628a3469f4784c8cbb1e336fdd"
   },
   "backend/src/modules/whatsapp/queue.service.ts": {
-    "mtime": 1793146206.6358118,
-    "seen": 1793146278.9295144,
-    "ast_hash": "ffce7a3a6fba924bd28136cf61b439a7",
+    "mtime": 1793479202.9745398,
+    "seen": 1793479302.2711704,
+    "ast_hash": "ca115b6b30f19e39497c877747ec63c9",
     "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/retention.job.ts": {
-    "mtime": 1791047123.8119228,
-    "seen": 1793068019.6006658,
-    "ast_hash": "bbfa544e76ebbecc5af03e30ada98d2d",
-    "semantic_hash": "bbfa544e76ebbecc5af03e30ada98d2d"
+    "mtime": 1793458917.4367402,
+    "seen": 1793459713.8300507,
+    "ast_hash": "b915e70210450cdad464c37ebb7e4050",
+    "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/scoring.test.ts": {
     "mtime": 1790296015.8352935,
@@ -498,9 +498,9 @@
     "semantic_hash": "b052967d545213712ee212fe7133de59"
   },
   "backend/src/modules/whatsapp/suggestions.service.ts": {
-    "mtime": 1793146002.59455,
-    "seen": 1793146011.290204,
-    "ast_hash": "edba0cf88cfb92e1f1764b5dd82d23b4",
+    "mtime": 1793479180.8392873,
+    "seen": 1793479302.2711809,
+    "ast_hash": "9478325d013a9d972ba9a6790b697ade",
     "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/suggestions.test.ts": {
@@ -510,10 +510,10 @@
     "semantic_hash": "82c9e16f584ae7a407547207d571df53"
   },
   "backend/src/modules/whatsapp/triage.worker.ts": {
-    "mtime": 1790296015.835503,
-    "seen": 1793068019.60067,
-    "ast_hash": "ece7d53ea18e4ecd763beb0f4cb586b8",
-    "semantic_hash": "ece7d53ea18e4ecd763beb0f4cb586b8"
+    "mtime": 1793479405.965427,
+    "seen": 1793479441.8762794,
+    "ast_hash": "7d9d70bb15af497a94267876655549b8",
+    "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/webhook.worker.ts": {
     "mtime": 1790296015.8355415,
@@ -528,21 +528,21 @@
     "semantic_hash": "4e276a4ece955b49a98e98b92d4d77ae"
   },
   "backend/src/modules/whatsapp/whatsapp.routes.ts": {
-    "mtime": 1793223519.4802685,
-    "seen": 1793243502.2797406,
-    "ast_hash": "7d03ab2d178cc80aa6457d4a6c575c44",
+    "mtime": 1793478807.0911136,
+    "seen": 1793478987.8503582,
+    "ast_hash": "3a214c5b9d3b7c4bc3f99b4dc694d9b0",
     "semantic_hash": ""
   },
   "backend/src/modules/whatsapp/whatsapp.schema.ts": {
-    "mtime": 1791047088.1879861,
-    "seen": 1793068019.600673,
-    "ast_hash": "7567bc41bf98312bbc3530313f141b76",
-    "semantic_hash": "7567bc41bf98312bbc3530313f141b76"
+    "mtime": 1793458571.9146194,
+    "seen": 1793459713.83006,
+    "ast_hash": "59c44dafa95c7c0d2073ae74ab2d0bfa",
+    "semantic_hash": ""
   },
   "backend/src/routes/index.ts": {
-    "mtime": 1793244246.5891867,
-    "seen": 1793246751.394551,
-    "ast_hash": "077c80b9a9e65cde7801e4b43586ac97",
+    "mtime": 1793474076.7119439,
+    "seen": 1793475164.4640746,
+    "ast_hash": "557779f2716bb55171e33df8355b4366",
     "semantic_hash": ""
   },
   "backend/src/server.ts": {
@@ -624,9 +624,9 @@
     "semantic_hash": "607bc0735d565c76774e083c75af2ae4"
   },
   "backend/src/utils/reservation.ts": {
-    "mtime": 1793156626.9011948,
-    "seen": 1793156725.7233617,
-    "ast_hash": "a60962d8591ff8ee88f2fbeebd3a8956",
+    "mtime": 1793472134.3195872,
+    "seen": 1793472385.7880318,
+    "ast_hash": "71e9a98a2ca53b963b897bf979b5e973",
     "semantic_hash": ""
   },
   "backend/tests/fixtures/whatsapp/connection-update-close.json": {
@@ -870,10 +870,10 @@
     "semantic_hash": "cdd8bd8a8d8e475b73881a5c6babfe57"
   },
   "backend/tests/integration/whatsapp-suggestions.test.ts": {
-    "mtime": 1790296015.8377259,
-    "seen": 1793068019.600713,
-    "ast_hash": "520d65fa59fbd6e8ed3fb7867ef3703c",
-    "semantic_hash": "520d65fa59fbd6e8ed3fb7867ef3703c"
+    "mtime": 1793463908.085803,
+    "seen": 1793466350.2381477,
+    "ast_hash": "921fb5655275fb8312770b40b8df6a5d",
+    "semantic_hash": ""
   },
   "backend/tests/integration/whatsapp-triage-ai.test.ts": {
     "mtime": 1790296015.8377717,
@@ -930,15 +930,15 @@
     "semantic_hash": ""
   },
   "frontend/next.config.ts": {
-    "mtime": 1793219318.2948973,
-    "seen": 1793243502.2798615,
-    "ast_hash": "7ae290b7173b0a1c7c7b6355eebb44cb",
+    "mtime": 1793475313.1895745,
+    "seen": 1793475565.6311047,
+    "ast_hash": "2fc2e371fc69e2f10f4fe241d2b623fe",
     "semantic_hash": ""
   },
   "frontend/package.json": {
-    "mtime": 1793147043.629392,
-    "seen": 1793148136.7829404,
-    "ast_hash": "df71e07fb95d7c80924daacd53f2a62a",
+    "mtime": 1793459518.567293,
+    "seen": 1793459713.8301387,
+    "ast_hash": "1c8b31915dddfa5ecd354c4d11127f5f",
     "semantic_hash": ""
   },
   "frontend/postcss.config.mjs": {
@@ -948,9 +948,9 @@
     "semantic_hash": "675899342e765a4d16acd75a53389101"
   },
   "frontend/src/app/categoria/page.tsx": {
-    "mtime": 1793223781.7839122,
-    "seen": 1793243502.2798645,
-    "ast_hash": "711bbf636f152933924e75c34a04bbea",
+    "mtime": 1793472172.804014,
+    "seen": 1793472385.7880988,
+    "ast_hash": "cec3f4c70a7abb557a7d1ec7dc1cd781",
     "semantic_hash": ""
   },
   "frontend/src/app/cliente/page.tsx": {
@@ -984,10 +984,10 @@
     "semantic_hash": ""
   },
   "frontend/src/app/page.tsx": {
-    "mtime": 1789320111.3188298,
-    "seen": 1793068019.6007283,
-    "ast_hash": "b1033031164c5373f8413ed1331215d8",
-    "semantic_hash": "b1033031164c5373f8413ed1331215d8"
+    "mtime": 1793325155.295396,
+    "seen": 1793458378.5753086,
+    "ast_hash": "0b2a65dcea4ed615dc46d2775b2231c9",
+    "semantic_hash": ""
   },
   "frontend/src/app/quarto/page.tsx": {
     "mtime": 1793223863.3514936,
@@ -996,21 +996,21 @@
     "semantic_hash": ""
   },
   "frontend/src/app/reservas/page.tsx": {
-    "mtime": 1793155291.7228992,
-    "seen": 1793155968.085608,
-    "ast_hash": "bb45595bffdb95468b451145c4baa9f6",
+    "mtime": 1793474980.9147787,
+    "seen": 1793475164.4641593,
+    "ast_hash": "4c985509e0a1cb0dc813fe3958f72d24",
     "semantic_hash": ""
   },
   "frontend/src/app/whatsapp/aprendizado/page.tsx": {
-    "mtime": 1793146607.2512946,
-    "seen": 1793148136.7829525,
-    "ast_hash": "9975dfed31a970ca4caab27004541c1c",
+    "mtime": 1793307795.1604414,
+    "seen": 1793458378.5753136,
+    "ast_hash": "234d109bdf8a3836efe618cc59bf4199",
     "semantic_hash": ""
   },
   "frontend/src/app/whatsapp/configuracoes/page.tsx": {
-    "mtime": 1793146532.2205658,
-    "seen": 1793148136.7829535,
-    "ast_hash": "d497b9f0ba41e06579182e4bf55f2427",
+    "mtime": 1793307795.160679,
+    "seen": 1793458378.5753145,
+    "ast_hash": "a8f090bff8e4cd6ff493e7066df6d447",
     "semantic_hash": ""
   },
   "frontend/src/app/whatsapp/page.tsx": {
@@ -1026,15 +1026,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/clientes/ModalNovaReserva.tsx": {
-    "mtime": 1793156474.204333,
-    "seen": 1793156493.6958897,
-    "ast_hash": "79193ac7f937ed16568deaab1d3e11be",
+    "mtime": 1793472336.3913958,
+    "seen": 1793472385.7881305,
+    "ast_hash": "b3e0e247b3ea426bb8b0915eafc7250d",
     "semantic_hash": ""
   },
   "frontend/src/components/clientes/ReservationTimeline.tsx": {
-    "mtime": 1793155321.1505568,
-    "seen": 1793155968.0856254,
-    "ast_hash": "620b58e31a16eb33fb16f240ea2c6270",
+    "mtime": 1793462478.9189968,
+    "seen": 1793462542.9899192,
+    "ast_hash": "fb64bc1f2f26da52037df192edf8ba68",
     "semantic_hash": ""
   },
   "frontend/src/components/clientes/TimelineAvailability.tsx": {
@@ -1044,9 +1044,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/clientes/TimelineGrid.tsx": {
-    "mtime": 1793155307.2377613,
-    "seen": 1793155968.085627,
-    "ast_hash": "a9bd0459ca14a3cb6437af39b1ee1399",
+    "mtime": 1793462524.2371058,
+    "seen": 1793462542.9899216,
+    "ast_hash": "7e8e9212da29ad617973b731afd2a0db",
     "semantic_hash": ""
   },
   "frontend/src/components/clientes/createUserTable.tsx": {
@@ -1062,40 +1062,40 @@
     "semantic_hash": ""
   },
   "frontend/src/components/landing/HotelBreakfast.tsx": {
-    "mtime": 1789320111.17783,
-    "seen": 1793068019.6007462,
-    "ast_hash": "9f82101e3097a5cf2704b6d13926fb1b",
-    "semantic_hash": "9f82101e3097a5cf2704b6d13926fb1b"
+    "mtime": 1793324563.9258292,
+    "seen": 1793458378.5753448,
+    "ast_hash": "db4508e4d364235d713f45677897e1f6",
+    "semantic_hash": ""
   },
   "frontend/src/components/landing/HotelLanding.tsx": {
-    "mtime": 1793146952.177179,
-    "seen": 1793148136.782979,
-    "ast_hash": "2f60a92caacee6a668ae7d693b14d7b8",
+    "mtime": 1793325155.2924924,
+    "seen": 1793458378.5753458,
+    "ast_hash": "58fbb63ccd63333f1613260ad43285c2",
     "semantic_hash": ""
   },
   "frontend/src/components/landing/HotelLeisure.tsx": {
-    "mtime": 1793146952.1754017,
-    "seen": 1793148136.7829797,
-    "ast_hash": "9f6634c7bcdd17bb2bb98a59b6273158",
+    "mtime": 1793324563.9257932,
+    "seen": 1793458378.5753465,
+    "ast_hash": "5fab3e1867d27c53f25a0f6bf089cf9f",
     "semantic_hash": ""
   },
   "frontend/src/components/landing/HotelSpaces.tsx": {
-    "mtime": 1793146952.1597004,
-    "seen": 1793148136.782981,
-    "ast_hash": "1984096e343cba06736047b333cdb84f",
+    "mtime": 1793324563.925747,
+    "seen": 1793458378.5753484,
+    "ast_hash": "2fe672093564d57eb5dd2b28549d30c1",
     "semantic_hash": ""
   },
   "frontend/src/components/landing/landing-content.ts": {
-    "mtime": 1789320092.735858,
-    "seen": 1793068019.600749,
-    "ast_hash": "cab96cbac2557ed431eb5f3474418d30",
-    "semantic_hash": "cab96cbac2557ed431eb5f3474418d30"
+    "mtime": 1793325130.9912753,
+    "seen": 1793458378.5753512,
+    "ast_hash": "cb63993ea7e5d260ba87dbbb54dd3229",
+    "semantic_hash": ""
   },
   "frontend/src/components/landing/useHotelMotion.ts": {
-    "mtime": 1789320111.11683,
-    "seen": 1793068019.60075,
-    "ast_hash": "63a7d995034618029f574b35be92d70d",
-    "semantic_hash": "63a7d995034618029f574b35be92d70d"
+    "mtime": 1793324563.925872,
+    "seen": 1793458378.575352,
+    "ast_hash": "68c2c035f9b74c1d4498a1d3fd3b1b18",
+    "semantic_hash": ""
   },
   "frontend/src/components/layout/HotelLogo.tsx": {
     "mtime": 1788576694.8840082,
@@ -1110,9 +1110,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/reservations/ReservationDrawer.tsx": {
-    "mtime": 1793219082.0750988,
-    "seen": 1793243502.279981,
-    "ast_hash": "08094ed76cbbc648654ba8d19b2dc724",
+    "mtime": 1793475195.5836246,
+    "seen": 1793475234.1738327,
+    "ast_hash": "1e46dd07201a764c6963a5b6ba5cdb5c",
     "semantic_hash": ""
   },
   "frontend/src/components/reservations/ReservationWorkspaceSwitcher.tsx": {
@@ -1128,9 +1128,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/reservations/ReservationsTable.tsx": {
-    "mtime": 1793156407.1854355,
-    "seen": 1793156493.695932,
-    "ast_hash": "73b71fc5281f460976460696cd148a43",
+    "mtime": 1793308146.8092468,
+    "seen": 1793458378.5753784,
+    "ast_hash": "f378fe78458f1ef3f2b9cf34aee1449a",
     "semantic_hash": ""
   },
   "frontend/src/components/reservations/StatusFilterChips.tsx": {
@@ -1140,15 +1140,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/AiReadingPanel.tsx": {
-    "mtime": 1793146427.4135513,
-    "seen": 1793148136.7830276,
-    "ast_hash": "926cfbd330d07b784f1011676e9b8ed7",
+    "mtime": 1793479227.7398236,
+    "seen": 1793479302.2713661,
+    "ast_hash": "3bc179ff5416d49e5400e124f6c9d6f6",
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/GuestPanel.tsx": {
-    "mtime": 1793146427.4485514,
-    "seen": 1793148136.7830296,
-    "ast_hash": "1047d4966ad4c06664dc0214da7580d0",
+    "mtime": 1793479607.7220736,
+    "seen": 1793479662.9291275,
+    "ast_hash": "c280130b70561ae12c750b83b8133f3b",
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/LinkContactDialog.tsx": {
@@ -1158,15 +1158,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/WhatsappConfiguration.tsx": {
-    "mtime": 1793146544.6887453,
-    "seen": 1793148136.7830331,
-    "ast_hash": "65c77292849510dcbb0a95a7116248c1",
+    "mtime": 1793307795.1610754,
+    "seen": 1793458378.5754015,
+    "ast_hash": "7bc34f7b9e2120da22b8525b941fd45d",
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/WhatsappConfigurationView.tsx": {
-    "mtime": 1793146532.2705657,
-    "seen": 1793148136.7830336,
-    "ast_hash": "8601b38820dc95a5a1456358354d368c",
+    "mtime": 1793307795.161165,
+    "seen": 1793458378.5754023,
+    "ast_hash": "eca41afefabad495f136ec0a290abfa0",
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/WhatsappWatcher.tsx": {
@@ -1176,9 +1176,9 @@
     "semantic_hash": "83366bc28079208ed05f5a4d2997919b"
   },
   "frontend/src/components/whatsapp/WhatsappWorkspace.tsx": {
-    "mtime": 1793146906.8262327,
-    "seen": 1793148136.7830365,
-    "ast_hash": "98180577bef3c6669aff7e4ac328959d",
+    "mtime": 1793479621.866849,
+    "seen": 1793479662.929135,
+    "ast_hash": "5ea6b51507c54af4e68136a05ee52411",
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/media/AudioMessage.tsx": {
@@ -1272,16 +1272,16 @@
     "semantic_hash": "8a8b51bc811d8c7db0ad2c2a5a350e1f"
   },
   "frontend/src/types/reservations.ts": {
-    "mtime": 1793156641.026188,
-    "seen": 1793156725.7235322,
-    "ast_hash": "9c4a8c0314d2e31426492761ec34dba2",
+    "mtime": 1793472212.2498007,
+    "seen": 1793472385.788233,
+    "ast_hash": "e267f01ddf1193b6762c5b9fcbbf4548",
     "semantic_hash": ""
   },
   "frontend/src/types/whatsapp.ts": {
-    "mtime": 1792942974.379736,
-    "seen": 1793068019.6007817,
-    "ast_hash": "7ddab35cf2f1d6dc41e4b3d8ef3ddaae",
-    "semantic_hash": "7ddab35cf2f1d6dc41e4b3d8ef3ddaae"
+    "mtime": 1793479202.9745398,
+    "seen": 1793479302.2713978,
+    "ast_hash": "ec145b7c6eb007729ebd40995442def6",
+    "semantic_hash": ""
   },
   "frontend/src/utils/api-error.ts": {
     "mtime": 1789349813.2270105,
@@ -1338,10 +1338,10 @@
     "semantic_hash": "ff400a09ce8193cf72379e89f36350de"
   },
   "frontend/tests/landing-content.test.mjs": {
-    "mtime": 1789319723.0250273,
-    "seen": 1793068019.6007888,
-    "ast_hash": "9c4f70afd07f2f01c640b97224ec9cd0",
-    "semantic_hash": "9c4f70afd07f2f01c640b97224ec9cd0"
+    "mtime": 1793326088.4532926,
+    "seen": 1793458378.5754378,
+    "ast_hash": "2bd54fd76a6a659071e8eef3986327fe",
+    "semantic_hash": ""
   },
   "frontend/tests/landing-routing.test.mjs": {
     "mtime": 1793078263.480105,
@@ -1434,9 +1434,9 @@
     "semantic_hash": ""
   },
   ".mente/tecnico/arquitetura-decisoes.md": {
-    "mtime": 1793236147.6132293,
-    "seen": 1793243502.280157,
-    "ast_hash": "a70de167341c60b7506a63fb38dd06ca",
+    "mtime": 1793478530.6887925,
+    "seen": 1793478987.8506684,
+    "ast_hash": "d51b8d6eeec0b92e8910a1b190229b8d",
     "semantic_hash": ""
   },
   ".mente/tecnico/stack-e-bibliotecas.md": {
@@ -1788,15 +1788,15 @@
     "semantic_hash": "99c225d1cb1557be295d469504f20ad1"
   },
   "agents/prompts/whatsapp_suggest.md": {
-    "mtime": 1793145997.1045785,
-    "seen": 1793146011.2904975,
-    "ast_hash": "be51324ac8a8d8bf2fa18706b7237f29",
+    "mtime": 1793466072.3905478,
+    "seen": 1793466350.2387404,
+    "ast_hash": "4fbe5b1245a8325f49c646c7af8afb64",
     "semantic_hash": ""
   },
   "agents/prompts/whatsapp_triage.md": {
-    "mtime": 1793145997.0715787,
-    "seen": 1793146011.2904983,
-    "ast_hash": "04a43e0cddc5be81ac22c31d6113407e",
+    "mtime": 1793479202.97554,
+    "seen": 1793479302.2715476,
+    "ast_hash": "be74e9fc93de8627197f0e3b133d1535",
     "semantic_hash": ""
   },
   "agents/rag/knowledge/sample_policies.md": {
@@ -2081,77 +2081,17 @@
     "ast_hash": "0183fefcd7ffd90dbc95c55ecbf072c9",
     "semantic_hash": "0183fefcd7ffd90dbc95c55ecbf072c9"
   },
-  "frontend/public/hotel/tratadas/apartamento-luxo.png": {
-    "mtime": 1789318585.9443512,
-    "seen": 1793068019.6008897,
-    "ast_hash": "6922c7001d8d27f89bd1273c93ee9ee7",
-    "semantic_hash": "6922c7001d8d27f89bd1273c93ee9ee7"
-  },
-  "frontend/public/hotel/tratadas/apartamento-simples.png": {
-    "mtime": 1789318585.9484744,
-    "seen": 1793068019.6008902,
-    "ast_hash": "9378f92e37e681b0f3998f31573f164b",
-    "semantic_hash": "9378f92e37e681b0f3998f31573f164b"
-  },
-  "frontend/public/hotel/tratadas/apartamento-standard.png": {
-    "mtime": 1789318585.945761,
-    "seen": 1793068019.6008909,
-    "ast_hash": "0e0438142a7b8361a7f1df88c5cf0112",
-    "semantic_hash": "0e0438142a7b8361a7f1df88c5cf0112"
-  },
-  "frontend/public/hotel/tratadas/apartamento-super-luxo.png": {
-    "mtime": 1789318585.942584,
-    "seen": 1793068019.6008916,
-    "ast_hash": "9d841f8cd6e1e87e6d850452a36a55a4",
-    "semantic_hash": "9d841f8cd6e1e87e6d850452a36a55a4"
-  },
-  "frontend/public/hotel/tratadas/cafe-da-manha-sem-marca.png": {
-    "mtime": 1789318986.4822052,
-    "seen": 1793068019.600892,
-    "ast_hash": "902b4fbced3f9970e7022b110325fd0e",
-    "semantic_hash": "902b4fbced3f9970e7022b110325fd0e"
-  },
   "frontend/public/hotel/tratadas/cafe-da-manha.png": {
     "mtime": 1789318835.5944011,
     "seen": 1793068019.600893,
     "ast_hash": "9a86f3047b261778017070f81a6708bc",
     "semantic_hash": "9a86f3047b261778017070f81a6708bc"
   },
-  "frontend/public/hotel/tratadas/chegada-sem-placa-v2.png": {
-    "mtime": 1789318585.9383042,
-    "seen": 1793068019.6008937,
-    "ast_hash": "d16ec781995db66c689ee27556e0f645",
-    "semantic_hash": "d16ec781995db66c689ee27556e0f645"
-  },
-  "frontend/public/hotel/tratadas/lobby.png": {
-    "mtime": 1789318585.9408085,
-    "seen": 1793068019.6008942,
-    "ast_hash": "bb1fe55b40bb4fe0bfbe793c4f3aebb5",
-    "semantic_hash": "bb1fe55b40bb4fe0bfbe793c4f3aebb5"
-  },
-  "frontend/public/hotel/tratadas/piscina-v2.png": {
-    "mtime": 1789318585.9366546,
-    "seen": 1793068019.6008952,
-    "ast_hash": "202895c9c070b3b76d05405c330e93ea",
-    "semantic_hash": "202895c9c070b3b76d05405c330e93ea"
-  },
-  "frontend/public/hotel/tratadas/restaurante-sem-marca.png": {
-    "mtime": 1789318986.4806259,
-    "seen": 1793068019.600896,
-    "ast_hash": "00200fddfdeb068b387681ea1eb57003",
-    "semantic_hash": "00200fddfdeb068b387681ea1eb57003"
-  },
   "frontend/public/hotel/tratadas/restaurante.png": {
     "mtime": 1789318835.5930083,
     "seen": 1793068019.6008968,
     "ast_hash": "ec9959229750e7a760a00626328ede10",
     "semantic_hash": "ec9959229750e7a760a00626328ede10"
-  },
-  "frontend/public/hotel/tratadas/sala-de-jogos.png": {
-    "mtime": 1789318835.5962129,
-    "seen": 1793068019.6008976,
-    "ast_hash": "7d1dddc9a56c8167f63f94ab15ded567",
-    "semantic_hash": "7d1dddc9a56c8167f63f94ab15ded567"
   },
   "frontend/public/logo-marazul.png": {
     "mtime": 1788576599.348475,
@@ -2322,9 +2262,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/layout/AppShell.tsx": {
-    "mtime": 1793243128.6222308,
-    "seen": 1793243502.2799156,
-    "ast_hash": "a9eadec58238e0fb72dd6517f61e244c",
+    "mtime": 1793480561.8509963,
+    "seen": 1793480574.789814,
+    "ast_hash": "896f60580d8683d3f1ac7ecd0de7d2e9",
     "semantic_hash": ""
   },
   "frontend/src/components/layout/Sidebar.tsx": {
@@ -2358,9 +2298,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/ui/Segmented.tsx": {
-    "mtime": 1793077096.916188,
-    "seen": 1793078136.406378,
-    "ast_hash": "66e08ddb98bc6eb124d707525a6d0eb8",
+    "mtime": 1793307795.1609578,
+    "seen": 1793458378.5753896,
+    "ast_hash": "c28be9316ef8c129bf381f25b9bca04f",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/Select.tsx": {
@@ -2370,9 +2310,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/ui/Sheet.tsx": {
-    "mtime": 1793077143.8859732,
-    "seen": 1793078136.4063811,
-    "ast_hash": "f6e771cfe2193d19b844c6afde50e800",
+    "mtime": 1793475195.5834274,
+    "seen": 1793475234.173859,
+    "ast_hash": "ce934e7b6fc306f00c96e5802d7649cd",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/StatusChip.tsx": {
@@ -2388,9 +2328,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/ui/Tabs.tsx": {
-    "mtime": 1793077143.8299046,
-    "seen": 1793078136.4063852,
-    "ast_hash": "7c2bb053abb1d2037295a72fa482f8db",
+    "mtime": 1793307795.1610072,
+    "seen": 1793458378.5753937,
+    "ast_hash": "cd64444ee6fe33d4b125ea0b0c686393",
     "semantic_hash": ""
   },
   "frontend/src/components/ui/Toast.tsx": {
@@ -2412,9 +2352,9 @@
     "semantic_hash": ""
   },
   "frontend/src/styles/fonts.ts": {
-    "mtime": 1793076913.7639325,
-    "seen": 1793078136.4064453,
-    "ast_hash": "2d3621933798d8fc4e644616456a4af5",
+    "mtime": 1793324071.3325188,
+    "seen": 1793458378.5754213,
+    "ast_hash": "97256ae04becc6186f70c16274f8a716",
     "semantic_hash": ""
   },
   "frontend/tests/command-search.test.mjs": {
@@ -2946,9 +2886,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/WhatsappSubnav.tsx": {
-    "mtime": 1793078150.1797314,
-    "seen": 1793146011.2903454,
-    "ast_hash": "f77d8fe2429463356e396dcd39f0b7c3",
+    "mtime": 1793458747.8972292,
+    "seen": 1793459713.8302522,
+    "ast_hash": "f4c14cab17af4765aee6dd153284ccac",
     "semantic_hash": ""
   },
   "frontend/src/hooks/useHotelNow.ts": {
@@ -3042,9 +2982,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/nova-reserva/ReservationSummary.tsx": {
-    "mtime": 1793156407.1854355,
-    "seen": 1793156493.6959136,
-    "ast_hash": "4a3f232fa978a6f800d12bb1acf0f957",
+    "mtime": 1793472212.2510698,
+    "seen": 1793472385.7881646,
+    "ast_hash": "1e02ea660c8fd51fe6dbf0c3dd80e6ae",
     "semantic_hash": ""
   },
   "frontend/src/components/nova-reserva/RoomPicker.tsx": {
@@ -3072,15 +3012,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/reserva/ReservaResumo.tsx": {
-    "mtime": 1793156435.2313893,
-    "seen": 1793156493.6959262,
-    "ast_hash": "f93894b32d051f6273f17b3515386bdf",
+    "mtime": 1793472212.250801,
+    "seen": 1793472385.788177,
+    "ast_hash": "c63bdd920734a4fd86bd22c93035647b",
     "semantic_hash": ""
   },
   "frontend/src/components/reserva/reserva-data.ts": {
-    "mtime": 1793156686.2881708,
-    "seen": 1793156725.7234766,
-    "ast_hash": "60e39545faa62529d9ee41e5e7690737",
+    "mtime": 1793472212.2508771,
+    "seen": 1793472385.7881777,
+    "ast_hash": "0a26d2ae425998a7caa249ae62a053cf",
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/ConversationTimeline.tsx": {
@@ -3096,15 +3036,15 @@
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/ReplyComposer.tsx": {
-    "mtime": 1793146389.973565,
-    "seen": 1793148136.7830322,
-    "ast_hash": "5bed8711639e58f2d20f0aafa52988af",
+    "mtime": 1793463663.1963844,
+    "seen": 1793463891.5672903,
+    "ast_hash": "9cc328e1d3a701a82a288a4a60154ec5",
     "semantic_hash": ""
   },
   "frontend/src/components/whatsapp/whatsapp-view.ts": {
-    "mtime": 1793146283.3976688,
-    "seen": 1793148136.783043,
-    "ast_hash": "844dc3f10510e485190ca7e66896b52a",
+    "mtime": 1793479350.9222472,
+    "seen": 1793479385.8469486,
+    "ast_hash": "096bb7dd56cdcce4a3bb0052d56b4e6c",
     "semantic_hash": ""
   },
   "frontend/tests/nova-reserva-data.test.mjs": {
@@ -3162,9 +3102,9 @@
     "semantic_hash": ""
   },
   "frontend/src/components/agenda/gaps.ts": {
-    "mtime": 1793156667.7071767,
-    "seen": 1793156725.7234313,
-    "ast_hash": "951fab0268c6cf4b8cbc0c85f1885d6c",
+    "mtime": 1793472212.2514598,
+    "seen": 1793472385.7881176,
+    "ast_hash": "6865c18ca377efc88a19146758eda50d",
     "semantic_hash": ""
   },
   "frontend/src/components/categorias/RegraSheet.tsx": {
@@ -3282,9 +3222,9 @@
     "semantic_hash": ""
   },
   ".gitlab-ci.yml": {
-    "mtime": 1793242127.5737507,
-    "seen": 1793243502.2795687,
-    "ast_hash": "4f3eb3dc91243dc1023e5782b8877602",
+    "mtime": 1793481120.632956,
+    "seen": 1793481139.5076637,
+    "ast_hash": "41e77df074fc739088e950d5f2c55eda",
     "semantic_hash": ""
   },
   "backend/src/db/record-deactivation-schema.ts": {
@@ -3324,9 +3264,9 @@
     "semantic_hash": ""
   },
   "docker-compose.prod.yaml": {
-    "mtime": 1793242127.5435915,
-    "seen": 1793243502.2798564,
-    "ast_hash": "9ee54f52d5ab610803c8bfad8b3cada5",
+    "mtime": 1793481120.631956,
+    "seen": 1793481139.5078723,
+    "ast_hash": "4fadbe30ad45b6f9c0d20c1a85e9b713",
     "semantic_hash": ""
   },
   "frontend/src/components/cadastros/InactiveRecordsSheet.tsx": {
@@ -3372,9 +3312,9 @@
     "semantic_hash": ""
   },
   "scripts/vps/bootstrap.sh": {
-    "mtime": 1793239305.254779,
-    "seen": 1793243502.2801044,
-    "ast_hash": "15d1a9b227a31b5137ca2c4db14bc8b5",
+    "mtime": 1793481120.631956,
+    "seen": 1793481139.5080612,
+    "ast_hash": "5c23265639e623f157a74cdb1d9540a4",
     "semantic_hash": ""
   },
   "README.md": {
@@ -3384,9 +3324,9 @@
     "semantic_hash": ""
   },
   "docker/PRODUCAO.md": {
-    "mtime": 1793220449.6322172,
-    "seen": 1793243502.2802224,
-    "ast_hash": "f5c238fa6d675c955416e273203ce9d4",
+    "mtime": 1793481120.7274148,
+    "seen": 1793481139.5081728,
+    "ast_hash": "1d9626e39ed2242d76e013570c926e2e",
     "semantic_hash": ""
   },
   "openspec/changes/archive/2026-10-28-harden-production-security/design.md": {
@@ -3576,8 +3516,8 @@
     "semantic_hash": ""
   },
   "frontend/AGENTS.md": {
-    "mtime": 1793243542.2831922,
-    "seen": 1793246751.3949153,
+    "mtime": 1793460732.1927528,
+    "seen": 1793460747.7643886,
     "ast_hash": "01e8142356e15c3404e0d84c48187cd0",
     "semantic_hash": ""
   },
@@ -3635,15 +3575,711 @@
     "ast_hash": "8fd9167443e1a0d354a07d307e8f3dc7",
     "semantic_hash": ""
   },
+  "frontend/src/app/robots.ts": {
+    "mtime": 1793325155.2962487,
+    "seen": 1793458378.5753117,
+    "ast_hash": "a2a6f85549ea3fce5a425b579fdefc90",
+    "semantic_hash": ""
+  },
+  "frontend/src/app/sitemap.ts": {
+    "mtime": 1793325155.2971017,
+    "seen": 1793458378.5753126,
+    "ast_hash": "14baa37d6c5012a8380db34c54f01fb8",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/landing/HotelReviews.tsx": {
+    "mtime": 1793325240.0662482,
+    "seen": 1793458378.5753474,
+    "ast_hash": "03f1f70793f2d3d2aecda083df302be8",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/landing/PhotoLightbox.tsx": {
+    "mtime": 1793324102.128402,
+    "seen": 1793458378.5753493,
+    "ast_hash": "95622b89ae8bf9fcbfc777f05d9b641b",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-hotel-knowledge/.openspec.yaml": {
+    "mtime": 1793458223.3212547,
+    "seen": 1793458378.5754533,
+    "ast_hash": "7a23656e3e8d207b4b0edbf7b2aa5849",
+    "semantic_hash": ""
+  },
+  "scripts/load/landing.js": {
+    "mtime": 1793306197.118992,
+    "seen": 1793458378.5754588,
+    "ast_hash": "22359282a7cbef87c0eaecfe76eb7d83",
+    "semantic_hash": ""
+  },
+  "scripts/load/run-local.sh": {
+    "mtime": 1793306438.9591427,
+    "seen": 1793458378.5754595,
+    "ast_hash": "30af7a1497cbb5a439cb98eedd7fdbd7",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-hotel-knowledge/design.md": {
+    "mtime": 1793459621.6817837,
+    "seen": 1793459713.830466,
+    "ast_hash": "7d756d9a567032a4b0c943a269e0f926",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-hotel-knowledge/proposal.md": {
+    "mtime": 1793458250.3161578,
+    "seen": 1793458378.5755887,
+    "ast_hash": "ed3f81884023503915e48d963487b55e",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-hotel-knowledge/specs/whatsapp-hotel-knowledge/spec.md": {
+    "mtime": 1793458340.5660055,
+    "seen": 1793458378.5755894,
+    "ast_hash": "198d9dfaa2ce81f6e247dad8611e4f69",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-hotel-knowledge/specs/whatsapp-quick-replies/spec.md": {
+    "mtime": 1793458340.5659661,
+    "seen": 1793458378.57559,
+    "ast_hash": "368041716a63f1fc288a84bc55f6f18e",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-hotel-knowledge/tasks.md": {
+    "mtime": 1793460673.2139516,
+    "seen": 1793460703.229324,
+    "ast_hash": "444e5be8c5855a0b3290d6ff1be50db6",
+    "semantic_hash": ""
+  },
+  "openspec/changes/optimize-landing-load/proposal.md": {
+    "mtime": 1793306821.9059114,
+    "seen": 1793458378.5756273,
+    "ast_hash": "167e3615cdad3435fe7510f525b9ced0",
+    "semantic_hash": ""
+  },
+  "openspec/changes/optimize-landing-load/results.md": {
+    "mtime": 1793306689.4595644,
+    "seen": 1793458378.5756283,
+    "ast_hash": "dab20ee4732ffff5bed2a1f9505fa8a2",
+    "semantic_hash": ""
+  },
+  "openspec/changes/optimize-landing-load/specs/landing-load/spec.md": {
+    "mtime": 1793305948.0065079,
+    "seen": 1793458378.575629,
+    "ast_hash": "1ebfdd3be1cb2bb5e7fd226f4df7e1a0",
+    "semantic_hash": ""
+  },
+  "openspec/changes/optimize-landing-load/tasks.md": {
+    "mtime": 1793306821.898366,
+    "seen": 1793458378.5756295,
+    "ast_hash": "4536d16f95ab1f180a33c1cae0323522",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/cafe-bolo.jpg": {
+    "mtime": 1793324011.374151,
+    "seen": 1793458378.5756483,
+    "ast_hash": "cefdc38c12cd981ce6f74318df7df52d",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/espaco-kids-2.jpg": {
+    "mtime": 1793324011.3441503,
+    "seen": 1793458378.575649,
+    "ast_hash": "fde0cf6db234d3a5ccc94ca94c07b9c5",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/espaco-kids.jpg": {
+    "mtime": 1793324011.3291497,
+    "seen": 1793458378.5756497,
+    "ast_hash": "b42bcae113f13700827f953ff56a3f97",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/luxo-2.jpg": {
+    "mtime": 1793324011.5281556,
+    "seen": 1793458378.5756505,
+    "ast_hash": "c1c30a4882efc4f5335d51838d55d8fb",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/luxo-3.jpg": {
+    "mtime": 1793324011.5391557,
+    "seen": 1793458378.5756514,
+    "ast_hash": "9d7cddfea3df3a37d7d2ff0b4823333a",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/luxo-4.jpg": {
+    "mtime": 1793324011.549156,
+    "seen": 1793458378.5756521,
+    "ast_hash": "d9becf17a9e22b8992c1e4679128f7ef",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/luxo-5.jpg": {
+    "mtime": 1793324011.5621564,
+    "seen": 1793458378.5756526,
+    "ast_hash": "a199e66b6b4b82f7dec9c400e1eefd51",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/luxo-6.jpg": {
+    "mtime": 1793324011.5751567,
+    "seen": 1793458378.5756533,
+    "ast_hash": "8453d1a60d50fdde309a08c1f3e174d3",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/luxo-7.jpg": {
+    "mtime": 1793324011.5871572,
+    "seen": 1793458378.5756545,
+    "ast_hash": "dc3453b703f8255abc4be80bb3d4578a",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/piscina-escada.jpg": {
+    "mtime": 1793324011.2721481,
+    "seen": 1793458378.5756552,
+    "ast_hash": "8786c08c46094fa9e4f84b66e9aeba34",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/piscina.jpg": {
+    "mtime": 1793324011.2001462,
+    "seen": 1793458378.5756557,
+    "ast_hash": "5971bdd360cf60e8804e8d0e44a0917f",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/simples-2.jpg": {
+    "mtime": 1793324011.3981519,
+    "seen": 1793458378.5756564,
+    "ast_hash": "9306747a12321e0979d4d9b2b674592a",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/simples-3.jpg": {
+    "mtime": 1793324011.4101522,
+    "seen": 1793458378.5756574,
+    "ast_hash": "471e77cc9320502999616bee7480a971",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/simples-4.jpg": {
+    "mtime": 1793324011.4201524,
+    "seen": 1793458378.5756583,
+    "ast_hash": "3193ab6b80f3b067206df9903afc550c",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/simples-5.jpg": {
+    "mtime": 1793324011.4331527,
+    "seen": 1793458378.575659,
+    "ast_hash": "bb17def527f06fc38726fcc0781fcb13",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/simples-6.jpg": {
+    "mtime": 1793324011.445153,
+    "seen": 1793458378.5756598,
+    "ast_hash": "0006193443297e745be0c5282e5293a1",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/simples-sacada-1.jpg": {
+    "mtime": 1793324011.6791596,
+    "seen": 1793458378.5756605,
+    "ast_hash": "9af7f9cb10892437fc88e19dba5b0686",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/simples-sacada-2.jpg": {
+    "mtime": 1793324011.6911602,
+    "seen": 1793458378.5756614,
+    "ast_hash": "fe49f59239cc1dacaffcdb0ea35697ff",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/simples-sacada-3.jpg": {
+    "mtime": 1793324011.7041605,
+    "seen": 1793458378.575662,
+    "ast_hash": "b7f40152377772fe5e5778e403dbbe01",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/standard-2.jpg": {
+    "mtime": 1793324011.4681537,
+    "seen": 1793458378.5756626,
+    "ast_hash": "b282652be5240a1154d6070b137d322e",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/standard-3.jpg": {
+    "mtime": 1793324011.4871542,
+    "seen": 1793458378.5756633,
+    "ast_hash": "98c545252cce1335898aa711fc66c1f2",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/standard-4.jpg": {
+    "mtime": 1793324011.5051548,
+    "seen": 1793458378.5756638,
+    "ast_hash": "38a3a7b8b57d832479edf59ee9e1cb76",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/super-luxo-2.jpg": {
+    "mtime": 1793324011.6081576,
+    "seen": 1793458378.5756648,
+    "ast_hash": "7a233d71d7792dc5027690da6ea61b71",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/super-luxo-3.jpg": {
+    "mtime": 1793324011.617158,
+    "seen": 1793458378.5756655,
+    "ast_hash": "103ff5f5bcb9296770728a576bb78f7d",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/super-luxo-4.jpg": {
+    "mtime": 1793324011.6281583,
+    "seen": 1793458378.5756662,
+    "ast_hash": "30d7a008adf684f0f52ea024b17bf776",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/super-luxo-5.jpg": {
+    "mtime": 1793324011.6421587,
+    "seen": 1793458378.575667,
+    "ast_hash": "67ec16eebb691e64226df24d420e63b9",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/super-luxo-6.jpg": {
+    "mtime": 1793324011.6561592,
+    "seen": 1793458378.5756676,
+    "ast_hash": "ef62b678f909431c3457e37f990dda2c",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/site/super-luxo-7.jpg": {
+    "mtime": 1793324011.6661594,
+    "seen": 1793458378.5756686,
+    "ast_hash": "fa5f3bd10b1a184e8d0ac9163fd90455",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/tratadas/apartamento-luxo.jpg": {
+    "mtime": 1793306284.8764694,
+    "seen": 1793458378.5756693,
+    "ast_hash": "6c7cb6b23feff813f37e64521727a604",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/tratadas/apartamento-simples.jpg": {
+    "mtime": 1793306284.9344704,
+    "seen": 1793458378.57567,
+    "ast_hash": "64b759676056669966b8e2741d3d57ab",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/tratadas/apartamento-standard.jpg": {
+    "mtime": 1793306284.9904714,
+    "seen": 1793458378.5756705,
+    "ast_hash": "9e597369bbbc40aecc0585cee8053a96",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/tratadas/apartamento-super-luxo.jpg": {
+    "mtime": 1793306285.0474722,
+    "seen": 1793458378.5756712,
+    "ast_hash": "cc40aba8a78ed9977fd6d563b9e172f6",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/tratadas/cafe-da-manha-sem-marca.jpg": {
+    "mtime": 1793306285.1184735,
+    "seen": 1793458378.5756721,
+    "ast_hash": "1b03ab11897190c5dc9688333b79776c",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/tratadas/chegada-sem-placa-v2.jpg": {
+    "mtime": 1793306285.1824746,
+    "seen": 1793458378.5756736,
+    "ast_hash": "c0d6c39b136e91372a7923809c71f412",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/tratadas/lobby.jpg": {
+    "mtime": 1793306285.2434754,
+    "seen": 1793458378.5756745,
+    "ast_hash": "1083c8c6b3ee200f2dd43c14b69936a2",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/tratadas/piscina-v2.jpg": {
+    "mtime": 1793306285.3134768,
+    "seen": 1793458378.5756755,
+    "ast_hash": "6342f35c4d3a4751e3a7a7cf2ad5f0ed",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/tratadas/restaurante-sem-marca.jpg": {
+    "mtime": 1793306285.3744779,
+    "seen": 1793458378.5756762,
+    "ast_hash": "572a400f7b3cb71ef6798658381105b8",
+    "semantic_hash": ""
+  },
+  "frontend/public/hotel/tratadas/sala-de-jogos.jpg": {
+    "mtime": 1793306285.4334788,
+    "seen": 1793458378.5756776,
+    "ast_hash": "eecbaad618117acbc88099395e8cba42",
+    "semantic_hash": ""
+  },
+  "backend/src/db/whatsapp-knowledge-schema.ts": {
+    "mtime": 1793458830.6906898,
+    "seen": 1793459713.829984,
+    "ast_hash": "9767557780be83d80b5b38b5a12dcafa",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/whatsapp/quick-replies.contract.ts": {
+    "mtime": 1793475313.1895745,
+    "seen": 1793475565.6310081,
+    "ast_hash": "e8718778317802dc437867eea30139fe",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/whatsapp/quick-replies.routes.test.ts": {
+    "mtime": 1793458790.9917777,
+    "seen": 1793459713.8300471,
+    "ast_hash": "ff355f39102860c1d6dbf13f641d43c6",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/whatsapp/quick-replies.routes.ts": {
+    "mtime": 1793458571.898919,
+    "seen": 1793459713.830048,
+    "ast_hash": "4d6058bc68d961e4dd1ba0be68a6144d",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/whatsapp/quick-replies.service.ts": {
+    "mtime": 1793458917.4366362,
+    "seen": 1793459713.830049,
+    "ast_hash": "0c6e498be0bd752f79f51057b2ed820f",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/whatsapp/quick-replies.test.ts": {
+    "mtime": 1793458790.9907777,
+    "seen": 1793459713.8300498,
+    "ast_hash": "9c9c814dfde440f4d1a14ea7ea61a211",
+    "semantic_hash": ""
+  },
+  "backend/tests/integration/whatsapp-quick-replies.test.ts": {
+    "mtime": 1793459293.648006,
+    "seen": 1793459713.8301222,
+    "ast_hash": "d67297a06599f6ecf0d0367530c8f4bd",
+    "semantic_hash": ""
+  },
+  "frontend/src/app/whatsapp/base/page.tsx": {
+    "mtime": 1793458747.8805408,
+    "seen": 1793459713.830153,
+    "ast_hash": "213b73c3ca214ee302ffed5ae6044252",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/whatsapp/quick-replies.ts": {
+    "mtime": 1793458633.601296,
+    "seen": 1793459713.8302617,
+    "ast_hash": "aa4bf468824d87ecbc2e6be4ab583812",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/whatsapp/useQuickReplyMenu.tsx": {
+    "mtime": 1793459386.7332826,
+    "seen": 1793459713.8302624,
+    "ast_hash": "852eca23006d73fd8f3a04848e526f28",
+    "semantic_hash": ""
+  },
+  "frontend/tests/browser/whatsapp-quick-replies.mjs": {
+    "mtime": 1793459661.0318952,
+    "seen": 1793459713.8302894,
+    "ast_hash": "b3a77e1a111ce91f56b1e85a55d1f5c5",
+    "semantic_hash": ""
+  },
+  "frontend/tests/quick-replies.test.mjs": {
+    "mtime": 1793458587.774011,
+    "seen": 1793459713.8302977,
+    "ast_hash": "60a9bc499e29f799a69d9783408a9635",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-hotel-knowledge/verification.md": {
+    "mtime": 1793460662.3548064,
+    "seen": 1793460703.2293253,
+    "ast_hash": "0c7e6af3d531b7edb715a124dbfe8167",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-new-year-date-context/design.md": {
+    "mtime": 1793466744.8489697,
+    "seen": 1793466750.428264,
+    "ast_hash": "e433452b429effc10a9f144a7dc51dc6",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-new-year-date-context/proposal.md": {
+    "mtime": 1793463734.6624787,
+    "seen": 1793463891.567509,
+    "ast_hash": "3164a0530c5b31978271655f387c30f2",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-new-year-date-context/specs/whatsapp-ai-triage/spec.md": {
+    "mtime": 1793466344.204513,
+    "seen": 1793466350.2388163,
+    "ast_hash": "df330246f770221f2858b37351e4e22a",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-new-year-date-context/specs/whatsapp-reply-suggestions/spec.md": {
+    "mtime": 1793466344.2495131,
+    "seen": 1793466350.238818,
+    "ast_hash": "c608fd7339270e2b95906183dc83bfef",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-new-year-date-context/tasks.md": {
+    "mtime": 1793466775.9100838,
+    "seen": 1793471878.7292383,
+    "ast_hash": "e52a664b456defc8cc669d2410101b08",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/whatsapp/agents-client.test.ts": {
+    "mtime": 1793466186.1399484,
+    "seen": 1793466350.2380414,
+    "ast_hash": "107a4b4da5df9e7aa56dc85c8da4fa53",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/whatsapp/message-context.test.ts": {
+    "mtime": 1793466623.7905266,
+    "seen": 1793466750.427845,
+    "ast_hash": "b474d931775c90e2c4eaa0f311b89a4c",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/whatsapp/message-context.ts": {
+    "mtime": 1793478940.374604,
+    "seen": 1793478987.8503363,
+    "ast_hash": "17086db37d3343b773dbbfe750326932",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-flexible-rate-plans/proposal.md": {
+    "mtime": 1793472255.026161,
+    "seen": 1793472385.7884011,
+    "ast_hash": "e01128c16258c1ba77d1acb4f7c84d4e",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-flexible-rate-plans/specs/flexible-rate-plans/spec.md": {
+    "mtime": 1793471815.9928124,
+    "seen": 1793471878.7292113,
+    "ast_hash": "be4e3874db6f84159ef97c0285821e0e",
+    "semantic_hash": ""
+  },
+  "backend/src/db/rate-plans-schema.ts": {
+    "mtime": 1793472116.157815,
+    "seen": 1793472385.7879126,
+    "ast_hash": "ac3299a71235e372bff28e6f07c2e9a5",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/rate-plans/rate-plans.routes.ts": {
+    "mtime": 1793472255.0261145,
+    "seen": 1793472385.787952,
+    "ast_hash": "0290ab5b9e502e845dafd0824eaa0fd8",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/rate-plans/rate-plans.schema.ts": {
+    "mtime": 1793472116.1559567,
+    "seen": 1793472385.787953,
+    "ast_hash": "eb6d0e91ff535855cf4518ae55f927a6",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/rate-plans/rate-plans.service.ts": {
+    "mtime": 1793472255.0260653,
+    "seen": 1793472385.7879539,
+    "ast_hash": "7b0cccf833860454554b5d0780fd5744",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/categorias/RatePlanSelect.tsx": {
+    "mtime": 1793472413.5457072,
+    "seen": 1793472495.7681808,
+    "ast_hash": "30125a443e191f5fd8138bb11c9e692f",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/categorias/RatePlans.tsx": {
+    "mtime": 1793472172.7910142,
+    "seen": 1793472385.7881238,
+    "ast_hash": "6894ea215b6dbfb78ae52b4c897942a7",
+    "semantic_hash": ""
+  },
+  "frontend/src/types/rate-plans.ts": {
+    "mtime": 1793472172.7850144,
+    "seen": 1793472385.7882318,
+    "ast_hash": "e5455b4fdc190f78a3a05f56f149dd9a",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-flexible-rate-plans/design.md": {
+    "mtime": 1793472321.740345,
+    "seen": 1793472385.7884002,
+    "ast_hash": "7ac72bd79a9d185596c9ce27bd53d6b9",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-flexible-rate-plans/tasks.md": {
+    "mtime": 1793472489.8306284,
+    "seen": 1793472495.7684786,
+    "ast_hash": "953a645e77194e1097a89dce452c690c",
+    "semantic_hash": ""
+  },
+  "agents/app/assistant_router.py": {
+    "mtime": 1793478330.6954162,
+    "seen": 1793478508.788918,
+    "ast_hash": "47a3c62f3c0edca2ff130310806c3ef8",
+    "semantic_hash": ""
+  },
+  "agents/schemas/assistant.py": {
+    "mtime": 1793478385.9974034,
+    "seen": 1793478508.7889297,
+    "ast_hash": "b208d9340a1e728c5ec76b9d60749e5e",
+    "semantic_hash": ""
+  },
+  "agents/tests/test_assistant.py": {
+    "mtime": 1793473943.3575165,
+    "seen": 1793475164.4639468,
+    "ast_hash": "a82613f6e60bff16b979fcf8bb8664dd",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/assistant/assistant.contract.ts": {
+    "mtime": 1793478385.9941838,
+    "seen": 1793478508.7889955,
+    "ast_hash": "3919916091d54d86693f344c4002c388",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/assistant/assistant.reads.ts": {
+    "mtime": 1793478385.9952166,
+    "seen": 1793478508.788997,
+    "ast_hash": "ed26ce8bec67461340d592a1e5d8492e",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/assistant/assistant.routes.ts": {
+    "mtime": 1793474999.4426243,
+    "seen": 1793475164.4639997,
+    "ast_hash": "5fa028d960bd4fab3b65c2a7bf71f7ca",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/assistant/assistant.service.ts": {
+    "mtime": 1793478385.995124,
+    "seen": 1793478508.7889984,
+    "ast_hash": "13680c85b75fdc934b1db90aea5f375f",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/assistant/assistant.sessions.ts": {
+    "mtime": 1793474012.5406983,
+    "seen": 1793475164.464002,
+    "ast_hash": "f681d7875ef74cd5cb53868267d104ba",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/assistant/assistant.test.ts": {
+    "mtime": 1793474124.2339485,
+    "seen": 1793475164.4640026,
+    "ast_hash": "42197b88bb4ddf06aca7ce9788e4c4af",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/assistant/AssistantMessages.tsx": {
+    "mtime": 1793474980.9280782,
+    "seen": 1793475164.4641695,
+    "ast_hash": "66b77deb564dd64dbd5aafcaa8bb8075",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/assistant/AssistantProvider.tsx": {
+    "mtime": 1793480561.8499963,
+    "seen": 1793480574.78975,
+    "ast_hash": "e8bca098612fcbe46bda99839065f254",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/assistant/AssistantQuickReply.tsx": {
+    "mtime": 1793474980.9189453,
+    "seen": 1793475164.4641712,
+    "ast_hash": "b82a831bfd22d8fa6286ccd1af370acd",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/assistant/AssistantWidget.tsx": {
+    "mtime": 1793475195.5837371,
+    "seen": 1793475234.1737273,
+    "ast_hash": "5e9df6eca7ec1c96e891b326658a613d",
+    "semantic_hash": ""
+  },
+  "frontend/src/components/assistant/assistant-context.ts": {
+    "mtime": 1793478385.9975019,
+    "seen": 1793478508.7892432,
+    "ast_hash": "efe1a5d77e72c2a7f220345c59a23338",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-contextual-assistant/.openspec.yaml": {
+    "mtime": 1793473766.424428,
+    "seen": 1793475164.464328,
+    "ast_hash": "7a23656e3e8d207b4b0edbf7b2aa5849",
+    "semantic_hash": ""
+  },
+  "agents/prompts/assistant_answer.md": {
+    "mtime": 1793478385.997804,
+    "seen": 1793478508.7897325,
+    "ast_hash": "e341ad25c0f13dbc6f3bfa33db9196c3",
+    "semantic_hash": ""
+  },
+  "agents/prompts/assistant_plan.md": {
+    "mtime": 1793478385.9977555,
+    "seen": 1793478508.7897344,
+    "ast_hash": "64dce986a96727699e9296c2ecc5d45c",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-contextual-assistant/design.md": {
+    "mtime": 1793478500.8703787,
+    "seen": 1793478508.7897658,
+    "ast_hash": "56b83197c3c11370e574b7c071bfb4b9",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-contextual-assistant/proposal.md": {
+    "mtime": 1793475078.838852,
+    "seen": 1793475164.4644635,
+    "ast_hash": "bbaa7654e5a19c8069963b2cd94a81ef",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-contextual-assistant/specs/contextual-assistant/spec.md": {
+    "mtime": 1793478500.868174,
+    "seen": 1793478508.7897692,
+    "ast_hash": "f8e7484eafc3409fc901cb9fb50f66e0",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-contextual-assistant/tasks.md": {
+    "mtime": 1793478530.6886618,
+    "seen": 1793478987.8507466,
+    "ast_hash": "f34f3b078502921614a679b19d01847f",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/whatsapp/zod-migration.test.ts": {
+    "mtime": 1793475353.8464963,
+    "seen": 1793475565.6310253,
+    "ast_hash": "e573e15d1e61d5ac495279b9c1103ffd",
+    "semantic_hash": ""
+  },
+  "frontend/tests/browser/security-headers.mjs": {
+    "mtime": 1793475533.1638994,
+    "seen": 1793475565.6312668,
+    "ast_hash": "a15574fc5675bfc67838339aa92dea24",
+    "semantic_hash": ""
+  },
+  "frontend/tests/security-headers.test.mjs": {
+    "mtime": 1793475353.8464963,
+    "seen": 1793475565.631284,
+    "ast_hash": "49e0be4ef004abf9fbf5c2e1a0d73e2e",
+    "semantic_hash": ""
+  },
+  ".mente/tecnico/whatsapp-releitura.md": {
+    "mtime": 1793479621.866849,
+    "seen": 1793479662.929251,
+    "ast_hash": "b7b2a18e37c8d95889c8618abc7880bb",
+    "semantic_hash": ""
+  },
+  "backend/src/modules/whatsapp/booking-reading.ts": {
+    "mtime": 1793479311.888794,
+    "seen": 1793479385.8467,
+    "ast_hash": "7615e2daaf2763ae1377c01bcdb1373e",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-booking-decisions/design.md": {
+    "mtime": 1793479287.0805068,
+    "seen": 1793479302.2715824,
+    "ast_hash": "7f41b0ca1a09b6e59e520138e1fe2510",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-booking-decisions/proposal.md": {
+    "mtime": 1793479287.0805068,
+    "seen": 1793479302.2715833,
+    "ast_hash": "1a9e8ee210a57ca487e8015e1ee7c947",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-booking-decisions/specs/whatsapp-ai-triage/spec.md": {
+    "mtime": 1793479657.3693242,
+    "seen": 1793479662.9293458,
+    "ast_hash": "65469dfa9df0755096824628f3f8a535",
+    "semantic_hash": ""
+  },
+  "openspec/changes/add-whatsapp-booking-decisions/tasks.md": {
+    "mtime": 1793479350.9222472,
+    "seen": 1793479385.8471663,
+    "ast_hash": "7b6d964da64061215a26243e55289058",
+    "semantic_hash": ""
+  },
   "backend/package-lock.json": {
-    "mtime": 1793219957.0863523,
-    "seen": 1793243502.2803166,
-    "ast_hash": "52be744d0ed72b0e3b655b7cbdf8c04c",
+    "mtime": 1793475330.6763341,
+    "seen": 1793475565.6315727,
+    "ast_hash": "bcadea0f95cfd32bc44a285b4ae8de29",
     "semantic_hash": ""
   },
   "frontend/package-lock.json": {
-    "mtime": 1793219994.4995046,
-    "seen": 1793243502.2803175,
+    "mtime": 1793475330.5406153,
+    "seen": 1793475565.631574,
     "ast_hash": "08e69b372be1cd2f2555faf5cadc15ae",
     "semantic_hash": ""
   }

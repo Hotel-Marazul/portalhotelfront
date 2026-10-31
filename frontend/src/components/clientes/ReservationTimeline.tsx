@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import apiClient from "../../services/api";
 import { ChevronLeft, ChevronRight, Plus, Puzzle, Search } from "lucide-react";
 import type { ReservationDto } from "../../types/reservations";
 import {
@@ -15,7 +16,11 @@ import Input from "../ui/Input";
 import Select from "../ui/Select";
 import { roomLabel } from "../agenda/agenda-data";
 import GapSheet from "../agenda/GapSheet";
-import { findGaps, gapSummary, type Gap } from "../agenda/gaps";
+import { buildMovePayload, findGaps, gapSummary, type Gap } from "../agenda/gaps";
+import { apiErrorMessage } from "../../utils/api-error";
+import { getIdempotencyAttempt, type IdempotencyAttempt } from "../../utils/idempotency";
+import ConfirmDialog from "../ui/ConfirmDialog";
+import { toast } from "../ui/Toast";
 import TimelineAvailability from "./TimelineAvailability";
 import TimelineGrid, { guestName, HATCH_STYLE, type TimelineRoom } from "./TimelineGrid";
 
@@ -86,6 +91,9 @@ export default function ReservationTimeline({
   );
   const [search, setSearch] = useState("");
   const [today, setToday] = useState<string | null>(null);
+  const [moveRequest, setMoveRequest] = useState<{ reservation: ReservationDto; room: TimelineRoom } | null>(null);
+  const [moving, setMoving] = useState(false);
+  const [moveAttempt, setMoveAttempt] = useState<IdempotencyAttempt | null>(null);
   useEffect(() => { setToday(todayDate()); }, []);
 
   const { start, days, category, capacity } = preferences;
@@ -135,6 +143,32 @@ export default function ReservationTimeline({
   // No celular o ano sai para o período caber numa linha só.
   const shortPeriodLabel = `${formatReservationDisplayDate(start, { day: "numeric", month: "short" })} – ${formatReservationDisplayDate(addReservationCalendarDays(start, days - 1), { day: "numeric", month: "short" })}`.replace(/\./g, "");
   const partial = !reservationsLoading && !error && totalReservations > reservations.length;
+  const originRoom = moveRequest ? rooms.find((room) => room.id === (moveRequest.reservation.room?.id || moveRequest.reservation.roomId)) : undefined;
+
+  async function confirmRoomMove() {
+    if (!moveRequest || !originRoom) return;
+    setMoving(true);
+    try {
+      const { data: detail } = await apiClient.get<ReservationDto>(`/api/reservations/${moveRequest.reservation.id}`);
+      const payload = buildMovePayload(
+        detail,
+        { id: moveRequest.room.id, categoryId: moveRequest.room.categoryId, label: roomLabel(moveRequest.room) },
+        { categoryId: originRoom.categoryId, label: roomLabel(originRoom) },
+      );
+      const attempt = getIdempotencyAttempt(moveAttempt, payload);
+      setMoveAttempt(attempt);
+      await apiClient.put(`/api/reservations/${moveRequest.reservation.id}`, { ...payload, idempotencyKey: attempt.key });
+      toast.success(`${guestName(moveRequest.reservation)} foi movido para ${roomLabel(moveRequest.room)}.`);
+      setMoveAttempt(null);
+      setMoveRequest(null);
+      onReservationsChanged?.();
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Não foi possível alterar o quarto. Verifique disponibilidade e tente novamente."));
+      onReservationsChanged?.();
+    } finally {
+      setMoving(false);
+    }
+  }
 
   return (
     <>
@@ -222,6 +256,12 @@ export default function ReservationTimeline({
           days={days}
           today={today}
           onSelect={onOpenReservation}
+          onMoveReservation={(reservation, room) => {
+            const origin = rooms.find((item) => item.id === (reservation.room?.id || reservation.roomId));
+            if (!origin || origin.id === room.id || normalizeOperationalRoomStatus(room.status) === "Manutencao") return;
+            setMoveAttempt(null);
+            setMoveRequest({ reservation, room });
+          }}
           gaps={shownGaps}
           selectedGapId={selectedGapId}
           onSelectGap={(gap) => setSelectedGapId(gap.id)}
@@ -247,6 +287,15 @@ export default function ReservationTimeline({
         onClose={() => setSelectedGapId(null)}
         onOpenReservation={(reservation) => { setSelectedGapId(null); onOpenReservation(reservation); }}
         onMoved={() => onReservationsChanged?.()}
+      />
+      <ConfirmDialog
+        open={Boolean(moveRequest && originRoom)}
+        onOpenChange={(open) => { if (!open && !moving) setMoveRequest(null); }}
+        title="Alterar quarto da reserva?"
+        description={moveRequest && originRoom ? `${guestName(moveRequest.reservation)}: ${roomLabel(originRoom)} → ${roomLabel(moveRequest.room)}. As datas, hóspedes e diária serão mantidos. A troca só será salva se o quarto estiver disponível.` : ""}
+        confirmLabel="Alterar quarto"
+        busy={moving}
+        onConfirm={confirmRoomMove}
       />
     </>
   );

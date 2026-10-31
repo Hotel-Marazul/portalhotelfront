@@ -41,6 +41,7 @@ export default function WhatsappSubnav() {
   const tabs = [
     { href: "/whatsapp", label: "Conversas", count },
     { href: "/whatsapp/aprendizado", label: <span>Aprendizado<span className="max-[599px]:hidden"> da IA</span></span> },
+    { href: "/whatsapp/base", label: "Base do hotel" },
     ...(user?.role === "admin" ? [{ href: "/whatsapp/configuracoes", label: "Configurações" }] : []),
   ];
 

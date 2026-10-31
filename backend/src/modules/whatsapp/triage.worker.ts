@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { formatHotelDate } from "../../utils/reservation.js";
 import { pool, query } from "../../db/client.js";
 import { env } from "../../config/env.js";
-import { AgentsClientError, aiAvailability, triageWithAgents, type TriageAgentMessage, type TriageAgentResponse } from "./agents-client.js";
+import { AgentsClientError, aiAvailability, triageWithAgents, type TriageAgentResponse } from "./agents-client.js";
+import { loadAiConversationMessages } from "./message-context.js";
+import { bookingDecisionSchema } from "./booking-reading.js";
 import { buildConversationFacts } from "./facts.service.js";
 import { buildQueueSignals } from "./signals.js";
 import { scoreConversation, type QueueRule } from "./scoring.js";
@@ -97,29 +99,6 @@ async function loadConversation(id: string): Promise<ReadingRow | null> {
   return rows[0] ?? null;
 }
 
-async function loadMessages(conversationId: string): Promise<TriageAgentMessage[]> {
-  const rows = await query<TriageAgentMessage>(
-    `SELECT direction, body AS text,
-            to_char(sent_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "sentAt",
-            CASE WHEN media_type = 'text' THEN NULL ELSE media_type END AS media
-     FROM whatsapp_messages
-     WHERE conversation_id = $1
-     ORDER BY sent_at DESC, id DESC
-     LIMIT 20`,
-    [conversationId]
-  );
-  const messages = rows.reverse();
-  let total = 0;
-  const selected: TriageAgentMessage[] = [];
-  for (const message of messages.reverse()) {
-    const text = message.text ?? "";
-    if (total + text.length > 8_000 && selected.length > 0) continue;
-    total += text.length;
-    selected.push({ ...message, text });
-  }
-  return selected.reverse();
-}
-
 async function writeReading(
   conversation: ReadingRow,
   reading: TriageAgentResponse,
@@ -199,6 +178,96 @@ async function failTriage(conversation: ReadingRow): Promise<void> {
   );
 }
 
+export type ConversationReanalysisStatus = "queued" | "in_progress" | "cached" | "unavailable" | "not_found" | "not_waiting" | "no_inbound";
+
+export async function requestConversationReanalysis(conversationId: string, options: { ifStale?: boolean } = {}): Promise<ConversationReanalysisStatus> {
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [conversationId]);
+    const conversations = await db.query<{ triage_status: string; reading_fresh: boolean; reading_message_id: string | null; latest_message_id: string | null }>(
+      `SELECT c.triage_status,
+              (r.created_at > NOW() - INTERVAL '24 hours' AND r.facts ? 'booking'
+                AND NOT EXISTS (SELECT 1 FROM whatsapp_messages m WHERE m.conversation_id=c.id AND m.created_at > r.created_at)) AS reading_fresh,
+              r.last_message_id AS reading_message_id,
+              (SELECT id FROM whatsapp_messages WHERE conversation_id=c.id ORDER BY sent_at DESC, id DESC LIMIT 1) AS latest_message_id
+       FROM whatsapp_conversations c
+       LEFT JOIN whatsapp_ai_readings r ON r.id=c.current_reading_id
+       WHERE c.id = $1
+       FOR UPDATE OF c`,
+      [conversationId]
+    );
+    const conversation = conversations.rows[0];
+    if (!conversation) {
+      await db.query("ROLLBACK");
+      return "not_found";
+    }
+    if (options.ifStale && ["done", "idle"].includes(conversation.triage_status) && conversation.reading_fresh &&
+        conversation.reading_message_id && conversation.reading_message_id === conversation.latest_message_id) {
+      await db.query("COMMIT");
+      return "cached";
+    }
+    if (options.ifStale && (conversation.triage_status === "pending" || conversation.triage_status === "running")) {
+      await db.query("COMMIT");
+      return "in_progress";
+    }
+    if (!(await aiAvailability()).available) {
+      await db.query("ROLLBACK");
+      return "unavailable";
+    }
+
+    const inbound = await db.query<{ id: string }>(
+      `SELECT id FROM whatsapp_messages
+       WHERE conversation_id = $1 AND direction = 'inbound'
+       ORDER BY sent_at DESC, id DESC
+       LIMIT 1`,
+      [conversationId]
+    );
+    const lastInbound = inbound.rows[0];
+    if (!lastInbound) {
+      await db.query("ROLLBACK");
+      return "no_inbound";
+    }
+
+    await db.query(
+      `UPDATE whatsapp_reply_suggestions
+       SET status = 'superseded'
+       WHERE conversation_id = $1 AND reply_to_message_id = $2 AND status = 'shown'`,
+      [conversationId, lastInbound.id]
+    );
+
+    if (conversation.triage_status === "running") {
+      await db.query(
+        "UPDATE whatsapp_conversations SET triage_requested_at = NOW() WHERE id = $1",
+        [conversationId]
+      );
+      await db.query("COMMIT");
+      return "in_progress";
+    }
+    if (conversation.triage_status === "pending") {
+      await db.query("COMMIT");
+      return "in_progress";
+    }
+
+    await db.query(
+      `UPDATE whatsapp_conversations
+       SET triage_status = 'pending',
+           triage_requested_at = NOW() - INTERVAL '20 seconds',
+           triage_started_at = NULL,
+           triage_attempts = 0
+       WHERE id = $1`,
+      [conversationId]
+    );
+    await db.query("COMMIT");
+    return "queued";
+  } catch (error) {
+    await db.query("ROLLBACK");
+    throw error;
+  } finally {
+    db.release();
+  }
+}
+
 export async function runTriageOnce(limit = 3): Promise<number> {
   const claims = await claimConversations(limit);
   let completed = 0;
@@ -210,7 +279,7 @@ export async function runTriageOnce(limit = 3): Promise<number> {
     conversation.current_attempts = claim.attempts;
     try {
       const fallback = !availability.available;
-      const messages = await loadMessages(conversation.id);
+      const messages = await loadAiConversationMessages(conversation.id, { includeHistoricalBookings: true });
       const today = formatHotelDate(new Date());
       let reading = fallbackReading(conversation.last_message_id);
       let facts: Record<string, unknown> = {};
@@ -229,8 +298,19 @@ export async function runTriageOnce(limit = 3): Promise<number> {
           checkIn: reading.checkIn ?? null,
           checkOut: reading.checkOut ?? null,
           adults: reading.adults ?? null,
-          childrenAges: reading.childrenAges ?? []
+          childrenAges: reading.childrenAges ?? [],
+          requests: reading.requests
         });
+        const booking = bookingDecisionSchema.safeParse(facts.booking);
+        if (reading.intent === "reserva_nova" && booking.success && booking.data.category) {
+          // A conversational choice is not an operational confirmation.
+          const category = booking.data.category.name.slice(0, 30);
+          const period = reading.checkIn && reading.checkOut
+            ? `, de ${reading.checkIn.split("-").reverse().join("/")} a ${reading.checkOut.split("-").reverse().join("/")}` : "";
+          const meal = booking.data.mealPlan === "breakfast" ? "; café da manhã" : booking.data.mealPlan === "half_board" ? "; meia pensão" : "";
+          reading.markerText = `IA leu: cliente escolheu ${category}${period}${meal}.`.slice(0, 100);
+          reading.headline = `Cliente escolheu ${category}`.slice(0, 70);
+        }
       }
       const signals = await buildQueueSignals(conversation.id, reading, today, facts);
       await writeReading(conversation, reading, model, facts, signals, fallback ? "skipped" : "done");

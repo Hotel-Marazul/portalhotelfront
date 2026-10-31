@@ -1,3 +1,4 @@
+import type { RatePlan } from "../modules/rate-plans/rate-plans.schema.js";
 import { PricingRule, ReservationGuest } from "../domain/models.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -173,11 +174,15 @@ export interface ReservationPricingInput {
   legacyDailyPrice?: number | null;
   dailyRateOverride?: number;
   discountAmount?: number;
+  ratePlan?: RatePlan;
+  categoryId?: string;
 }
 
 export interface ReservationPricingResult {
   rateType: ReservationRateType;
-  dailyRate: number;
+  dailyRate: number | null;
+  baseTotal?: number;
+  ratePlan?: { id: string; version: number; name: string; billingMode: "daily" | "package"; validFrom: string; validUntil: string; categoryId: string; amount: number };
   priceSource: ReservationPriceSource;
   nights: number;
   additionalDailyTotal: number;
@@ -269,11 +274,24 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
     : rateType === "single"
       ? input.singlePrice ?? input.couplePrice ?? input.legacyDailyPrice ?? null
       : input.couplePrice ?? input.legacyDailyPrice ?? null;
+  const plan = input.ratePlan;
+  const planRate = plan?.rates.find(r => r.categoryId === input.categoryId && r.mealPlan === (input.mealPlan ?? "breakfast") && r.occupancy === rateType);
+  if (plan) {
+    if (!plan.active) throw new Error("Esta tarifa está desativada.");
+    if (input.dailyRateOverride !== undefined) throw new Error("Tarifa especial não permite diária manual.");
+    if (!planRate) throw new Error("Não há valor cadastrado para esta categoria, alimentação e ocupação.");
+    const start = formatHotelDate(normalizeReservationDateInput(input.checkInDate, "checkIn")!);
+    const end = formatHotelDate(normalizeReservationDateInput(input.checkOutDate, "checkOut")!);
+    if (plan.billingMode === "package" ? start !== plan.validFrom || end !== plan.validUntil : start < plan.validFrom || end > plan.validUntil) {
+      throw new Error(plan.billingMode === "package" ? "O pacote exige as datas de entrada e saída cadastradas." : "A hospedagem deve estar dentro da validade da tarifa especial.");
+    }
+    if (nights < plan.minimumNights) throw new Error(`Esta tarifa exige pelo menos ${plan.minimumNights} noites.`);
+  }
   const priceSource: ReservationPriceSource = input.dailyRateOverride === undefined ? "catalog" : "manual";
-  const dailyRate = ensureMoney(
-    input.dailyRateOverride ?? catalogDailyRate ?? Number.NaN,
-    input.mealPlan === "half_board" ? "A tarifa de meia pensão" : rateType === "single" ? "A tarifa de solteiro" : "A tarifa de casal"
-  );
+  const amount = ensureMoney(planRate?.amount ?? input.dailyRateOverride ?? catalogDailyRate ?? Number.NaN,
+    plan ? "A tarifa selecionada" : input.mealPlan === "half_board" ? "A tarifa de meia pensão" : rateType === "single" ? "A tarifa de solteiro" : "A tarifa de casal");
+  const dailyRate = plan?.billingMode === "package" ? null : amount;
+  const baseTotal = roundMoney(plan?.billingMode === "package" ? amount : amount * nights);
 
   let additionalDailyTotal = 0;
   let additionalStayTotal = 0;
@@ -289,7 +307,7 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
 
   additionalDailyTotal = roundMoney(additionalDailyTotal);
   additionalStayTotal = roundMoney(additionalStayTotal);
-  const subtotal = roundMoney((dailyRate + additionalDailyTotal) * nights + additionalStayTotal);
+  const subtotal = roundMoney(baseTotal + additionalDailyTotal * nights + additionalStayTotal);
   const discountAmount = ensureMoney(input.discountAmount ?? 0, "O desconto", true);
 
   if (discountAmount > subtotal) {
@@ -299,6 +317,9 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
   return {
     rateType,
     dailyRate,
+    ...(plan ? { baseTotal } : {}),
+    ...(plan && planRate ? { ratePlan: { id: plan.id, version: plan.version, name: plan.name, billingMode: plan.billingMode,
+      validFrom: plan.validFrom, validUntil: plan.validUntil, categoryId: planRate.categoryId, amount: planRate.amount } } : {}),
     priceSource,
     nights,
     additionalDailyTotal,

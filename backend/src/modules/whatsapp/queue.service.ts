@@ -4,6 +4,7 @@ import type { QueueLevel, ScoreReason } from "./scoring.js";
 import { isFetchableMediaType, type WhatsappMediaMeta } from "./evolution-parser.js";
 import { formatAudioPreview } from "./media.js";
 import { enqueueMissingMedia } from "./media.service.js";
+import { bookingDecisionSchema, conversationCpfEvidence } from "./booking-reading.js";
 
 export type QueueGroup = "lead" | "reserva" | "outros";
 export type QueueFilter = "todas" | "lead" | "reserva" | "outros";
@@ -235,6 +236,7 @@ export async function getQueueCount(): Promise<number> {
 }
 
 interface DetailRow {
+  reading_created_at: string | null;
   id: string;
   contact_id: string;
   phone_e164: string | null;
@@ -243,6 +245,7 @@ interface DetailRow {
   client_id: string | null;
   client_name: string | null;
   awaiting_since: string | null;
+  triage_status: "idle" | "pending" | "running" | "done" | "failed" | "skipped";
   base_score: number | null;
   score_reasons: ScoreReason[];
   reading_id: string | null;
@@ -291,9 +294,11 @@ export async function getConversationDetail(conversationId: string, userId: stri
        contact.client_id,
        client.full_name AS client_name,
        c.awaiting_since::text AS awaiting_since,
+       c.triage_status,
        c.base_score,
        c.score_reasons,
        reading.id AS reading_id,
+       reading.created_at::text AS reading_created_at,
        reading.intent,
        reading.model,
        reading.check_in::text AS check_in,
@@ -384,8 +389,11 @@ export async function getConversationDetail(conversationId: string, userId: stri
   const factsAvailability = Array.isArray(facts.availability) ? facts.availability : [];
   const factsPrices = Array.isArray(facts.prices) ? facts.prices : [];
   const guest = clientRows[0];
+  const booking = bookingDecisionSchema.safeParse(facts.booking);
+  const cpfEvidence = await conversationCpfEvidence(conversationId);
   return {
     id: row.id,
+    triageStatus: row.triage_status,
     contact: {
       id: row.contact_id,
       displayName: row.client_name?.trim() || row.push_name.trim() || formatPhone(row.phone_e164),
@@ -401,6 +409,7 @@ export async function getConversationDetail(conversationId: string, userId: stri
     reading: row.reading_id && row.intent && row.model
       ? {
           id: row.reading_id,
+          analyzedAt: row.reading_created_at,
           intent: row.intent,
           model: row.model,
           checkIn: row.check_in,
@@ -409,6 +418,8 @@ export async function getConversationDetail(conversationId: string, userId: stri
           adults: row.adults,
           childrenAges: row.children_ages ?? [],
           requests: row.requests ?? [],
+          booking: booking.success ? booking.data : null,
+          registration: { cpf: cpfEvidence },
           missingFields: row.missing_fields ?? [],
           availability: factsAvailability,
           prices: factsPrices,

@@ -3,9 +3,10 @@ import { createServer, type Server } from "node:http";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { env } from "../../src/config/env.js";
-import { pool } from "../../src/db/client.js";
+import { pool, query } from "../../src/db/client.js";
 import { initializeDatabase } from "../../src/db/init.js";
 import { getOrCreateSuggestion } from "../../src/modules/whatsapp/suggestions.service.js";
+import { requestConversationReanalysis } from "../../src/modules/whatsapp/triage.worker.js";
 
 function listen(server: Server): Promise<Server> {
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
@@ -25,7 +26,11 @@ test("sugestão viva é reutilizada e conversa respondida não gera nova chamada
   const readingId = randomUUID();
   const messageId = randomUUID();
   let calls = 0;
-  const agent = await listen(createServer((_req, res) => {
+  const payloads: Array<{ hotelKnowledge: { facts: Array<{ key: string; value: string }> } }> = [];
+  const agent = await listen(createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    payloads.push(JSON.parse(body));
     calls += 1;
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({
@@ -65,15 +70,37 @@ test("sugestão viva é reutilizada e conversa respondida não gera nova chamada
 
   try {
     await pool.query("DELETE FROM whatsapp_ai_daily_usage WHERE usage_date >= (NOW() AT TIME ZONE $1)::date", [env.HOTEL_TIMEZONE]);
+    await pool.query("INSERT INTO whatsapp_hotel_facts(id,key,title,value,visibility) VALUES ($1,'cafe','Café','7h','public'), ($2,'nota','Nota','Conteúdo interno','internal')", [randomUUID(), randomUUID()]);
     const first = await getOrCreateSuggestion(conversationId);
     const second = await getOrCreateSuggestion(conversationId);
     assert.ok(first);
     assert.equal(second?.id, first?.id);
     assert.equal(calls, 1);
 
+    assert.deepEqual(payloads[0].hotelKnowledge.facts, [{ key: "cafe", value: "7h" }]);
+    await pool.query("UPDATE whatsapp_hotel_facts SET value='8h', version=version+1 WHERE key='cafe'");
+    const updated = await getOrCreateSuggestion(conversationId);
+    assert.notEqual(updated?.id, first?.id);
+    assert.equal(calls, 2);
+    assert.deepEqual(payloads[1].hotelKnowledge.facts, [{ key: "cafe", value: "8h" }]);
+
+    await requestConversationReanalysis(conversationId);
+    const queued = await query<{ triage_status: string }>(
+      "SELECT triage_status FROM whatsapp_conversations WHERE id=$1",
+      [conversationId]
+    );
+    assert.equal(queued[0]?.triage_status, "pending");
+    const invalidated = await query<{ status: string }>(
+      "SELECT status FROM whatsapp_reply_suggestions WHERE conversation_id=$1 AND reply_to_message_id=$2",
+      [conversationId, messageId]
+    );
+    assert.deepEqual(invalidated.map(({ status }) => status).sort(), ["superseded", "superseded"]);
+    assert.equal(await getOrCreateSuggestion(conversationId), null);
+    assert.equal(calls, 2);
+
     await pool.query("UPDATE whatsapp_conversations SET awaiting_since = NULL WHERE id = $1", [conversationId]);
     assert.equal(await getOrCreateSuggestion(conversationId), null);
-    assert.equal(calls, 1);
+    assert.equal(calls, 2);
   } finally {
     await new Promise<void>((resolve) => agent.close(() => resolve()));
     await pool.query("DELETE FROM whatsapp_contacts WHERE id = $1", [contactId]);

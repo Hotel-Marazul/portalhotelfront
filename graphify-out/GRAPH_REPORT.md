@@ -1,78 +1,78 @@
-# Graph Report - portalhotelfront  (2026-10-29)
+# Graph Report - portalhotelfront  (2026-10-31)
 
 ## Corpus Check
-- 552 files · ~402,731 words
+- 630 files · ~439,830 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 19 file(s) not represented in the graph (top: (none) 12, .example 4, .css 2)
 
 ## Summary
-- 4135 nodes · 8777 edges · 273 communities (236 shown, 37 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 153 edges (avg confidence: 0.92)
+- 4614 nodes · 9889 edges · 302 communities (248 shown, 54 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 165 edges (avg confidence: 0.92)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `faee6c70`
+- Built from commit: `6822102a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - whatsapp.py
 - ingestion.service.ts
-- dependencies
-- Rotas e contratos de reservas
-- auth.service.ts
-- Inicialização e testes da API
-- Histórico de integridade transacional
-- useWhatsappWaiting.ts
-- Preço e datas de reservas
-- index.ts
-- Mídias na conversa WhatsApp
 - HttpError
-- env.ts
+- Rotas e contratos de reservas
+- whatsapp.routes.ts
+- ref_node_assert
+- Histórico de integridade transacional
+- assistant.service.ts
+- Preço e datas de reservas
+- RoomPanel.tsx
+- Mídias na conversa WhatsApp
+- assistant_router.py
+- express
 - environment
 - settings.py
 - tarifas-data.ts
-- reservations.schema.ts
+- TodayMovement.tsx
 - environment
-- requestCache
+- clients.routes.ts
 - EvolutionError
-- quarto/page.tsx
+- aprendizado/page.tsx
 - Consultas da fila WhatsApp
 - WhatsappWorkspace.tsx
-- GapSheet.tsx
+- triage.worker.ts
 - Formatação e leitura WhatsApp
 - Histórico de paginação e desempenho
 - variables
 - environment
 - dashboard/page.tsx
-- GuestProfile.tsx
+- createUserTable.tsx
 - backend/package.json
 - Ambiente da Evolution API
-- pool
-- webhook.worker.ts
-- Testes de ingestão WhatsApp
+- useWhatsappWaiting.ts
+- env.ts
+- ADDED Requirements
 - Pipeline de integração contínua
 - agents
-- Tipos e metadados de mídia
-- Download e recuperação de mídia
+- media.ts
+- facts.service.ts
 - .gitlab-ci.yml
 - Conteúdo da landing Marazul
 - Configuração TypeScript do frontend
 - Arquitetura documentada do WhatsApp
-- cx
-- Página de aprendizado supervisionado
+- gestao-data.ts
+- quick-replies.service.ts
 - deploy
-- Button
+- media.service.ts
 - Requisitos de ingestão WhatsApp
 - Requisitos da central WhatsApp
-- react
+- CommandBar.tsx
 - rooms.routes.ts
 - Projeto de integridade das reservas
 - ADDED Requirements
 - ReservationDrawer.tsx
 - server.py
 - Hardening Controls
-- Rotas e histórico de hóspedes
+- next
 - Code Review and Quality
 - Test-Driven Development
 - Container do serviço de agentes
@@ -82,14 +82,14 @@
 - Configuração TypeScript do backend
 - Container PostgreSQL e saúde
 - Container do frontend
-- devDependencies
+- frontend/package.json
 - Requisitos de triagem consultiva
 - Requisitos de envio humano
 - Guias operacionais dos serviços
 - Requisitos de sugestões verificadas
 - Guia continuidade PortalHotel
 - Segurança documentada dos agentes
-- Comandos de operação backend
+- dependencies
 - evolution
 - Container administrativo pgAdmin
 - Hotelaria e landing pública
@@ -108,7 +108,7 @@
 - Requisitos de segurança dos agentes
 - Requisitos de pagamentos consistentes
 - Plano dos agentes especializados
-- Sidebar.tsx
+- utils/models.ts
 - Requirements
 - Regras documentadas de reservas
 - Dependências Python dos agentes
@@ -132,14 +132,14 @@
 - whatsapp_router.py
 - Ícones de documento
 - Ícones de globo terrestre
-- Fotografias de apartamento luxo
-- Fotografias de apartamento simples
-- Fotografias de apartamento standard
-- Fotografias de apartamento superluxo
-- Fotografias da fachada Marazul
-- Fotografias da sala de estar
-- Fotografias da sala de jogos
-- Fotografias das piscinas externas
+- Cama de casal e ar-condicionado
+- Beliche e cama de solteiro
+- Camas de casal e solteiro
+- Guarda-roupa e janela ampla
+- Fachada e entrada do hotel
+- Sofá, poltronas e plantas
+- Bilhar e tênis de mesa
+- Piscinas e cadeiras externas
 - Logotipos do Next.js
 - Símbolos triangulares Vercel
 - Ícones de janela do navegador
@@ -182,13 +182,13 @@
 - Git Workflow and Versioning
 - Shipping and Launch
 - caddy
-- CommandBar.tsx
-- configuration.service.ts
+- react
+- quarto/page.tsx
 - MODIFIED Requirements
-- triage.py
+- requestCache
 - API and Interface Design
-- AIConfigurationError
-- triage.worker.ts
+- options
+- ADDED Requirements
 - Relógio do agente WhatsApp
 - Browser Testing with DevTools
 - Produção na VPS (Hostinger + Caddy)
@@ -197,7 +197,7 @@
 - marazul-summer-tariffs-2026-10-26.sql
 - Frontend UI Engineering
 - Performance Optimization
-- create_whatsapp_router
+- ADDED Requirements
 - CI/CD and Automation
 - Constraint-Driven Development
 - Deprecation and Migration
@@ -207,43 +207,43 @@
 - Documentation and ADRs
 - Interview Me
 - Planning and Task Breakdown
-- whatsapp.routes.ts
+- scripts
 - ReOrder: Keep Your Regulars Ordering Direct
+- Decisions
 - ADDED Requirements
-- ADDED Requirements
-- types/whatsapp.ts
+- pricing-rules.routes.ts
 - Doubt-Driven Development
 - Process
 - ADDED Requirements
 - Idea Refine
-- ADDED Requirements
+- react
 - Spec-Driven Development
 - Source-Driven Development
-- triage.worker.ts
+- healthcheck
 - Decisions
 - Refinement & Evaluation Criteria
-- categories.routes.ts
 - ADDED Requirements
-- redesign-portal-interface/tasks.md
+- ADDED Requirements
+- configuration.service.ts
 - add-agenda-gap-fitting/proposal.md
 - ADDED Requirements
 - Ideation Frameworks Reference
 - config.yaml
 - redesign-portal-interface/proposal.md
-- outbound.service.ts
+- sentAt
 - Frontend Design
-- Verificação: harden-production-security
+- whatsapp.routes.ts
 - add-whatsapp-urgency-signals/proposal.md
 - idea-refine.sh
 - README.md
 - 2026-10-28-harden-production-security/proposal.md
-- learning.service.ts
-- deactivate-instead-of-delete/proposal.md
+- TriageResponse
+- error-handler.ts
 - management.service.ts
+- Verificação: harden-production-security
+- Decisions
 - QueueColumn.tsx
-- integration/management-metrics.test.ts
-- management-metrics.ts
-- pricing-rules.schema.ts
+- useCurrentUser.ts
 - Requirement: Gerente cria e edita regras de hóspede adicional
 - Decisões
 - Requirement: Brechas e encaixes na Agenda
@@ -254,46 +254,72 @@
 - Decisões
 - history-sync.service.ts
 - rules
-- management.routes.ts
-- add-rates-and-guest-admin/tasks.md
+- ADDED Requirements
+- ADDED Requirements
 - add-room-housekeeping-status/tasks.md
 - Requirement: Operações irreversíveis só para admin
-- @radix-ui/react-tabs
+- landing.js
 - frontend
 - Portal Hotel Marazul
 - Decisions
-- app/layout.tsx
+- apiErrorMessage
 - bootstrap.sh
-- dependencies
+- cmdk
 - 2026-10-28-harden-production-security/design.md
-- ConversationTimeline.tsx
-- landing-routing.test.mjs
-- navigation.ts
-- run.ts
-- security.ts
-- middleware.ts
+- ADDED Requirements
+- eslint-config-next
+- @radix-ui/react-toggle-group
+- add-whatsapp-hotel-knowledge/proposal.md
+- Tarifas especiais e pacotes de hospedagem
+- sonner
 - add-management-metrics/proposal.md
 - add-management-period-range/proposal.md
 - 2026-10-28-harden-production-security/tasks.md
-- next.config.ts
-- overrides
-- date-fns
+- add-agenda-gap-fitting/tasks.md
+- ReservationTimeline.tsx
+- add-whatsapp-hotel-knowledge/tasks.md
 - add-management-metrics/tasks.md
-- eslint-config-next
-- react-number-format@^5.4.4
-- recharts@^2.15.3
+- optimize-landing-load/proposal.md
+- init.ts
+- Resultados do teste de carga
+- optimize-landing-load/tasks.md
+- run.ts
+- run-local.sh
+- middleware.ts
+- test_whatsapp_clock.py
+- Verificação local — 2026-10-31
+- whatsapp-history-sync.test.ts
+- housekeeping.ts
+- whatsapp-quick-replies.mjs
+- Decisions
+- deactivate-instead-of-delete/proposal.md
+- add-flexible-rate-plans/design.md
+- redesign-portal-interface/tasks.md
+- add-flexible-rate-plans/tasks.md
+- overrides
+- Design
+- Assistente contextual do PortalHotel
+- add-contextual-assistant/tasks.md
+- whatsapp-releitura.md
+- types/whatsapp.ts
+- Requirement: Leitura das decisões atuais de reserva
+- whatsapp-media.test.ts
+- next.config.ts
+- Leitura progressiva das decisões de reserva
+- Contrato e impacto
+- add-whatsapp-booking-decisions/tasks.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `cx()` - 98 edges
-2. `react` - 79 edges
-3. `pool` - 76 edges
-4. `Button()` - 67 edges
-5. `initializeDatabase()` - 65 edges
-6. `apiErrorMessage()` - 50 edges
-7. `lucide-react` - 48 edges
-8. `env` - 46 edges
-9. `ReservationDrawer()` - 40 edges
-10. `ModalNovaReserva()` - 37 edges
+1. `cx()` - 101 edges
+2. `react` - 86 edges
+3. `pool` - 84 edges
+4. `Button()` - 77 edges
+5. `initializeDatabase()` - 68 edges
+6. `apiErrorMessage()` - 62 edges
+7. `HttpError` - 52 edges
+8. `lucide-react` - 52 edges
+9. `env` - 50 edges
+10. `next` - 41 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `1. Banco` --references--> `initializeDatabase()`  [INFERRED]
@@ -302,115 +328,115 @@
   openspec/changes/archive/2026-10-28-harden-production-security/tasks.md → backend/src/middlewares/auth.middleware.ts
 - `2. Contrato no backend` --references--> `fallbackReading()`  [INFERRED]
   openspec/changes/add-whatsapp-urgency-signals/tasks.md → backend/src/modules/whatsapp/triage.worker.ts
-- `3. Reserva liberada em qualquer data` --references--> `calculateReservationPricing()`  [INFERRED]
-  openspec/changes/add-rates-and-guest-admin/tasks.md → backend/src/utils/reservation.ts
 - `2. Excluir hóspede` --references--> `ConfirmDialog()`  [INFERRED]
   openspec/changes/add-rates-and-guest-admin/tasks.md → frontend/src/components/ui/ConfirmDialog.tsx
+- `2. Mapa` --references--> `Sheet()`  [INFERRED]
+  openspec/changes/add-agenda-gap-fitting/tasks.md → frontend/src/components/ui/Sheet.tsx
 
 ## Import Cycles
 - None detected.
 
-## Communities (273 total, 37 thin omitted)
+## Communities (302 total, 54 thin omitted)
 
 ### Community 0 - "whatsapp.py"
-Cohesion: 0.12
-Nodes (16): KnownContext, StylePair, StyleProposal, StyleTopEdit, SuggestionPart, SuggestionReading, SuggestionRequest, SuggestionResponse (+8 more)
+Cohesion: 0.11
+Nodes (20): HotelKnowledge, HotelKnowledgeFact, KnownContext, StylePair, StyleProposal, StyleTopEdit, SuggestionPart, SuggestionReading (+12 more)
 
 ### Community 1 - "ingestion.service.ts"
-Cohesion: 0.13
-Nodes (28): backfill(), ClientPhoneRow, autoLinkContact(), autoLinkContactsForClient(), findUniqueClientId(), DeliveryStatus, importConversation(), ConversationRow (+20 more)
+Cohesion: 0.15
+Nodes (25): autoLinkContact(), findUniqueClientId(), DeliveryStatus, importConversation(), ConversationRow, enqueueMedia(), ensureContact(), ensureConversation() (+17 more)
 
-### Community 2 - "dependencies"
-Cohesion: 0.12
-Nodes (17): dependencies, axios@^1.20.0, cmdk@1.1.1, lucide-react@1.56.0, next@^16.3.5, @radix-ui/react-dialog@1.3.1, @radix-ui/react-popover@1.3.1, @radix-ui/react-switch@1.4.1 (+9 more)
+### Community 2 - "HttpError"
+Cohesion: 0.07
+Nodes (35): pg@^8.23.0, AssistantSession, categoriesRouter, CategoryRow, CategoryWithRoomsRow, categoryBodySchema, idParamSchema, positiveMoneySchema (+27 more)
 
 ### Community 3 - "Rotas e contratos de reservas"
-Cohesion: 0.06
-Nodes (49): Category, Client, PricingRule, Reservation, ReservationGuest, ReservationPayment, ReservationPaymentMethod, ReservationPaymentStage (+41 more)
+Cohesion: 0.04
+Nodes (68): Category, Client, Reservation, ReservationPayment, ReservationPaymentMethod, ReservationPaymentStage, ReservationStatus, Room (+60 more)
 
-### Community 4 - "auth.service.ts"
-Cohesion: 0.50
-Nodes (3): login(), UserRow, bcryptjs
+### Community 4 - "whatsapp.routes.ts"
+Cohesion: 0.08
+Nodes (34): query(), proposeReplyStylesWithAgents(), canonicalConditionKey(), canonicalInstructionKey(), decideRule(), FeedbackVerdict, LEARNING_THRESHOLDS, LearningProgressCounts (+26 more)
 
-### Community 5 - "Inicialização e testes da API"
-Cohesion: 0.14
-Nodes (12): createApp(), pool, notFoundHandler(), registerSecurityMiddlewares(), signAccessToken(), TokenPayload, startManagementFixture(), roomNumber() (+4 more)
+### Community 5 - "ref_node_assert"
+Cohesion: 0.12
+Nodes (15): createApp(), pool, notFoundHandler(), registerSecurityMiddlewares(), login(), UserRow, signAccessToken(), TokenPayload (+7 more)
 
 ### Community 6 - "Histórico de integridade transacional"
 Cohesion: 0.05
 Nodes (44): Diagnóstico legado somente leitura, Estado compartilhado antes de múltiplas réplicas, Riscos após hardening, Staging e E2E pendentes, Cliente pg dedicado, Lock FOR UPDATE antes de disponibilidade, Plano atomicidade POST histórico, Rollback de reserva e hóspedes (+36 more)
 
-### Community 7 - "useWhatsappWaiting.ts"
+### Community 7 - "assistant.service.ts"
 Cohesion: 0.15
-Nodes (18): WhatsappLayout(), Connection, WhatsappSubnav(), playChime(), updateTitle(), WhatsappWatcher(), useVisiblePolling(), emit() (+10 more)
+Nodes (22): answerSchema, AssistantContext, AssistantMessage, AssistantPlan, AssistantResponse, AssistantSource, contextSchema, filtersSchema (+14 more)
 
 ### Community 8 - "Preço e datas de reservas"
-Cohesion: 0.13
-Nodes (28): main(), proposedOperationalTimestamp(), timestampDifferenceSeconds(), civilDateSchema, reservationDateSchema, addOneCalendarDay(), calculateNights(), calculateReservationPricing() (+20 more)
+Cohesion: 0.10
+Nodes (37): main(), proposedOperationalTimestamp(), timestampDifferenceSeconds(), PricingRule, ReservationGuest, day, RatePlan, listReservationsRead() (+29 more)
 
-### Community 9 - "index.ts"
-Cohesion: 0.14
-Nodes (16): authMiddleware(), getCookieValue(), authRouter, loginRateLimit, loginBodySchema, clientsRouter, managementRouter, reservationsRouter (+8 more)
+### Community 9 - "RoomPanel.tsx"
+Cohesion: 0.16
+Nodes (21): HousekeepingStatus, RoomPanel(), RoomPanelProps, roomSubtitle(), BOOKED, day(), guestName(), OccupancyDay (+13 more)
 
 ### Community 10 - "Mídias na conversa WhatsApp"
 Cohesion: 0.13
 Nodes (38): AudioMessage(), handleKey(), seekFromPointer(), seekTo(), toggle(), SPEED_LABELS, SPEEDS, DocumentMessage() (+30 more)
 
-### Community 11 - "HttpError"
-Cohesion: 0.09
-Nodes (26): errorHandler(), getDatabaseErrorCode(), getHttpErrorStatus(), deactivationRouter, idParams, legacy, routes, userId() (+18 more)
+### Community 11 - "assistant_router.py"
+Cohesion: 0.15
+Nodes (24): create_assistant_router(), answer(), complete(), plan(), log_event(), sanitize_log_value(), AnswerRequest, AssistantAnswer (+16 more)
 
-### Community 12 - "env.ts"
-Cohesion: 0.12
-Nodes (26): env, envBoolean, envSchema, hotelTimezone, optionalEnvEmail, optionalEnvPassword, optionalEnvUrl, closeIdleEpisodes() (+18 more)
+### Community 12 - "express"
+Cohesion: 0.15
+Nodes (15): dependencies, bcryptjs@^2.4.3, cors@^2.8.5, express@^4.22.2, express-rate-limit@^7.4.1, helmet@^7.1.0, jsonwebtoken@^9.0.2, morgan@^1.12.1 (+7 more)
 
 ### Community 13 - "environment"
-Cohesion: 0.08
-Nodes (26): environment, AGENTS_API_URL, AUTH_COOKIE_NAME, BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_NAME, BOOTSTRAP_ADMIN_PASSWORD, CORS_ORIGINS, DB_HOST (+18 more)
+Cohesion: 0.07
+Nodes (27): environment, AGENTS_API_URL, ASSISTANT_ENABLED, AUTH_COOKIE_NAME, BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_NAME, BOOTSTRAP_ADMIN_PASSWORD, CORS_ORIGINS (+19 more)
 
 ### Community 14 - "settings.py"
-Cohesion: 0.16
-Nodes (8): main(), EvidenceItem, InMemoryRagStore, load_knowledge_documents(), RagDocument, _tokenize(), RetrievalPipeline, RetrievalResult
+Cohesion: 0.11
+Nodes (12): configure_logger(), _env_int(), load_settings(), Settings, main(), EvidenceItem, InMemoryRagStore, load_knowledge_documents() (+4 more)
 
 ### Community 15 - "tarifas-data.ts"
 Cohesion: 0.07
-Nodes (53): CategoriasPage(), RuleSheetState, HospedesAdicionais(), HospedesAdicionaisProps, BillingBasis, EMPTY_RULE_FORM, parseAge(), RuleBody (+45 more)
+Nodes (52): RuleSheetState, HospedesAdicionais(), HospedesAdicionaisProps, BillingBasis, EMPTY_RULE_FORM, parseAge(), RuleBody, RuleFormErrors (+44 more)
 
-### Community 16 - "reservations.schema.ts"
-Cohesion: 0.10
-Nodes (22): body, cancelReservationSchema, createReservationPaymentSchema, createReservationSchema, guestSchema, moneySchema, paymentMethodSchema, paymentStageSchema (+14 more)
+### Community 16 - "TodayMovement.tsx"
+Cohesion: 0.15
+Nodes (20): housekeepingNeedsAttention(), MovementTab, isDone(), MovementList, MovementTable(), roomLabel(), sortRows(), TABS (+12 more)
 
 ### Community 17 - "environment"
 Cohesion: 0.09
 Nodes (23): AUTHENTICATION_API_KEY, AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES, CACHE_LOCAL_ENABLED, CACHE_REDIS_ENABLED, DATABASE_CONNECTION_CLIENT_NAME, DATABASE_CONNECTION_URI, DATABASE_ENABLED, DATABASE_PROVIDER (+15 more)
 
-### Community 18 - "requestCache"
-Cohesion: 0.22
-Nodes (3): CacheEntry, LEGACY_AGENT_STORAGE_KEYS, requestCache
+### Community 18 - "clients.routes.ts"
+Cohesion: 0.16
+Nodes (12): ClientReservationRow, ClientRow, mapClient(), maskCpf(), ReservationGuestRow, ReservationSummaryDto, clientBodySchema, clientIdSchema (+4 more)
 
 ### Community 19 - "EvolutionError"
-Cohesion: 0.16
-Nodes (16): EvolutionClient, EvolutionClientOptions, EvolutionError, EvolutionQrResult, EvolutionSendResponse, EvolutionSendResult, EvolutionStateResult, nestedRecord() (+8 more)
+Cohesion: 0.15
+Nodes (17): createEvolutionClient(), EvolutionClient, EvolutionClientOptions, EvolutionError, EvolutionQrResult, EvolutionSendResponse, EvolutionSendResult, EvolutionStateResult (+9 more)
 
-### Community 20 - "quarto/page.tsx"
-Cohesion: 0.10
-Nodes (51): KpiLabel(), LoadStatus, QuartosContent(), changeHousekeeping(), toggleMaintenance(), QuartosPage(), HOUSEKEEPING_OPTIONS, housekeepingLabel() (+43 more)
+### Community 20 - "aprendizado/page.tsx"
+Cohesion: 0.13
+Nodes (18): HISTORY_LABELS, HISTORY_TONES, HistoryEntry, LearningData, LearningPage(), LearningStep, Period, PERIOD_LABELS (+10 more)
 
 ### Community 21 - "Consultas da fila WhatsApp"
 Cohesion: 0.10
-Nodes (33): WhatsappMediaMeta, addPriorityFeedback(), enqueueMissingMedia(), dayInHotel(), DetailRow, filterItems(), formatContactPhone(), formatPhone() (+25 more)
+Nodes (34): conversationCpfEvidence(), WhatsappMediaMeta, addPriorityFeedback(), enqueueMissingMedia(), dayInHotel(), DetailRow, filterItems(), formatContactPhone() (+26 more)
 
 ### Community 22 - "WhatsappWorkspace.tsx"
-Cohesion: 0.13
-Nodes (26): WhatsappPage(), ReservationClient, GuestPanel(), GuestPanelProps, ReplyComposer, ReplyComposerProps, appendPrivacyNotice(), AvailabilityRow (+18 more)
+Cohesion: 0.10
+Nodes (37): WhatsappPage(), HospedeInitialValues, ReservationClient, GuestPanel(), avatarClass(), QueueColumn(), fillQuickReply(), HotelFact (+29 more)
 
-### Community 23 - "GapSheet.tsx"
-Cohesion: 0.04
-Nodes (96): isWorkspaceView(), ListState, normalizeStatus(), ReservationsPage(), ReservationsPageContent(), AGENDA_FETCH_BUFFER_DAYS, agendaFetchRange(), AgendaRange (+88 more)
+### Community 23 - "triage.worker.ts"
+Cohesion: 0.07
+Nodes (38): AgentsClientError, aiAvailability(), callAgent(), canUseAi(), legacyContextLimitSchema, StyleAgentResponse, styleResponseSchema, SuggestionAgentResponse (+30 more)
 
 ### Community 24 - "Formatação e leitura WhatsApp"
-Cohesion: 0.13
-Nodes (26): AiReadingPanel(), AiReadingPanelProps, FEEDBACK, Verdict, availabilityRows(), BRL, DAY_FORMATTER, DOCUMENT_TYPES (+18 more)
+Cohesion: 0.10
+Nodes (37): AiReadingPanel(), FEEDBACK, Verdict, ConversationTimeline, ConversationTimelineProps, DELIVERY_LABELS, DeliveryIcon(), timeFormat() (+29 more)
 
 ### Community 25 - "Histórico de paginação e desempenho"
 Cohesion: 0.08
@@ -421,16 +447,16 @@ Cohesion: 0.14
 Nodes (17): variables, variables, variables, BOOTSTRAP_ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD, DB_HOST, DB_NAME, DB_PASSWORD (+9 more)
 
 ### Community 27 - "environment"
-Cohesion: 0.13
-Nodes (15): environment, healthcheck, image, restart, volumes, EVOLUTION_DB_PASSWORD, EVOLUTION_DB_USER, POSTGRES_DB (+7 more)
+Cohesion: 0.18
+Nodes (11): environment, image, logging, restart, volumes, EVOLUTION_DB_PASSWORD, EVOLUTION_DB_USER, POSTGRES_DB (+3 more)
 
 ### Community 28 - "dashboard/page.tsx"
-Cohesion: 0.08
-Nodes (43): CounterSummary, kpiStatus(), movementList(), TodayPage(), handleCheckOut(), transition(), RoomsNow(), RoomSummary (+35 more)
+Cohesion: 0.10
+Nodes (32): CounterSummary, kpiStatus(), movementList(), TodayPage(), handleCheckOut(), transition(), RoomsNow(), RoomSummary (+24 more)
 
-### Community 29 - "GuestProfile.tsx"
-Cohesion: 0.11
-Nodes (39): HospedesPage(), ClientsResponse, HospedesScreen(), SITUATION_CLASS, GuestProfile(), GuestProfileProps, peopleLabel(), StayRow() (+31 more)
+### Community 29 - "createUserTable.tsx"
+Cohesion: 0.10
+Nodes (41): HospedesPage(), ClientsResponse, HospedesScreen(), SITUATION_CLASS, GuestProfile(), GuestProfileProps, peopleLabel(), StayRow() (+33 more)
 
 ### Community 30 - "backend/package.json"
 Cohesion: 0.12
@@ -440,17 +466,17 @@ Nodes (23): devDependencies, tsx@^4.19.2, @types/bcryptjs@^2.4.6, @types/cors@^2
 Cohesion: 0.08
 Nodes (24): AUTHENTICATION_API_KEY, AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES, CACHE_LOCAL_ENABLED, CACHE_LOCAL_TTL, CACHE_REDIS_ENABLED, DATABASE_CONNECTION_CLIENT_NAME, DATABASE_CONNECTION_URI, DATABASE_ENABLED (+16 more)
 
-### Community 32 - "pool"
-Cohesion: 0.10
-Nodes (24): activate(), catalogSchema, money, importRooms(), roster, bootstrapUsers(), createReservationConstraints(), createTables() (+16 more)
+### Community 32 - "useWhatsappWaiting.ts"
+Cohesion: 0.20
+Nodes (13): playChime(), updateTitle(), WhatsappWatcher(), emit(), getWhatsappSoundOn(), listeners, SERVER_STATE, setWhatsappSoundOn() (+5 more)
 
-### Community 33 - "webhook.worker.ts"
-Cohesion: 0.23
-Nodes (10): asObject(), hasValidSecret(), readSecret(), requireWebhookSecret(), storeWebhookEvent(), webhookBodyParser, WebhookPayload, webhookRateLimit (+2 more)
+### Community 33 - "env.ts"
+Cohesion: 0.08
+Nodes (37): env, envBoolean, envSchema, hotelTimezone, optionalEnvEmail, optionalEnvPassword, optionalEnvUrl, authMiddleware() (+29 more)
 
-### Community 34 - "Testes de ingestão WhatsApp"
-Cohesion: 0.07
-Nodes (18): fixtures, ingestWebhookPayload(), files, moduleDirectory, connectionClose, delivery, inbound, outbound (+10 more)
+### Community 34 - "ADDED Requirements"
+Cohesion: 0.12
+Nodes (15): close(), ADDED Requirements, Requirement: Barra de busca do topo, Requirement: Contador da fila do WhatsApp no menu, Requirement: Menu por papel, Requirement: Painel único de conteúdo, Requirement: Sub-navegação do WhatsApp, Scenario: Buscar pelo nome (+7 more)
 
 ### Community 35 - "Pipeline de integração contínua"
 Cohesion: 0.10
@@ -460,21 +486,21 @@ Nodes (22): defaults, runs-on, steps, run, defaults, runs-on, steps, jobs (+14 m
 Cohesion: 0.14
 Nodes (15): agents, cache, image, script, stage, variables, key, paths (+7 more)
 
-### Community 37 - "Tipos e metadados de mídia"
-Cohesion: 0.15
-Nodes (19): FetchableMediaType, ALLOWED_TYPES, baseType(), ByteRange, contentDispositionFor(), EXTENSIONS, formatAudioPreview(), formatDurationSeconds() (+11 more)
+### Community 37 - "media.ts"
+Cohesion: 0.13
+Nodes (21): FetchableMediaType, ALLOWED_TYPES, baseType(), ByteRange, contentDispositionFor(), downloadMedia(), EXTENSIONS, formatAudioPreview() (+13 more)
 
-### Community 38 - "Download e recuperação de mídia"
-Cohesion: 0.15
-Nodes (21): FETCHABLE_MEDIA_TYPES, isFetchableMediaType(), downloadMedia(), MediaFetchClient, mediaRetryDelayMs(), backfillMediaRows(), claimDue(), ClaimedMedia (+13 more)
+### Community 38 - "facts.service.ts"
+Cohesion: 0.14
+Nodes (16): findAvailableRooms(), bookingDecisions(), bookingDecisionSchema, categoryKey(), normalize(), requestValue(), buildConversationFacts(), CategoryRow (+8 more)
 
 ### Community 39 - ".gitlab-ci.yml"
 Cohesion: 0.14
 Nodes (13): backend, extends, script, stage, default, interruptible, include, template (+5 more)
 
 ### Community 40 - "Conteúdo da landing Marazul"
-Cohesion: 0.18
-Nodes (16): Home(), metadata, HotelBreakfast(), HotelLanding(), HotelLeisure(), HotelSpaces(), ACCOMMODATIONS, getRoomReservationUrl() (+8 more)
+Cohesion: 0.12
+Nodes (28): Home(), hotelSchema, metadata, HotelBreakfast(), HotelLanding(), HotelLeisure(), HotelReviews(), HotelSpaces() (+20 more)
 
 ### Community 41 - "Configuração TypeScript do frontend"
 Cohesion: 0.10
@@ -484,21 +510,21 @@ Nodes (20): compilerOptions, allowImportingTsExtensions, allowJs, baseUrl, esMod
 Cohesion: 0.10
 Nodes (21): 10. Fatos calculados pelo backend, 11. Contrato com o serviço de IA, 12. Envio pelo portal, 13. IA desligada, fora do ar ou sem cota, 14. API do módulo, 15. Propostas de regra, 16. Métricas da página de aprendizado, 17. Frontend (+13 more)
 
-### Community 43 - "cx"
-Cohesion: 0.05
-Nodes (93): BlockSkeleton(), GestaoContent(), GestaoPage(), Money(), noteTone(), CommandBarTrigger(), AlertBody(), AttentionList() (+85 more)
+### Community 43 - "gestao-data.ts"
+Cohesion: 0.06
+Nodes (84): BlockSkeleton(), GestaoContent(), GestaoPage(), Money(), noteTone(), AlertBody(), AttentionList(), TONES (+76 more)
 
-### Community 44 - "Página de aprendizado supervisionado"
-Cohesion: 0.13
-Nodes (19): HISTORY_LABELS, HISTORY_TONES, HistoryEntry, LearningData, LearningPage(), LearningStep, Period, PERIOD_LABELS (+11 more)
+### Community 44 - "quick-replies.service.ts"
+Cohesion: 0.10
+Nodes (34): completeSend(), failureMessage(), loadMessage(), markFailed(), messageDto(), MessageRow, normalizeText(), OutboundError (+26 more)
 
 ### Community 45 - "deploy"
 Cohesion: 0.15
 Nodes (13): deploy, environment, interruptible, resource_group, script, stage, tags, variables (+5 more)
 
-### Community 46 - "Button"
-Cohesion: 0.07
-Nodes (63): ListStatus, RegraSheet(), companionDefaultName(), PartyEditor(), priceLines(), MEAL_LABELS, MealPlan, ReservaResumo() (+55 more)
+### Community 46 - "media.service.ts"
+Cohesion: 0.17
+Nodes (19): FETCHABLE_MEDIA_TYPES, isFetchableMediaType(), mediaRetryDelayMs(), backfillMediaRows(), claimDue(), ClaimedMedia, errorCode(), evolutionClientOrNull() (+11 more)
 
 ### Community 47 - "Requisitos de ingestão WhatsApp"
 Cohesion: 0.11
@@ -508,12 +534,12 @@ Nodes (18): Atendimentos delimitam cada ciclo, Contato marcado como fornecedor, 
 Cohesion: 0.11
 Nodes (18): Acessibilidade, Acesso restrito à recepção e ao gerente, Atender próximo, Atualização automática sem recarregar, Avisos de conexão e de IA, Cadastro e vínculo a partir da conversa, Criar reserva com os dados da leitura, add-whatsapp-reception-inbox / specs / whatsapp-inbox / spec.md (+10 more)
 
-### Community 49 - "react"
-Cohesion: 0.06
-Nodes (58): SheetState, STAY_ITEMS, WhatsappConfigurationPage(), COPY, InactiveItem, InactiveRecordsSheet(), reactivate(), InactiveRecordsSheetProps (+50 more)
+### Community 49 - "CommandBar.tsx"
+Cohesion: 0.19
+Nodes (16): ACTIVE_RESERVATION_STATUSES, isRoomNumberQuery(), matchRooms(), newestFirst(), SearchableRoom, CommandBarContext, CommandBarTrigger(), CommandDialog() (+8 more)
 
 ### Community 50 - "rooms.routes.ts"
-Cohesion: 0.17
+Cohesion: 0.16
 Nodes (15): AvailableRoomRow, normalizeRoomOperationalStatus(), RoomRow, toRoomResponse(), availabilityQuerySchema, createRoomSchema, HOUSEKEEPING_STATUSES, housekeepingBodySchema (+7 more)
 
 ### Community 51 - "Projeto de integridade das reservas"
@@ -526,19 +552,15 @@ Nodes (41): ADDED Requirements, Purpose, Requirement: Acesso só do gerente, Req
 
 ### Community 53 - "ReservationDrawer.tsx"
 Cohesion: 0.05
-Nodes (73): RATE_LABEL, ReservationSummaryProps, AUDIT_ACTIONS, AUDIT_ACTORS, auditEntry(), canCancel(), canEdit(), defaultPaymentStage() (+65 more)
-
-### Community 54 - "server.py"
-Cohesion: 0.15
-Nodes (7): configure_logger(), log_event(), sanitize_log_value(), create_router(), _env_int(), load_settings(), Settings
+Nodes (76): useAssistantScreen(), RATE_LABEL, ReservationSummaryProps, AUDIT_ACTIONS, AUDIT_ACTORS, auditEntry(), canCancel(), canEdit() (+68 more)
 
 ### Community 55 - "Hardening Controls"
 Cohesion: 0.05
 Nodes (42): Broken Access Control, Broken Authentication, Cross-Site Scripting (XSS), Data Classification, Dependency Audit Triage, Destructive Operations on Derived Paths, File Upload Safety, Hardening Patterns (+34 more)
 
-### Community 56 - "Rotas e histórico de hóspedes"
+### Community 56 - "next"
 Cohesion: 0.16
-Nodes (12): ClientReservationRow, ClientRow, mapClient(), maskCpf(), ReservationGuestRow, ReservationSummaryDto, clientBodySchema, clientIdSchema (+4 more)
+Nodes (10): metadata, RootLayout(), CommandBarProvider(), AppShell(), RootShell(), Toaster(), fraunces, geistMono (+2 more)
 
 ### Community 57 - "Code Review and Quality"
 Cohesion: 0.07
@@ -576,7 +598,7 @@ Nodes (12): container_name, healthcheck, image, networks, ports, restart, volume
 Cohesion: 0.17
 Nodes (12): command, container_name, depends_on, environment, image, networks, ports, stdin_open (+4 more)
 
-### Community 66 - "devDependencies"
+### Community 66 - "frontend/package.json"
 Cohesion: 0.13
 Nodes (20): devDependencies, eslint@^9, @eslint/eslintrc@^3, tailwindcss@^4, @tailwindcss/postcss@^4, @types/node@^20, @types/react@^19, @types/react-dom@^19 (+12 more)
 
@@ -604,13 +626,13 @@ Nodes (21): Confirmação antes de mutação, Graphify consulta antes de explora
 Cohesion: 0.20
 Nodes (10): Camada agents operacional, Credenciais de agentes independentes, Propostas por usuário e revalidação, Rollback de mutações fail-closed, WhatsApp IA sanitizada consultiva, X-API-Key e contexto HMAC, Confirmação antes do roteamento, Limpeza de proposta abandonada (+2 more)
 
-### Community 73 - "Comandos de operação backend"
-Cohesion: 0.18
-Nodes (11): scripts, build, dev, diagnose:reservations, seed, start, test, test:integration:db (+3 more)
+### Community 73 - "dependencies"
+Cohesion: 0.11
+Nodes (18): dependencies, axios@^1.20.0, date-fns@^4.1.0, lucide-react@1.56.0, next@^16.3.5, @radix-ui/react-dialog@1.3.1, @radix-ui/react-popover@1.3.1, @radix-ui/react-switch@1.4.1 (+10 more)
 
 ### Community 74 - "evolution"
-Cohesion: 0.17
-Nodes (12): build, depends_on, restart, condition, db, depends_on, image, profiles (+4 more)
+Cohesion: 0.13
+Nodes (15): build, depends_on, logging, restart, condition, db, depends_on, image (+7 more)
 
 ### Community 75 - "Container administrativo pgAdmin"
 Cohesion: 0.20
@@ -661,8 +683,8 @@ Cohesion: 0.22
 Nodes (9): Análise substituída em setembro, Análise WhatsApp substituída, Evolution webhook bruto histórico, Idempotência provider_message_id, Normalização E.164 planejada, Aliases PascalCase compatíveis, Integridade e segurança entregues segundo requisitos, Requisitos estabilização (+1 more)
 
 ### Community 87 - "scripts"
-Cohesion: 0.22
-Nodes (9): scripts, build, dev, dev:docker, lint, start, test:reservation, test:timeline (+1 more)
+Cohesion: 0.20
+Nodes (10): scripts, build, dev, dev:docker, lint, start, test:reservation, test:timeline (+2 more)
 
 ### Community 88 - "Redes e volumes Compose"
 Cohesion: 0.25
@@ -680,9 +702,9 @@ Nodes (8): Agregados financeiros autoritativos, Dados financeiros legados incons
 Cohesion: 0.50
 Nodes (4): Ferramenta backend_api única, Fluxo intenção disponibilidade proposta execução, Plano modular de agentes, RAG e explicabilidade
 
-### Community 92 - "Sidebar.tsx"
-Cohesion: 0.23
-Nodes (19): BottomNav(), PRIMARY_KEYS, isActivePath(), NAV_ICONS, useLogout(), Sidebar(), navItemsFor(), clearCurrentUser() (+11 more)
+### Community 92 - "utils/models.ts"
+Cohesion: 0.19
+Nodes (13): createRoom(), normalizeRoom(), updateRoom(), FormState, RoomFormSheetProps, RoomsTableProps, Guest, Reservation (+5 more)
 
 ### Community 93 - "Requirements"
 Cohesion: 0.17
@@ -701,16 +723,16 @@ Cohesion: 0.33
 Nodes (6): environment, EVOLUTION_DB_PASSWORD, EVOLUTION_DB_USER, POSTGRES_DB, POSTGRES_PASSWORD, POSTGRES_USER
 
 ### Community 97 - "test_whatsapp_router.py"
-Cohesion: 0.14
-Nodes (12): create_app(), run_test(), test_http_auth(), test_clock_refreshes_for_each_call(), test_clock_uses_hotel_day_and_offset_at_utc_midnight(), FakeModelClient, FakeRetrieval, message() (+4 more)
+Cohesion: 0.15
+Nodes (15): create_app(), run_test(), test_http_auth(), FakeModelClient, FakeRetrieval, message(), test_fake_model_validates_and_clips_outputs(), test_new_year_confirmation_uses_the_hotel_date_offer_in_conversation_context() (+7 more)
 
 ### Community 98 - "Fotografias de café da manhã"
-Cohesion: 0.33
-Nodes (6): Buffet com alimentos e bebidas, Fotografia de buffet de café da manhã, Buffet com alimentos e bebidas, Fotografia de buffet sem marca visível, Buffet com alimentos e bebidas, Variante de fotografia de buffet
+Cohesion: 0.50
+Nodes (4): Buffet com alimentos e bebidas, Fotografia de buffet de café da manhã, Buffet com alimentos e bebidas, Variante de fotografia de buffet
 
 ### Community 99 - "Fotografias do salão de refeições"
-Cohesion: 0.33
-Nodes (6): Mesas e bancada de buffet, Fotografia de salão de refeições, Mesas e bancada de buffet, Fotografia de salão de refeições sem marca visível, Mesas e bancada de buffet, Variante de fotografia do salão de refeições
+Cohesion: 0.50
+Nodes (4): Mesas e bancada de buffet, Fotografia de salão de refeições, Mesas e bancada de buffet, Variante de fotografia do salão de refeições
 
 ### Community 100 - "Requisitos de conexão administrativa"
 Cohesion: 0.33
@@ -765,8 +787,8 @@ Cohesion: 0.18
 Nodes (9): args, changes, git(), only, root, showAt(), strict, validation (+1 more)
 
 ### Community 113 - "whatsapp_router.py"
-Cohesion: 0.27
-Nodes (10): StyleRequest, StyleResponse, load_prompt(), hotel_clock_context(), ModelClient, _dump(), normalize_style_output(), propose_style() (+2 more)
+Cohesion: 0.21
+Nodes (17): create_whatsapp_router(), model_error(), reply_style_proposals(), resolve_client(), suggest_reply(), triage(), StyleRequest, StyleResponse (+9 more)
 
 ### Community 114 - "Ícones de documento"
 Cohesion: 0.50
@@ -775,38 +797,6 @@ Nodes (4): Documento, Ícone de documento, Documento, Ícone de documento
 ### Community 115 - "Ícones de globo terrestre"
 Cohesion: 0.50
 Nodes (4): Globo terrestre, Ícone de globo, Globo terrestre, Ícone de globo
-
-### Community 116 - "Fotografias de apartamento luxo"
-Cohesion: 0.50
-Nodes (4): Cama de casal e ar-condicionado, Fotografia de quarto com cama de casal, Cama de casal e ar-condicionado, Variante de fotografia de quarto com cama de casal
-
-### Community 117 - "Fotografias de apartamento simples"
-Cohesion: 0.50
-Nodes (4): Beliche e cama de solteiro, Fotografia de quarto com beliche, Beliche e cama de solteiro, Variante de fotografia de quarto com beliche
-
-### Community 118 - "Fotografias de apartamento standard"
-Cohesion: 0.50
-Nodes (4): Camas de casal e solteiro, Fotografia de quarto com duas camas, Camas de casal e solteiro, Variante de fotografia de quarto com duas camas
-
-### Community 119 - "Fotografias de apartamento superluxo"
-Cohesion: 0.50
-Nodes (4): Guarda-roupa e janela ampla, Fotografia de quarto com janela ampla, Guarda-roupa e janela ampla, Variante de fotografia de quarto com janela ampla
-
-### Community 120 - "Fotografias da fachada Marazul"
-Cohesion: 0.50
-Nodes (4): Fachada e entrada do hotel, Fotografia de fachada Hotel Marazul, Fachada e entrada do hotel, Variante de fotografia da fachada Hotel Marazul
-
-### Community 121 - "Fotografias da sala de estar"
-Cohesion: 0.50
-Nodes (4): Sofá, poltronas e plantas, Fotografia de sala de estar, Sofá, poltronas e plantas, Variante de fotografia da sala de estar
-
-### Community 122 - "Fotografias da sala de jogos"
-Cohesion: 0.50
-Nodes (4): Bilhar e tênis de mesa, Fotografia de sala de jogos, Bilhar e tênis de mesa, Variante de fotografia da sala de jogos
-
-### Community 123 - "Fotografias das piscinas externas"
-Cohesion: 0.50
-Nodes (4): Piscinas e cadeiras externas, Fotografia de piscinas externas, Piscinas e cadeiras externas, Variante de fotografia das piscinas externas
 
 ### Community 124 - "Logotipos do Next.js"
 Cohesion: 0.50
@@ -833,12 +823,12 @@ Cohesion: 0.50
 Nodes (4): AGENTS_MUTATIONS_ENABLED fail-closed, Eventos compensatórios sem restauração destrutiva, Rollback não destrutivo, Rollback por imagens
 
 ### Community 130 - "environment"
-Cohesion: 0.18
-Nodes (11): build, environment, restart, AGENTS_API_KEY, AGENTS_PORT, NODE_ENV, OPENAI_API_KEY, OPENAI_MODEL (+3 more)
+Cohesion: 0.25
+Nodes (8): environment, AGENTS_API_KEY, AGENTS_PORT, NODE_ENV, OPENAI_API_KEY, OPENAI_MODEL, WHATSAPP_AI_MODEL, WHATSAPP_AI_REASONING_EFFORT
 
 ### Community 131 - "services"
-Cohesion: 0.20
-Nodes (9): name, services, volumes, caddy-config, caddy-data, evolution-instances, pgdata, x-restart (+1 more)
+Cohesion: 0.33
+Nodes (6): volumes, caddy-config, caddy-data, evolution-instances, frontend-image-cache, pgdata
 
 ### Community 132 - "Prompt de aprendizado editorial"
 Cohesion: 0.67
@@ -865,20 +855,20 @@ Cohesion: 0.67
 Nodes (3): HTTP 422 planejado para Zod, Plano status de validação histórico, Validação CPF já existente
 
 ### Community 138 - "frontend"
-Cohesion: 0.20
-Nodes (10): NEXT_PUBLIC_API_URL, NEXT_PUBLIC_HOTEL_TIMEZONE, args, context, SITE_URL, build, depends_on, environment (+2 more)
+Cohesion: 0.15
+Nodes (13): NEXT_PUBLIC_API_URL, NEXT_PUBLIC_HOTEL_TIMEZONE, SITE_URL, args, context, SITE_URL, build, depends_on (+5 more)
 
 ### Community 140 - "ADDED Requirements"
 Cohesion: 0.20
 Nodes (9): ADDED Requirements, Requirement: Operações irreversíveis só para admin, Requirement: Sem caminho de IA que altere reservas, Requirement: Sessão confiável, Scenario: Mutação de outra origem, Scenario: Recepção tenta estornar, Scenario: Recepção tenta excluir cliente, Scenario: Token com alg none ou segredo errado (+1 more)
 
 ### Community 153 - "evolution-parser.ts"
-Cohesion: 0.24
-Nodes (22): base64Bytes(), cleanString(), eventName(), extractMediaMeta(), finiteNumber(), fromMe(), ignored(), IgnoredReason (+14 more)
+Cohesion: 0.25
+Nodes (21): base64Bytes(), cleanString(), eventName(), extractMediaMeta(), finiteNumber(), fromMe(), ignored(), IgnoredReason (+13 more)
 
 ### Community 166 - "ModalNovaReserva.tsx"
 Cohesion: 0.08
-Nodes (50): HospedeInitialValues, HospedeSuccessClient, ModaAdicionarlHospede(), ModalAdicionarHospedeProps, EMPTY_ADJUSTMENT, initialCompanions(), MEAL_PLANS, MealPlan (+42 more)
+Nodes (52): HospedeSuccessClient, ModaAdicionarlHospede(), ModalAdicionarHospedeProps, EMPTY_ADJUSTMENT, initialCompanions(), MEAL_PLANS, MealPlan, ModalNovaReserva() (+44 more)
 
 ### Community 167 - "Git Workflow and Versioning"
 Cohesion: 0.07
@@ -889,36 +879,36 @@ Cohesion: 0.08
 Nodes (25): Accessibility, Code Quality, Common Rationalizations, Documentation, Error Budget Release Gate, Error Reporting, Feature Flag Strategy, Infrastructure (+17 more)
 
 ### Community 169 - "caddy"
-Cohesion: 0.22
-Nodes (9): depends_on, environment, image, ports, restart, volumes, ACME_EMAIL, DOMAIN (+1 more)
+Cohesion: 0.20
+Nodes (10): depends_on, environment, image, ports, restart, volumes, ACME_EMAIL, ALT_DOMAIN (+2 more)
 
-### Community 170 - "CommandBar.tsx"
-Cohesion: 0.23
-Nodes (13): ACTIVE_RESERVATION_STATUSES, isRoomNumberQuery(), matchRooms(), newestFirst(), SearchableRoom, CommandBarContext, CommandDialog(), EMPTY (+5 more)
+### Community 170 - "react"
+Cohesion: 0.11
+Nodes (46): CategoriasPage(), ListStatus, RatePlanSelect(), RatePlanSelection, RegraSheet(), nextPickerDate(), TimelineAvailability(), MEAL_LABELS (+38 more)
 
-### Community 171 - "configuration.service.ts"
-Cohesion: 0.36
-Nodes (6): AiReason, buildWhatsappConfiguration(), ConfigurationInput, ConnectionState, countOf(), getWhatsappConfiguration()
+### Community 171 - "quarto/page.tsx"
+Cohesion: 0.19
+Nodes (21): KpiLabel(), LoadStatus, QuartosContent(), changeHousekeeping(), toggleMaintenance(), QuartosPage(), housekeepingLabel(), updateHousekeeping() (+13 more)
 
 ### Community 172 - "MODIFIED Requirements"
 Cohesion: 0.06
 Nodes (34): ADDED Requirements, MODIFIED Requirements, REMOVED Requirements, Requirement: Comparações, Requirement: Exportação em CSV, Requirement: Indicadores do mês, Requirement: Indicadores do período, Requirement: Meta de receita mensal (+26 more)
 
-### Community 173 - "triage.py"
-Cohesion: 0.24
-Nodes (8): TriageResponse, _dump(), normalize_triage_output(), 1. Contrato da leitura (agents), 2. Contrato no backend, 4. Aprendizado, 5. Comparação com conversas reais, 6. Ativação e verificação
+### Community 173 - "requestCache"
+Cohesion: 0.22
+Nodes (3): CacheEntry, LEGACY_AGENT_STORAGE_KEYS, requestCache
 
 ### Community 174 - "API and Interface Design"
 Cohesion: 0.08
 Nodes (24): 1. Contract First, 2. Consistent Error Semantics, 3. Validate at Boundaries, 4. Prefer Addition Over Modification, 5. Predictable Naming, 6. Honouring an Idempotency Key, API and Interface Design, Common Rationalizations (+16 more)
 
-### Community 175 - "AIConfigurationError"
-Cohesion: 0.24
-Nodes (5): test_whatsapp_routes_return_503_without_model_key(), missing_key(), AIConfigurationError, AIModelError, OpenAIModelClient
+### Community 175 - "options"
+Cohesion: 0.19
+Nodes (13): build, logging, restart, logging, logging, driver, options, max-file (+5 more)
 
-### Community 176 - "triage.worker.ts"
+### Community 176 - "ADDED Requirements"
 Cohesion: 0.11
-Nodes (23): TriageAgentResponse, triageWithAgents(), clamp(), INTENT_SCORE, minutesWaiting(), QueueIntent, QueueRule, QueueSignals (+15 more)
+Nodes (17): ADDED Requirements, Purpose, Requirement: Expansão confiável e lacunas, Requirement: Gestão de modelos por papel, Requirement: Isolamento de rascunhos e compatibilidade, Requirement: Seleção acessível com barra, Scenario: Atalho duplicado, Scenario: Chave Pix ausente (+9 more)
 
 ### Community 177 - "Relógio do agente WhatsApp"
 Cohesion: 0.50
@@ -929,8 +919,8 @@ Cohesion: 0.08
 Nodes (24): Accessibility Verification with DevTools, Available Tools, Browser Testing with DevTools, Clean Console Standard, Common Rationalizations, Console Analysis Patterns, Content Boundary Markers, For Network Issues (+16 more)
 
 ### Community 179 - "Produção na VPS (Hostinger + Caddy)"
-Cohesion: 0.25
-Nodes (7): 1. DNS (no painel onde o domínio foi comprado), 2. Firewall da VPS, 3. Variáveis, 4. Subir, 5. Conferir, Banco, Produção na VPS (Hostinger + Caddy)
+Cohesion: 0.15
+Nodes (12): 1. DNS (no painel onde o domínio foi comprado), 2. Firewall da VPS, 3. Variáveis, 4. Subir, 5. Conferir, Antes de publicar esta versão, Banco, Escopo desta entrega (+4 more)
 
 ### Community 180 - "Tarifas operacionais de verão — Hotel Marazul"
 Cohesion: 0.29
@@ -948,9 +938,9 @@ Nodes (24): Accessibility (WCAG 2.1 AA), ARIA Labels, Avoid the AI Aesthetic, Co
 Cohesion: 0.08
 Nodes (24): Common Rationalizations, Connection Pool Exhaustion, Core Web Vitals Targets, Large Bundle Size, Log every attempt, including the reverted ones, Missing Caching (Backend), Missing Image Optimization (Frontend), N+1 Queries (Backend) (+16 more)
 
-### Community 185 - "create_whatsapp_router"
-Cohesion: 0.31
-Nodes (8): create_whatsapp_router(), model_error(), reply_style_proposals(), resolve_client(), suggest_reply(), triage(), require_api_key(), create_model_client()
+### Community 185 - "ADDED Requirements"
+Cohesion: 0.07
+Nodes (29): ADDED Requirements, Boundaries, Implementation Context, Requirement: Adicionais e descontos determinísticos, Requirement: Cadastro de tarifas especiais e pacotes, Requirement: Cotação operacional para o WhatsApp, Requirement: Cálculo de diária especial, Requirement: Cálculo de pacote fechado (+21 more)
 
 ### Community 186 - "CI/CD and Automation"
 Cohesion: 0.08
@@ -988,25 +978,25 @@ Nodes (18): Common Rationalizations, Example, Interaction with Other Skills, Int
 Cohesion: 0.11
 Nodes (18): Common Rationalizations, Output Files, Overview, Parallelization Opportunities, Plan Document Template, Planning and Task Breakdown, Red Flags, See Also (+10 more)
 
-### Community 195 - "whatsapp.routes.ts"
-Cohesion: 0.21
-Nodes (15): validate(), ValidationSchemas, whatsappContactIdSchema, whatsappContactKindBodySchema, whatsappLearningPageSchema, whatsappLearningPeriodSchema, whatsappLinkBodySchema, whatsappMediaQuerySchema (+7 more)
+### Community 195 - "scripts"
+Cohesion: 0.18
+Nodes (11): scripts, build, dev, diagnose:reservations, seed, start, test, test:integration:db (+3 more)
 
 ### Community 196 - "ReOrder: Keep Your Regulars Ordering Direct"
 Cohesion: 0.11
 Nodes (17): Example 1: Vague Early-Stage Concept (Full 3-Phase Session), Example 2: Feature Idea Within an Existing Product (Codebase-Aware), Example 3: Process/Workflow Idea (Non-Product), Ideation Session Examples, Key Assumptions to Validate, MVP Scope, Not Doing (and Why), Open Questions (+9 more)
 
-### Community 197 - "ADDED Requirements"
-Cohesion: 0.07
-Nodes (28): cancel(), Barra de busca, Caber na tela, Dados por tela, Decisions, Decisões, Migração do MUI, Risks / Trade-offs (+20 more)
+### Community 197 - "Decisions"
+Cohesion: 0.11
+Nodes (17): ADDED Requirements, Requirement: Lista de reservas, Requirement: Mapa com meio-dia de entrada e saída, Requirement: Nova reserva, Requirement: Organização do mapa, Requirement: Reserva aberta, Scenario: Cancelar, Scenario: Concluir com saldo (+9 more)
 
 ### Community 198 - "ADDED Requirements"
 Cohesion: 0.11
 Nodes (17): ADDED Requirements, Requirement: A tela cabe na janela, Requirement: Acessibilidade dos componentes base, Requirement: Estado de cada reserva por luminosidade, Requirement: Indicador sem dado não aparece, Requirement: Tokens únicos de cor e tipografia, Requirement: Uma cor de destaque, Scenario: Cor fora do sistema (+9 more)
 
-### Community 199 - "types/whatsapp.ts"
-Cohesion: 0.17
-Nodes (11): AiMarker, ContactKind, MediaStatus, MessageDirection, MessageOrigin, QueueGroup, SuggestionPart, TimelineDay (+3 more)
+### Community 199 - "pricing-rules.routes.ts"
+Cohesion: 0.13
+Nodes (14): requireRole(), assertNoAgeOverlap(), PricingRuleRow, pricingRulesRouter, AGE_RANGE_MESSAGE, ageSchema, PricingRuleBody, pricingRuleBodySchema (+6 more)
 
 ### Community 200 - "Doubt-Driven Development"
 Cohesion: 0.12
@@ -1024,9 +1014,9 @@ Nodes (15): ADDED Requirements, Requirement: Check-in próximo calculado pelo ba
 Cohesion: 0.13
 Nodes (14): Anti-patterns to Avoid, Detailed Instructions, How It Works, Idea Refine, Output, Phase 1: Understand & Expand (Divergent), Phase 2: Evaluate & Converge, Phase 3: Sharpen & Ship (+6 more)
 
-### Community 204 - "ADDED Requirements"
-Cohesion: 0.13
-Nodes (14): ADDED Requirements, Requirement: Barra de busca do topo, Requirement: Contador da fila do WhatsApp no menu, Requirement: Menu por papel, Requirement: Painel único de conteúdo, Requirement: Sub-navegação do WhatsApp, Scenario: Buscar pelo nome, Scenario: Buscar pelo quarto (+6 more)
+### Community 204 - "react"
+Cohesion: 0.06
+Nodes (48): Login(), WhatsappConfigurationPage(), WhatsappLayout(), AssistantFilters, AssistantReply, AssistantScreen, contextLabel(), contextRevision() (+40 more)
 
 ### Community 205 - "Spec-Driven Development"
 Cohesion: 0.14
@@ -1036,9 +1026,9 @@ Nodes (13): Common Rationalizations, Keeping the Spec Alive, Overview, Phase 0: 
 Cohesion: 0.15
 Nodes (12): Common Rationalizations, Overview, Red Flags, Retrieval Safety: Treat Fetched Content as Data, Source-Driven Development, Step 1: Detect Stack and Versions, Step 2: Fetch Official Documentation, Step 3: Implement Following Documented Patterns (+4 more)
 
-### Community 207 - "triage.worker.ts"
-Cohesion: 0.07
-Nodes (31): findAvailableRooms(), AgentsClientError, aiAvailability(), callAgent(), canUseAi(), StyleAgentResponse, styleResponseSchema, SuggestionAgentResponse (+23 more)
+### Community 207 - "healthcheck"
+Cohesion: 0.53
+Nodes (9): healthcheck, healthcheck, healthcheck, healthcheck, interval, retries, start_period, test (+1 more)
 
 ### Community 208 - "Decisions"
 Cohesion: 0.15
@@ -1048,17 +1038,17 @@ Nodes (12): A IA dá sinais, não nota, Compatibilidade do contrato, Context, Cr
 Cohesion: 0.17
 Nodes (11): 1. User Value, 2. Feasibility, 3. Differentiation, Assumption Audit, Core Evaluation Dimensions, Decision Framework, Might Be True (Nice to Have), Must Be True (Dealbreakers) (+3 more)
 
-### Community 210 - "categories.routes.ts"
-Cohesion: 0.15
-Nodes (13): requireRole(), categoriesRouter, CategoryRow, CategoryWithRoomsRow, categoryBodySchema, idParamSchema, positiveMoneySchema, inactiveDuplicateError() (+5 more)
+### Community 210 - "ADDED Requirements"
+Cohesion: 0.10
+Nodes (19): ADDED Requirements, Requirement: Consultas operacionais limitadas, Requirement: Contexto explícito por pergunta, Requirement: Interface global autenticada, Requirement: Leitura da conversa selecionada no WhatsApp, Requirement: Resposta rápida com revisão humana, Requirement: Sessões e disponibilidade, Scenario: Cancelamento e falha (+11 more)
 
 ### Community 211 - "ADDED Requirements"
 Cohesion: 0.17
 Nodes (11): ADDED Requirements, Requirement: Gestão para o gerente, Requirement: Indicadores do Hoje para a recepção, Requirement: Lista "A fazer", Requirement: Movimento de hoje, Scenario: Conversa urgente, Scenario: Dia com movimento, Scenario: Fazer check-in pela linha (+3 more)
 
-### Community 212 - "redesign-portal-interface/tasks.md"
-Cohesion: 0.15
-Nodes (12): start(), 10. Quartos, 11. Categorias e tarifas, 12. WhatsApp e login, 13. Saída do MUI, 2. Layout e navegação, 3. Hoje (recepção), 4. Gestão (gerente) (+4 more)
+### Community 212 - "configuration.service.ts"
+Cohesion: 0.36
+Nodes (6): AiReason, buildWhatsappConfiguration(), ConfigurationInput, ConnectionState, countOf(), getWhatsappConfiguration()
 
 ### Community 213 - "add-agenda-gap-fitting/proposal.md"
 Cohesion: 0.40
@@ -1080,17 +1070,17 @@ Nodes (7): guidance, guidance, context, operations, apply, archive, schema
 Cohesion: 0.22
 Nodes (8): Capability map, Changes seguintes, Como funciona na prática, Decisões, Impact, Non-goals, What Changes, Why
 
-### Community 218 - "outbound.service.ts"
-Cohesion: 0.27
-Nodes (12): createEvolutionClient(), completeSend(), failureMessage(), loadMessage(), markFailed(), messageDto(), MessageRow, normalizeText() (+4 more)
+### Community 218 - "sentAt"
+Cohesion: 0.08
+Nodes (22): sentAt(), Decisões, Design: contexto de datas de Ano Novo, Limites, Capabilities, Contexto de datas para reservas de Ano Novo no WhatsApp, Out of Scope, What Changes (+14 more)
 
 ### Community 219 - "Frontend Design"
 Cohesion: 0.29
 Nodes (6): Design principles, Frontend Design, Ground your designs in the subject matter, More on writing in design, Process: plan, review against the brief, build, critique, Restraint and self-critique
 
-### Community 220 - "Verificação: harden-production-security"
-Cohesion: 0.29
-Nodes (6): Atualização (2026-10-28, depois da verificação), Requisitos, Ressalvas, Resultado, Testes executados, Verificação: harden-production-security
+### Community 220 - "whatsapp.routes.ts"
+Cohesion: 0.09
+Nodes (35): validate(), ValidationSchemas, assistantRouter, assistantAvailable(), assistantMessage, authRouter, loginRateLimit, loginBodySchema (+27 more)
 
 ### Community 221 - "add-whatsapp-urgency-signals/proposal.md"
 Cohesion: 0.29
@@ -1100,33 +1090,33 @@ Nodes (6): Capability map, Como funciona na prática, Impact, Non-goals, What Ch
 Cohesion: 0.33
 Nodes (5): Capabilities, Impact, New Capabilities, What Changes, Why
 
-### Community 226 - "learning.service.ts"
-Cohesion: 0.12
-Nodes (23): query(), proposeReplyStylesWithAgents(), canonicalConditionKey(), canonicalInstructionKey(), decideRule(), FeedbackVerdict, LEARNING_THRESHOLDS, LearningProgressCounts (+15 more)
+### Community 226 - "TriageResponse"
+Cohesion: 0.24
+Nodes (8): TriageResponse, _dump(), normalize_triage_output(), 1. Contrato da leitura (agents), 2. Contrato no backend, 4. Aprendizado, 5. Comparação com conversas reais, 6. Ativação e verificação
 
-### Community 227 - "deactivate-instead-of-delete/proposal.md"
-Cohesion: 0.33
-Nodes (5): Capabilities, Modified Capabilities, New Capabilities, What Changes, Why
+### Community 227 - "error-handler.ts"
+Cohesion: 0.83
+Nodes (3): errorHandler(), getDatabaseErrorCode(), getHttpErrorStatus()
 
 ### Community 228 - "management.service.ts"
-Cohesion: 0.15
-Nodes (27): nightTotalsByDay(), occupancyBand(), roundMoney(), sumNightTotals(), BalanceRow, balances(), CategoryRooms, firstReservationMonth() (+19 more)
+Cohesion: 0.06
+Nodes (83): brDate(), cell(), CsvCategory, CsvDay, managementCsv(), row(), addCivilDays(), civil() (+75 more)
 
-### Community 229 - "QueueColumn.tsx"
+### Community 229 - "Verificação: harden-production-security"
+Cohesion: 0.29
+Nodes (6): Atualização (2026-10-28, depois da verificação), Requisitos, Ressalvas, Resultado, Testes executados, Verificação: harden-production-security
+
+### Community 230 - "Decisions"
+Cohesion: 0.14
+Nodes (13): Context, Contexto de IA, Contratos propostos, Decisions, Entregas e acesso, Goals / Non-Goals, Impact, Implementation Notes — 2026-10-31 (+5 more)
+
+### Community 231 - "QueueColumn.tsx"
 Cohesion: 0.20
-Nodes (13): avatarClass(), FILTER_LABELS, LEVEL_RAIL, LEVEL_TEXT, QueueColumn(), QueueColumnProps, QueueFilter, QueueRow() (+5 more)
+Nodes (12): FILTER_LABELS, LEVEL_RAIL, LEVEL_TEXT, QueueColumnProps, QueueFilter, QueueRow(), ConversationWorkspaceProps, QueueItem (+4 more)
 
-### Community 230 - "integration/management-metrics.test.ts"
-Cohesion: 0.12
-Nodes (22): addCivilDays(), monthEndExclusive(), monthStart(), periodGroups(), resolvePeriod(), monthNumbers(), wholeMonth(), Alert (+14 more)
-
-### Community 231 - "management-metrics.ts"
-Cohesion: 0.21
-Nodes (22): civil(), civilDays(), dailyGoals(), DAY_GROUP_LIMIT, daysInMonth(), granularity, isCivilDate(), monthOf() (+14 more)
-
-### Community 232 - "pricing-rules.schema.ts"
-Cohesion: 0.19
-Nodes (9): assertNoAgeOverlap(), PricingRuleRow, pricingRulesRouter, AGE_RANGE_MESSAGE, ageSchema, PricingRuleBody, pricingRuleBodySchema, pricingRuleIdParamSchema (+1 more)
+### Community 232 - "useCurrentUser.ts"
+Cohesion: 0.15
+Nodes (25): BottomNav(), PRIMARY_KEYS, isActivePath(), NAV_ICONS, useLogout(), Sidebar(), APP_ROUTES, COMMAND_BAR_PATHS (+17 more)
 
 ### Community 234 - "Requirement: Gerente cria e edita regras de hóspede adicional"
 Cohesion: 0.29
@@ -1168,13 +1158,13 @@ Nodes (14): EvolutionContact, EvolutionMessagesPage, ParsedEvolutionEvent, count
 Cohesion: 0.50
 Nodes (5): rules, if, when, workflow, rules
 
-### Community 245 - "management.routes.ts"
-Cohesion: 0.19
-Nodes (12): brDate(), cell(), CsvCategory, CsvDay, managementCsv(), row(), MAX_PERIOD_DAYS, dateSchema (+4 more)
+### Community 245 - "ADDED Requirements"
+Cohesion: 0.17
+Nodes (11): ADDED Requirements, Purpose, Requirement: Base persistente com acesso restrito, Requirement: Contexto autorizado para sugestões, Requirement: Fonte operacional preservada, Scenario: Base indisponível, Scenario: Base inicialmente vazia, Scenario: Fato interno (+3 more)
 
-### Community 246 - "add-rates-and-guest-admin/tasks.md"
-Cohesion: 0.50
-Nodes (3): 1. Regras de hóspede adicional, 2. Excluir hóspede, 3. Reserva liberada em qualquer data
+### Community 246 - "ADDED Requirements"
+Cohesion: 0.22
+Nodes (8): ADDED Requirements, Requirement: Esclarecer a saída de uma estadia de Ano Novo, Requirement: Reanalisar uma conversa aberta, Scenario: Contexto ampliado da sugestão, Scenario: Hóspede aceita a proposta de saída do hotel, Scenario: Hóspede pergunta se sai dia 4 ou 5, Scenario: Reanálise substitui uma sugestão salva, Scenario: Serviço de IA ainda no contrato anterior
 
 ### Community 247 - "add-room-housekeeping-status/tasks.md"
 Cohesion: 0.50
@@ -1183,6 +1173,10 @@ Nodes (3): 1. Backend, 2. Quartos, 3. Hoje
 ### Community 248 - "Requirement: Operações irreversíveis só para admin"
 Cohesion: 0.40
 Nodes (4): MODIFIED Requirements, Requirement: Operações irreversíveis só para admin, Scenario: Recepção tenta estornar, Scenario: Recepção tenta excluir cliente
+
+### Community 249 - "landing.js"
+Cohesion: 0.20
+Nodes (5): BASE_URL, DEVICE_WIDTHS, options, PEAK_VUS, VISITORS
 
 ### Community 250 - "frontend"
 Cohesion: 0.50
@@ -1196,37 +1190,25 @@ Nodes (3): Desenvolvimento, Portal Hotel Marazul, Produção
 Cohesion: 0.14
 Nodes (13): Alertas, Comparações, Context, CSV, Decisions, Fórmulas, Goals / Non-Goals, Meta (+5 more)
 
-### Community 253 - "app/layout.tsx"
-Cohesion: 0.26
-Nodes (8): metadata, RootLayout(), CommandBarProvider(), AppShell(), RootShell(), Toaster(), geistMono, hankenGrotesk
+### Community 253 - "apiErrorMessage"
+Cohesion: 0.06
+Nodes (61): SheetState, STAY_ITEMS, Editor, factKeys, HotelKnowledgePage(), message(), variables, AssistantDock() (+53 more)
 
-### Community 255 - "dependencies"
-Cohesion: 0.18
-Nodes (11): dependencies, bcryptjs@^2.4.3, cors@^2.8.5, express@^4.22.2, helmet@^7.1.0, jsonwebtoken@^9.0.2, morgan@^1.12.1, pg@^8.23.0 (+3 more)
+### Community 255 - "cmdk"
+Cohesion: 0.33
+Nodes (4): cmdk@1.1.1, @radix-ui/react-tabs@1.2.1, cmdk, @radix-ui/react-tabs
 
-### Community 257 - "ConversationTimeline.tsx"
-Cohesion: 0.29
-Nodes (10): ConversationTimeline, ConversationTimelineProps, DELIVERY_LABELS, DeliveryIcon(), timeFormat(), TimelineItem, civilDate(), dayLabel() (+2 more)
-
-### Community 258 - "landing-routing.test.mjs"
-Cohesion: 0.20
-Nodes (5): user, middlewareModule, source, token(), jsonwebtoken
-
-### Community 259 - "navigation.ts"
+### Community 257 - "ADDED Requirements"
 Cohesion: 0.22
-Nodes (8): Login(), APP_ROUTES, COMMAND_BAR_PATHS, homePathFor(), NAV_ITEMS, NavItem, UserRole, CurrentUser
+Nodes (8): ADDED Requirements, Requirement: Cache de imagens persistente, Requirement: Fotos leves na landing, Requirement: Teste de carga reproduzível, Scenario: Deploy novo, Scenario: Link compartilhado, Scenario: Rodar o teste, Scenario: Visitante abre a landing
 
-### Community 260 - "run.ts"
+### Community 260 - "add-whatsapp-hotel-knowledge/proposal.md"
+Cohesion: 0.25
+Nodes (7): Capabilities, Impact, Modified Capabilities, New Capabilities, Non-goals, What Changes, Why
+
+### Community 261 - "Tarifas especiais e pacotes de hospedagem"
 Cohesion: 0.22
-Nodes (5): dotenv@^16.4.5, failed, files, only, dotenv
-
-### Community 261 - "security.ts"
-Cohesion: 0.38
-Nodes (5): express-rate-limit@^7.4.1, corsOptions, origins, cors, express-rate-limit
-
-### Community 262 - "middleware.ts"
-Cohesion: 0.48
-Nodes (6): config, homePathFor(), isTokenExpired(), middleware(), parseJwtPayload(), PUBLIC_PATHS
+Nodes (8): Capabilities, Impact, New Capabilities, Non-goals, Status, Tarifas especiais e pacotes de hospedagem, What Changes, Why
 
 ### Community 263 - "add-management-metrics/proposal.md"
 Cohesion: 0.29
@@ -1240,41 +1222,133 @@ Nodes (6): Capabilities, Impact, Modified Capabilities, New Capabilities, What C
 Cohesion: 0.29
 Nodes (6): 1. Dependências, 2. Remover o chat do agente, 3. RBAC, 4. Middlewares, 5. Testes, 6. Frontend e infra
 
-### Community 266 - "next.config.ts"
-Cohesion: 0.40
-Nodes (4): apiOrigin, contentSecurityPolicy, nextConfig, securityHeaders
+### Community 267 - "ReservationTimeline.tsx"
+Cohesion: 0.05
+Nodes (90): isWorkspaceView(), ListState, normalizeStatus(), ReservationsPage(), ReservationsPageContent(), AGENDA_FETCH_BUFFER_DAYS, agendaFetchRange(), AgendaRange (+82 more)
 
-### Community 267 - "overrides"
-Cohesion: 0.50
-Nodes (4): overrides, esbuild, path-to-regexp, qs
-
-### Community 268 - "date-fns"
-Cohesion: 0.33
-Nodes (4): date-fns@^4.1.0, react-day-picker@10.0.2, date-fns, react-day-picker
+### Community 268 - "add-whatsapp-hotel-knowledge/tasks.md"
+Cohesion: 0.25
+Nodes (7): 1. Preparação e contrato, 2. Primeira entrega — modelos e expansão, 3. Primeira entrega — interface e `/`, 4. Segunda entrega — fatos e sugestões, 5. Aceite e entrega, 6. Sequência posterior (fora das tarefas desta change), Execution Notes — 2026-10-31
 
 ### Community 269 - "add-management-metrics/tasks.md"
 Cohesion: 0.50
 Nodes (3): 1. Backend, 2. Gestão no frontend, 3. Verificação
 
+### Community 270 - "optimize-landing-load/proposal.md"
+Cohesion: 0.29
+Nodes (6): Capabilities, Impact, Modified Capabilities, New Capabilities, What Changes, Why
+
+### Community 271 - "init.ts"
+Cohesion: 0.09
+Nodes (25): activate(), catalogSchema, money, backfill(), ClientPhoneRow, importRooms(), roster, bootstrapUsers() (+17 more)
+
+### Community 272 - "Resultados do teste de carga"
+Cohesion: 0.50
+Nodes (3): Antes (fotos PNG de ~2 MB, cache padrão do Next), Depois (fotos JPEG de ~250 KB, cache em volume por 30 dias), Resultados do teste de carga
+
+### Community 273 - "optimize-landing-load/tasks.md"
+Cohesion: 0.50
+Nodes (3): 1. Medir antes, 2. Otimizar, 3. Medir depois
+
+### Community 274 - "run.ts"
+Cohesion: 0.29
+Nodes (5): dotenv@^16.4.5, failed, files, only, dotenv
+
+### Community 276 - "middleware.ts"
+Cohesion: 0.48
+Nodes (6): config, homePathFor(), isTokenExpired(), middleware(), parseJwtPayload(), PUBLIC_PATHS
+
+### Community 277 - "test_whatsapp_clock.py"
+Cohesion: 0.39
+Nodes (3): test_clock_refreshes_for_each_call(), test_clock_uses_hotel_day_and_offset_at_utc_midnight(), hotel_clock_context()
+
+### Community 278 - "Verificação local — 2026-10-31"
+Cohesion: 0.29
+Nodes (6): Agentes e skills, Ativação e rollback, Escopo entregue, Evidências, Isolamento e limitações, Verificação local — 2026-10-31
+
+### Community 279 - "whatsapp-history-sync.test.ts"
+Cohesion: 0.29
+Nodes (5): now, record(), records, source, suffix
+
+### Community 280 - "housekeeping.ts"
+Cohesion: 0.50
+Nodes (4): HOUSEKEEPING_OPTIONS, housekeepingOf(), isHousekeepingStatus(), LABELS
+
+### Community 281 - "whatsapp-quick-replies.mjs"
+Cohesion: 0.50
+Nodes (3): facts, replies, results
+
+### Community 282 - "Decisions"
+Cohesion: 0.18
+Nodes (10): Barra de busca, Caber na tela, Dados por tela, Decisions, Decisões, Migração do MUI, Risks / Trade-offs, Tipografia (+2 more)
+
+### Community 283 - "deactivate-instead-of-delete/proposal.md"
+Cohesion: 0.33
+Nodes (5): Capabilities, Modified Capabilities, New Capabilities, What Changes, Why
+
+### Community 284 - "add-flexible-rate-plans/design.md"
+Cohesion: 0.40
+Nodes (4): Cálculo e persistência, Interface, Modelo e contrato, WhatsApp
+
+### Community 285 - "redesign-portal-interface/tasks.md"
+Cohesion: 0.15
+Nodes (12): start(), 10. Quartos, 11. Categorias e tarifas, 12. WhatsApp e login, 13. Saída do MUI, 2. Layout e navegação, 3. Hoje (recepção), 4. Gestão (gerente) (+4 more)
+
+### Community 288 - "overrides"
+Cohesion: 0.50
+Nodes (4): overrides, esbuild, path-to-regexp, qs
+
+### Community 290 - "Design"
+Cohesion: 0.25
+Nodes (7): Continuação — balão e resposta rápida, Contrato, Correção de modelo e contexto WhatsApp — 2026-10-31, Decisões aprovadas, Design, Impacto, Validação
+
+### Community 291 - "Assistente contextual do PortalHotel"
+Cohesion: 0.29
+Nodes (6): Assistente contextual do PortalHotel, Capabilities, Impact, New Capabilities, What Changes, Why
+
+### Community 293 - "add-contextual-assistant/tasks.md"
+Cohesion: 0.40
+Nodes (4): Continuação de implementação, Correção após relato de falha, Depois do primeiro aceite, Primeiro marco aprovado
+
+### Community 298 - "types/whatsapp.ts"
+Cohesion: 0.14
+Nodes (14): AiReadingPanelProps, GuestPanelProps, AiMarker, ContactKind, ConversationDetail, MediaStatus, MessageDirection, MessageOrigin (+6 more)
+
+### Community 302 - "Requirement: Leitura das decisões atuais de reserva"
+Cohesion: 0.22
+Nodes (8): ADDED Requirements, Requirement: Leitura das decisões atuais de reserva, Scenario: Alteração da escolha, Scenario: Cadastro com o nome da reserva, Scenario: Categoria e alimentação escolhidas, Scenario: Categoria sem disponibilidade, Scenario: Escolha ainda indefinida, Scenario: Identificação recebida
+
+### Community 305 - "whatsapp-media.test.ts"
+Cohesion: 0.05
+Nodes (24): fixtures, ingestWebhookPayload(), files, moduleDirectory, user, inbound, connectionClose, delivery (+16 more)
+
+### Community 306 - "next.config.ts"
+Cohesion: 0.40
+Nodes (4): apiOrigin, contentSecurityPolicy, nextConfig, securityHeaders
+
+### Community 307 - "Leitura progressiva das decisões de reserva"
+Cohesion: 0.40
+Nodes (4): Impact, Leitura progressiva das decisões de reserva, What Changes, Why
+
 ## Knowledge Gaps
-- **412 isolated node(s):** `RFC-5987`, `RFC-9110`, `Acesso exclusivo do gerente`, `Respostas da Evolution são não confiáveis`, `Desconexão preserva dados` (+407 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2034 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **37 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **410 isolated node(s):** `RFC-5987`, `RFC-9110`, `Acesso exclusivo do gerente`, `Respostas da Evolution são não confiáveis`, `Desconexão preserva dados` (+405 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2258 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **54 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `next` connect `Conteúdo da landing Marazul` to `dependencies`, `devDependencies`, `landing-routing.test.mjs`, `middleware.ts`, `useWhatsappWaiting.ts`, `next.config.ts`, `cx`, `Página de aprendizado supervisionado`, `CommandBar.tsx`, `Button`, `Sidebar.tsx`, `react`, `GuestProfile.tsx`, `quarto/page.tsx`, `WhatsappWorkspace.tsx`, `GapSheet.tsx`, `dashboard/page.tsx`, `app/layout.tsx`?**
-  _High betweenness centrality (0.037) - this node is a cross-community bridge._
+- **Why does `fallbackReading()` connect `triage.worker.ts` to `Decisions`, `TriageResponse`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **What connects `RFC-5987`, `RFC-9110`, `Acesso exclusivo do gerente` to the rest of the system?**
-  _412 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _410 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `whatsapp.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.11954022988505747 - nodes in this community are weakly interconnected._
-- **Why does `fallbackReading()` connect `triage.worker.ts` to `Decisions`, `triage.py`?**
-  _High betweenness centrality (0.033) - this node is a cross-community bridge._
+  _Cohesion score 0.11260504201680673 - nodes in this community are weakly interconnected._
+- **Why does `Compatibilidade do contrato` connect `Decisions` to `TriageResponse`, `triage.worker.ts`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Should `ingestion.service.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.13257575757575757 - nodes in this community are weakly interconnected._
-- **Why does `Compatibilidade do contrato` connect `Decisions` to `triage.worker.ts`, `triage.py`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
-- **Should `dependencies` be split into smaller, more focused modules?**
-  _Cohesion score 0.11764705882352941 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1477832512315271 - nodes in this community are weakly interconnected._
+- **Why does `TriageResponse` connect `TriageResponse` to `whatsapp.py`, `whatsapp_router.py`, `Decisions`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+- **Should `HttpError` be split into smaller, more focused modules?**
+  _Cohesion score 0.07171717171717172 - nodes in this community are weakly interconnected._

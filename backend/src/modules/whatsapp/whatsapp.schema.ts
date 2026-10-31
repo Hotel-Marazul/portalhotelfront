@@ -1,3 +1,4 @@
+import { quickReplyUseSchema } from "./quick-replies.contract.js";
 import { z } from "zod";
 
 export const whatsappContactIdSchema = z.object({
@@ -33,6 +34,7 @@ export const whatsappSendMessageSchema = z.object({
   clientRequestId: z.string().uuid(),
   suggestionId: z.string().uuid().nullable().optional(),
   lastSeenMessageId: z.string().uuid().nullable().optional(),
+  quickReplies: z.array(quickReplyUseSchema).max(10).default([]),
   force: z.boolean().default(false)
 });
 

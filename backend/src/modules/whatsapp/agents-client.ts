@@ -71,17 +71,33 @@ const styleResponseSchema = z.object({
   topEdits: z.array(z.object({ description: z.string().min(1).max(160), count: z.number().int().min(1) })).max(3)
 });
 
+const legacyContextLimitSchema = z.object({
+  detail: z.array(z.object({
+    type: z.literal("too_long"),
+    loc: z.tuple([z.literal("body"), z.literal("messages")]),
+    ctx: z.object({ max_length: z.literal(20) })
+  })).min(1)
+});
+
 async function callAgent<T>(path: string, payload: unknown, schema: z.ZodType<T>, timeoutMs: number): Promise<T> {
   await canUseAi();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(`${env.AGENTS_API_URL}${path}`, {
+    const send = (body: unknown) => fetch(`${env.AGENTS_API_URL}${path}`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": env.AGENTS_API_KEY! },
-      body: JSON.stringify(payload),
+      body: JSON.stringify(body),
       signal: controller.signal
     });
+    let response = await send(payload);
+    // Um serviço ainda no contrato anterior rejeita o histórico antes de chamar
+    // o modelo. Preserve o atendimento até o reinício, sem consumir outra cota.
+    if (response.status === 422 && typeof payload === "object" && payload !== null
+        && "messages" in payload && Array.isArray(payload.messages) && payload.messages.length > 20) {
+      const legacyLimit = legacyContextLimitSchema.safeParse(await response.json());
+      if (legacyLimit.success) response = await send({ ...payload, messages: payload.messages.slice(-20) });
+    }
     if (!response.ok) throw new AgentsClientError("unavailable");
     const parsed = schema.safeParse(await response.json());
     if (!parsed.success) throw new AgentsClientError("invalid_response");

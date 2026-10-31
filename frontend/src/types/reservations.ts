@@ -47,7 +47,9 @@ export interface ReservationPricingDto {
   mealPlan?: "breakfast" | "half_board";
   additionalStayTotal?: number;
   rateType: "single" | "couple";
-  dailyRate: number;
+  dailyRate: number | null;
+  baseTotal?: number;
+  ratePlan?: { id: string; version: number; name: string; billingMode: "daily" | "package"; validFrom: string; validUntil: string; categoryId: string; amount: number };
   priceSource: "catalog" | "manual";
   nights: number;
   additionalDailyTotal: number;
@@ -145,6 +147,8 @@ export interface UpdateReservationStatusDto {
 }
 
 export interface CreateReservationDto {
+  ratePlanId?: string | null;
+  ratePlanVersion?: number;
   deferDetails?: boolean;
   mealPlan?: "breakfast" | "half_board";
   roomId: string;

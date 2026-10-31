@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { AssistantProvider } from "../assistant/AssistantProvider";
 import BottomNav from "./BottomNav";
 import Sidebar from "./Sidebar";
 import { CommandBarProvider } from "../command/CommandBar";
@@ -15,6 +16,7 @@ import WhatsappWatcher from "../whatsapp/WhatsappWatcher";
 export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <CommandBarProvider>
+      <AssistantProvider showWidget={false}>
       <a href="#main-content" className="skip-link">Pular para o conteúdo</a>
       <WhatsappWatcher />
       <div className="flex h-dvh bg-bg text-fg">
@@ -27,6 +29,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
       <BottomNav />
+      </AssistantProvider>
     </CommandBarProvider>
   );
 }

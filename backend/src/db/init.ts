@@ -1,3 +1,4 @@
+import { migrateRatePlansSchema } from './rate-plans-schema.js';
 import bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
 import { env } from "../config/env.js";
@@ -7,6 +8,8 @@ import { migrateRoomInventorySchema } from "./room-inventory-schema.js";
 import { migrateRoomHousekeepingSchema } from "./room-housekeeping-schema.js";
 import { migrateRecordDeactivationSchema } from "./record-deactivation-schema.js";
 import { migrateManagementGoalsSchema } from "./management-goals-schema.js";
+
+import { migrateWhatsappKnowledgeSchema } from "./whatsapp-knowledge-schema.js";
 
 const ROOM_STATUS_AVAILABLE = "Dispon\u00edvel";
 const ROOM_STATUS_MAINTENANCE = "Manuten\u00e7\u00e3o";
@@ -771,9 +774,11 @@ export async function initializeDatabase() {
   await migrateRoomHousekeepingSchema();
   await migrateRecordDeactivationSchema();
   await createWhatsappTables();
+  await migrateWhatsappKnowledgeSchema();
   await migrateLegacyUserRoles();
   await migrateReservationPricingSchema();
   await migrateSeasonalPricingSchema();
+  await migrateRatePlansSchema();
   await createReservationConstraints();
   await migrateLegacyRoomStatuses();
   await bootstrapUsers();

@@ -166,7 +166,9 @@ export function validateReservationEdit(form: EditForm):
 
 interface PricingLike {
   rateType: "single" | "couple";
-  dailyRate: number;
+  dailyRate: number | null;
+  baseTotal?: number;
+  ratePlan?: { name: string; billingMode: "daily" | "package" };
   priceSource: "catalog" | "manual";
   nights: number;
   additionalDailyTotal: number;
@@ -187,8 +189,8 @@ export function priceLines(pricing: PricingLike): PriceLine[] {
   const nonZero = (value: number | undefined) => (value && value !== 0 ? value : null);
   return [
     {
-      label: `${pricing.nights} ${pricing.nights === 1 ? "diária" : "diárias"} · ${pricing.rateType === "single" ? "solteiro" : "casal"}`,
-      value: pricing.dailyRate * pricing.nights,
+      label: pricing.ratePlan?.billingMode === "package" ? `Pacote ${pricing.ratePlan.name} · ${pricing.nights} noites` : `${pricing.nights} ${pricing.nights === 1 ? "diária" : "diárias"} · ${pricing.rateType === "single" ? "solteiro" : "casal"}`,
+      value: pricing.baseTotal ?? (pricing.dailyRate ?? 0) * pricing.nights,
       adjusted: pricing.priceSource === "manual",
     },
     { label: "Taxas únicas", value: nonZero(pricing.additionalStayTotal) },

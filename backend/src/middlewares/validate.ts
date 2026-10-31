@@ -3,7 +3,7 @@ import { ZodTypeAny, z } from "zod";
 
 interface ValidationSchemas {
   body?: ZodTypeAny;
-  params?: ZodTypeAny;
+  params?: z.ZodType<Request["params"]>;
   query?: ZodTypeAny;
 }
 
