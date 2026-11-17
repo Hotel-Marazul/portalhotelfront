@@ -34,7 +34,7 @@ interface ReplyComposerProps {
   onForceSend: () => void;
 }
 
-const linkButton = "border-0 bg-transparent p-0 text-xs font-medium text-accent-700 underline underline-offset-[3px] hover:text-accent";
+const linkButton = "border-0 bg-transparent p-0 pointer-coarse:min-h-10 text-xs font-medium text-accent-700 underline underline-offset-[3px] hover:text-accent";
 
 // Caixa de resposta: a sugestão da IA fica acima e só entra no texto com "Usar e editar".
 const ReplyComposer = forwardRef<HTMLDivElement, ReplyComposerProps>(function ReplyComposer(props, ref) {
@@ -61,7 +61,7 @@ const ReplyComposer = forwardRef<HTMLDivElement, ReplyComposerProps>(function Re
               type="button"
               aria-expanded={!props.suggestionCollapsed}
               onClick={props.onToggleSuggestion}
-              className="inline-flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-semibold text-accent-700"
+              className="inline-flex min-w-0 flex-1 items-center gap-1.5 pointer-coarse:min-h-10 text-left text-xs font-semibold text-accent-700"
             >
               <Sparkles aria-hidden="true" className="size-[13px] shrink-0" />
               <span className="shrink-0">Sugestão</span>
@@ -69,11 +69,11 @@ const ReplyComposer = forwardRef<HTMLDivElement, ReplyComposerProps>(function Re
               {props.suggestionCollapsed ? <ChevronUp aria-hidden="true" className="size-3.5 shrink-0" /> : <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />}
             </button>
             <span className="flex gap-1">
-              <button type="button" disabled={props.reanalyzing} onClick={props.onReanalyzeSuggestion} className="inline-flex min-h-7 items-center gap-1 rounded-[7px] px-2.5 text-[13px] text-fg-2 transition-colors hover:bg-accent-100 hover:text-fg disabled:opacity-50">
+              <button type="button" disabled={props.reanalyzing} onClick={props.onReanalyzeSuggestion} className="inline-flex min-h-7 pointer-coarse:min-h-10 items-center gap-1 rounded-[7px] px-2.5 text-[13px] text-fg-2 transition-colors hover:bg-accent-100 hover:text-fg disabled:opacity-50">
                 <RefreshCw aria-hidden="true" className="size-3.5" /> Reanalisar
               </button>
-              <button type="button" onClick={props.onDismissSuggestion} className="min-h-7 rounded-[7px] px-2.5 text-[13px] text-fg-2 transition-colors hover:bg-accent-100 hover:text-fg">Descartar</button>
-              <button type="button" onClick={props.onUseSuggestion} className="min-h-7 rounded-[7px] bg-accent px-3 text-[13px] font-medium text-on-dark transition-colors hover:bg-accent-700">Usar e editar</button>
+              <button type="button" onClick={props.onDismissSuggestion} className="min-h-7 pointer-coarse:min-h-10 rounded-[7px] px-2.5 text-[13px] text-fg-2 transition-colors hover:bg-accent-100 hover:text-fg">Descartar</button>
+              <button type="button" onClick={props.onUseSuggestion} className="min-h-7 pointer-coarse:min-h-10 rounded-[7px] bg-accent px-3 text-[13px] font-medium text-on-dark transition-colors hover:bg-accent-700">Usar e editar</button>
             </span>
           </div>
           {!props.suggestionCollapsed && (
@@ -130,7 +130,7 @@ const ReplyComposer = forwardRef<HTMLDivElement, ReplyComposerProps>(function Re
             type="button"
             onClick={props.onSend}
             disabled={!canSend}
-            className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-control bg-fg px-3.5 text-[13px] font-medium text-on-dark transition-colors hover:bg-fg/85 disabled:cursor-not-allowed disabled:bg-done-bg disabled:text-fg-2"
+            className="inline-flex min-h-8 pointer-coarse:min-h-10 shrink-0 items-center gap-1.5 rounded-control bg-fg px-3.5 text-[13px] font-medium text-on-dark transition-colors hover:bg-fg/85 disabled:cursor-not-allowed disabled:bg-done-bg disabled:text-fg-2"
           >
             Enviar
             <ArrowRight aria-hidden="true" className="size-[13px]" />

@@ -48,7 +48,7 @@ export default function AiReadingPanel({ detail, onFeedback, onReanalyze, reanal
       </div>
 
       {onReanalyze && <button type="button" onClick={onReanalyze} disabled={reanalyzing}
-        className="inline-flex min-h-9 items-center justify-center gap-2 rounded-control border border-border bg-surface px-3 text-xs font-medium text-fg-2 hover:bg-muted disabled:cursor-wait disabled:opacity-60">
+        className="inline-flex min-h-9 pointer-coarse:min-h-10 items-center justify-center gap-2 rounded-control border border-border bg-surface px-3 text-xs font-medium text-fg-2 hover:bg-muted disabled:cursor-wait disabled:opacity-60">
         <RefreshCw aria-hidden="true" className={cx("size-3.5", reanalyzing && "animate-spin")} />
         {reanalyzing ? "Reanalisando conversa…" : "Reanalisar conversa"}
       </button>}
@@ -130,7 +130,7 @@ export default function AiReadingPanel({ detail, onFeedback, onReanalyze, reanal
       )}
 
       <details className="group border-t border-rule pt-2">
-        <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between text-[13px] font-medium [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-7 pointer-coarse:min-h-10 cursor-pointer list-none items-center justify-between text-[13px] font-medium [&::-webkit-details-marker]:hidden">
           {position ? `Por que está em ${position}º` : "Fora da fila"}
           <ChevronDown aria-hidden="true" className="size-3.5 text-fg-3 transition-transform group-open:rotate-180" />
         </summary>
@@ -164,7 +164,7 @@ export default function AiReadingPanel({ detail, onFeedback, onReanalyze, reanal
                 title={label}
                 onClick={() => onFeedback(verdict)}
                 className={cx(
-                  "min-h-[30px] rounded-[7px] text-xs transition-colors",
+                  "min-h-[30px] pointer-coarse:min-h-10 rounded-[7px] text-xs transition-colors",
                   active ? "bg-fg text-on-dark" : "bg-surface text-fg shadow-[inset_0_0_0_1px_var(--border)] hover:bg-bg",
                 )}
               >

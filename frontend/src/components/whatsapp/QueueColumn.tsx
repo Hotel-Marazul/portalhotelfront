@@ -61,14 +61,14 @@ export default function QueueColumn({ queue, queueError, filter, onFilter, searc
             disabled={!nextConversation}
             title="Atalho: Alt + N"
             aria-keyshortcuts="Alt+N"
-            className="inline-flex min-h-8 items-center gap-2 rounded-control bg-fg pr-2.5 pl-3 text-[13px] font-medium text-on-dark transition-colors hover:bg-fg/85 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-8 items-center gap-2 rounded-control bg-fg pointer-coarse:min-h-10 pr-2.5 pl-3 text-[13px] font-medium text-on-dark transition-colors hover:bg-fg/85 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {nextConversation ? "Atender próximo" : "Fila vazia"}
             {nextConversation && <kbd aria-hidden="true" className="rounded bg-on-dark/15 px-1.5 py-px font-mono text-[11px]">Alt N</kbd>}
           </button>
         </div>
         {aiNotice && <p role="status" className="m-0 inline-flex items-center gap-2 text-xs text-warn-fg"><span aria-hidden="true" className="size-1.5 rounded-full bg-warn" />{aiNotice}</p>}
-        <label className="flex h-[34px] items-center gap-2 rounded-control border border-border px-2.5 focus-within:border-accent">
+        <label className="flex h-[34px] pointer-coarse:h-10 items-center gap-2 rounded-control border border-border px-2.5 focus-within:border-accent">
           <span className="sr-only">Buscar conversa</span>
           <Search aria-hidden="true" className="size-3.5 shrink-0 text-fg-3" />
           <input
@@ -87,7 +87,7 @@ export default function QueueColumn({ queue, queueError, filter, onFilter, searc
               aria-pressed={filter === value}
               onClick={() => onFilter(value)}
               className={cx(
-                "min-h-7 flex-auto whitespace-nowrap rounded-[7px] px-1 text-xs transition-colors",
+                "min-h-7 pointer-coarse:min-h-10 flex-auto whitespace-nowrap rounded-[7px] px-1 text-xs transition-colors",
                 filter === value ? "bg-surface font-medium text-fg shadow-tab" : "text-fg-2 hover:text-fg",
               )}
             >

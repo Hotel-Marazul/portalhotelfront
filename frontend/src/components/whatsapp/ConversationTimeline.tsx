@@ -21,7 +21,7 @@ const ConversationTimeline = forwardRef<HTMLDivElement, ConversationTimelineProp
   return (
     <div ref={ref} aria-live="polite" aria-relevant="additions" className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto bg-surface px-[clamp(12px,3%,24px)] py-[18px]">
       {hasMore && (
-        <button type="button" onClick={onLoadOlder} className="min-h-7 self-center rounded-full border border-border bg-surface px-3 text-xs text-fg-2 transition-colors hover:text-fg">
+        <button type="button" onClick={onLoadOlder} className="min-h-7 pointer-coarse:min-h-10 self-center rounded-full border border-border bg-surface px-3 text-xs text-fg-2 transition-colors hover:text-fg">
           Carregar anteriores
         </button>
       )}
@@ -73,7 +73,7 @@ const ConversationTimeline = forwardRef<HTMLDivElement, ConversationTimelineProp
                   type="button"
                   onClick={() => onRetry(item.id)}
                   disabled={retryingMessageId === item.id}
-                  className="min-h-7 rounded-control border border-border bg-surface px-2.5 text-xs font-medium text-fg transition-colors hover:bg-bg disabled:opacity-50"
+                  className="min-h-7 pointer-coarse:min-h-10 rounded-control border border-border bg-surface px-2.5 text-xs font-medium text-fg transition-colors hover:bg-bg disabled:opacity-50"
                 >
                   {retryingMessageId === item.id ? "Reenviando…" : "Reenviar"}
                 </button>

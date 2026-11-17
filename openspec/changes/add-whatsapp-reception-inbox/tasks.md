@@ -277,7 +277,7 @@
 - [x] 13.7 Implementar `GuestPanel` e `LinkContactDialog`. Em `ModalHospede`, acrescentar `initialValues` e `onSuccess(client)`. Em `/cliente`, passar a ler `?busca=`. Verificar que o cadastro a partir da conversa vincula o contato e que as telas de hóspedes existentes continuam iguais sem os parâmetros novos.
 - [x] 13.8 Acrescentar `initialValues` ao `ModalNovaReserva` e o snackbar "Marcar este atendimento como 'Virou reserva'?". Verificar que a reserva a partir da conversa chega preenchida e que o modal sem `initialValues` se comporta como antes.
 - [x] 13.9 Implementar `ConnectionBanner` e a faixa de IA. Verificar com o número desconectado (envio bloqueado com o texto preservado) e com `WHATSAPP_AI_ENABLED=false` (sem sugestões, fila ordenada).
-- [ ] 13.10 Fazer a revisão de acessibilidade: percorrer só com teclado (filtrar, abrir, usar sugestão, completar trecho, enviar), conferir nomes acessíveis dos botões de ícone, foco visível e áreas de toque. Verificar registrando o resultado no fim deste arquivo.
+- [x] 13.10 Fazer a revisão de acessibilidade: percorrer só com teclado (filtrar, abrir, usar sugestão, completar trecho, enviar), conferir nomes acessíveis dos botões de ícone, foco visível e áreas de toque. Verificar registrando o resultado no fim deste arquivo.
 
 ## 14. Frontend: aprendizado e navegação
 
@@ -337,4 +337,16 @@
 - **13.8:** modal de nova reserva aberto pela conversa recebeu hóspede e datas da leitura; abertura sem `initialValues` permaneceu compatível.
 - **13.9:** walkthrough confirmou bloqueio com texto preservado quando desconectado e faixa/ausência de sugestões quando a IA está desligada.
 - **14.2:** com `WHATSAPP_ENABLED=false`, auditoria autenticada confirmou no desktop `Hoje`, `Agenda`, `Quartos`, `Hóspedes` e `Categorias`, sem WhatsApp nem Assistência; no mobile confirmou `Hoje`, `Agenda`, `Hóspedes` e `Mais`, sem WhatsApp.
-- Pendências honestas: **13.10**, **14.2** e **15.3** ainda precisam da revisão manual de teclado/controles por papel, navegação com módulo desligado e percurso ponta a ponta com chip real.
+- **13.10:** ver "Revisão de acessibilidade" abaixo.
+- Pendências honestas: **14.2** e **15.3** ainda precisam da revisão manual de teclado/controles por papel, navegação com módulo desligado e percurso ponta a ponta com chip real.
+
+## Revisão de acessibilidade (13.10)
+
+Playwright contra o backend local, como recepção, em 1440×900, 390×844 e 320×844 (toque emulado). Toda escrita em `/api/whatsapp` foi interceptada: nada foi enviado nem marcado como lido. A sugestão com lacuna foi simulada.
+
+- **Teclado:** Tab chega ao filtro e Espaço o ativa (`aria-pressed`); Tab chega à fila, setas ↑/↓ movem o foco entre as linhas e Enter abre a conversa (`?c=`). "Usar e editar" por Enter leva o foco ao campo de resposta; com lacuna, o aviso "Complete o trecho destacado antes de enviar." aparece, Enviar fica desabilitado e Enter não envia; depois de completar, Enter envia e limpa o rascunho.
+- **Nomes acessíveis:** 0 controles visíveis sem nome no desktop e no celular.
+- **Foco visível:** nas 22 paradas de Tab do desktop e nas 18 do celular, todas mostram anel de foco (só o overlay de desenvolvimento do Next ficou sem).
+- **Áreas de toque:** a revisão achou 8 controles da fila e 9 da conversa entre 24 e 36 px no celular. Eles foram corrigidos com `pointer-coarse:` para 40 px; o desktop com mouse mantém a densidade (cabe em 1440×900). Depois da correção ficaram 0 abaixo de 40 px em 390 px. Em 320 px o botão Detalhes ficava cortado na borda; as ações do cabeçalho agora quebram a linha, e não há rolagem horizontal nem controle cortado em 320 e 390 px.
+- **Checagens:** `npm run lint`, `npm run test:reservation` (161 passaram) e `npm run build` passaram.
+

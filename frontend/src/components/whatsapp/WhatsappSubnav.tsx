@@ -84,7 +84,7 @@ export default function WhatsappSubnav() {
           aria-pressed={soundOn}
           aria-label={soundOn ? "Desligar som de mensagem nova" : "Ligar som de mensagem nova"}
           title={soundOn ? "Som de mensagem nova ligado" : "Som de mensagem nova desligado"}
-          className="grid size-8 place-items-center rounded-control border border-border bg-surface text-fg-2 transition-colors hover:bg-bg hover:text-fg"
+          className="grid size-8 place-items-center rounded-control pointer-coarse:size-10 border border-border bg-surface text-fg-2 transition-colors hover:bg-bg hover:text-fg"
         >
           {soundOn ? <Bell aria-hidden="true" className="size-[15px]" /> : <BellOff aria-hidden="true" className="size-[15px]" />}
         </button>

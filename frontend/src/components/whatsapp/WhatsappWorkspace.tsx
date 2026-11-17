@@ -562,7 +562,7 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
           <>
             <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-rule px-5 py-3 max-[899px]:px-3">
               <div className="flex min-w-0 items-center gap-3">
-                <button type="button" onClick={() => openConversation(null)} aria-label="Voltar para a fila" className="-ml-1.5 grid size-9 place-items-center rounded-control text-fg hover:bg-muted min-[900px]:hidden">
+                <button type="button" onClick={() => openConversation(null)} aria-label="Voltar para a fila" className="-ml-1.5 grid size-9 pointer-coarse:size-10 place-items-center rounded-control text-fg hover:bg-muted min-[900px]:hidden">
                   <ChevronLeft aria-hidden="true" className="size-[18px]" />
                 </button>
                 <span aria-hidden="true" className={cx("grid size-[38px] shrink-0 place-items-center rounded-full text-[13px] font-semibold max-[899px]:hidden", avatarClass(Boolean(detail.guest)))}>
@@ -573,13 +573,13 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
                   <span className="font-mono text-xs text-fg-3">{detail.contact.phone}</span>
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <label className="relative">
                   <span className="sr-only">Desfecho do atendimento</span>
                   <select
                     value={detail.episode?.outcome ?? ""}
                     onChange={(event) => void updateOutcome(event.target.value || null)}
-                    className="h-8 cursor-pointer rounded-control border border-border bg-surface px-2.5 text-[13px] text-fg"
+                    className="h-8 pointer-coarse:h-10 cursor-pointer rounded-control border border-border bg-surface px-2.5 text-[13px] text-fg"
                   >
                     <option value="">Em andamento</option>
                     <option value="booked">Virou reserva</option>
@@ -587,10 +587,10 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
                     <option value="not_lead">Não era lead</option>
                   </select>
                 </label>
-                <button type="button" onClick={() => void dismissConversation()} title="Tirar da fila sem responder" className="h-8 rounded-control px-2.5 text-[13px] whitespace-nowrap text-fg-2 transition-colors hover:bg-muted hover:text-fg">
+                <button type="button" onClick={() => void dismissConversation()} title="Tirar da fila sem responder" className="h-8 pointer-coarse:h-10 rounded-control px-2.5 text-[13px] whitespace-nowrap text-fg-2 transition-colors hover:bg-muted hover:text-fg">
                   Não precisa<span className="max-[599px]:hidden"> resposta</span>
                 </button>
-                <button type="button" onClick={() => setDetailsOpen(true)} className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border px-2.5 text-[13px] text-fg transition-colors hover:bg-bg min-[1200px]:hidden">
+                <button type="button" onClick={() => setDetailsOpen(true)} className="inline-flex h-8 pointer-coarse:h-10 pointer-coarse:min-w-10 items-center justify-center gap-1.5 rounded-control border border-border px-2.5 text-[13px] text-fg transition-colors hover:bg-bg min-[1200px]:hidden">
                   <PanelRight aria-hidden="true" className="size-3.5" />
                   <span className="max-[399px]:sr-only">Detalhes</span>
                 </button>

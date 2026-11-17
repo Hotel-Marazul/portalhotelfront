@@ -40,8 +40,8 @@ export default function GuestPanel({ detail, onCreateGuest, onLinkGuest, onNewRe
         <span className="text-xs text-fg-3">{reading?.booking?.reservationName ? `Nome informado para a reserva · contato: ${detail.contact.pushName || detail.contact.phone}` : "Informe o nome do titular ao cadastrar"}</span>
       </span>
       <div className="flex flex-wrap gap-1.5">
-        <Button size="sm" variant="primary" onClick={onCreateGuest}>Cadastrar hóspede</Button>
-        <Button size="sm" variant="outline" onClick={onLinkGuest}>Vincular existente</Button>
+        <Button size="sm" variant="primary" className="pointer-coarse:min-h-10" onClick={onCreateGuest}>Cadastrar hóspede</Button>
+        <Button size="sm" variant="outline" className="pointer-coarse:min-h-10" onClick={onLinkGuest}>Vincular existente</Button>
       </div>
       {hasDates && <span className="text-xs text-warn-fg">Cadastre ou vincule o contato para criar a reserva com as datas da conversa.</span>}
     </section>
