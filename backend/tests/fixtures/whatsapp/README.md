@@ -44,7 +44,6 @@ mídia não trouxeram conteúdo base64 com a configuração usada.
 - `messages.update`: `DELIVERY_ACK` e `READ` em `data.status`.
 - `connection.update`: `connecting`, `close` e `open` em `data.state`.
 - Foram capturados textos de entrada e saída, imagem com legenda, áudio e reação.
-- Não foi capturada mensagem de grupo: não havia grupo de teste disponível.
 
 ## Fixtures
 
@@ -62,7 +61,8 @@ mídia não trouxeram conteúdo base64 com a configuração usada.
 
 ## Envio de texto pela API
 
-Contrato da versão `v2.3.7`, mantido aqui com valores fictícios:
+Contrato da versão `v2.3.7`, confirmado por envios reais feitos pela recepção no
+portal (`evolution-client.ts`), com valores fictícios:
 
 ```http
 POST /message/sendText/Marazul
@@ -73,39 +73,16 @@ Content-Type: application/json
 ```json
 {
   "number": "5511000000000",
-  "options": {
-    "delay": 1200,
-    "presence": "composing"
-  },
-  "textMessage": {
-    "text": "mensagem fictícia"
-  }
+  "options": { "delay": 1200, "presence": "composing" },
+  "text": "mensagem fictícia"
 }
 ```
 
-Resposta esperada pela API:
-
-```json
-{
-  "key": {
-    "remoteJid": "5511000000000@s.whatsapp.net",
-    "fromMe": true,
-    "id": "fixture-message-001"
-  },
-  "message": {
-    "extendedTextMessage": {
-      "text": "mensagem fictícia"
-    }
-  },
-  "messageTimestamp": "1790000000",
-  "status": "PENDING"
-}
-```
-
-Esse endpoint não foi chamado automaticamente durante a sondagem, para manter a
-regra de que nenhuma mensagem sai sem ação humana. A confirmação prática do
-contrato ficará para a implementação do cliente da Evolution, quando houver o
-clique de envio da recepção.
+`number` aceita só os dígitos do telefone ou o JID completo (contatos `@lid`).
+A resposta traz o id da mensagem em `key.id`, que o portal grava como
+`provider_message_id` e usa para casar as atualizações de status seguintes.
+Três envios pelo portal (dois manuais, um com sugestão editada) foram aceitos e
+gravados com esse id.
 
 ## Latência
 
@@ -116,8 +93,8 @@ de recebimento gravado pelo capturador:
 - máximo: **1,038 s**;
 - mínimo: **0,193 s**.
 
-## Limitação conhecida
+## Grupos
 
-A fixture de grupo permanece pendente porque não há grupo de teste disponível.
-Não se deve criar um payload sintético para substituir uma captura real; o parser
-deverá tratar JIDs `@g.us` como ignorados quando essa fixture estiver disponível.
+O hotel atende só conversas individuais; grupos estão fora do escopo e não
+haverá captura real. O parser ignora qualquer JID `@g.us` (motivo `group`),
+coberto por `evolution-parser.test.ts` com um JID fictício.

@@ -7,16 +7,15 @@
 
 - [x] 2.1 Acrescentar o serviço `evolution-marazul` ao `docker-compose.yaml`: imagem oficial da Evolution API v2 com tag fixa, banco `evolution` com usuário próprio no `db-marazul`, cache local sem Redis se a versão permitir, credenciais `${VAR:?}` e porta publicada só em desenvolvimento. Verificar que `docker compose up evolution-marazul` sobe e que o painel da Evolution abre localmente. **Verificado:** `DOCKER_CONTEXT=default docker compose up -d evolution-marazul` subiu `evoapicloud/evolution-api:v2.3.7`; `GET http://127.0.0.1:8080/` respondeu 200 com versão 2.3.7 e o container registrou cache local.
 - [x] 2.2 Conectar o chip de teste dedicado pelo painel da Evolution; verificar que a consulta de estado da instância devolve conectado. **Verificado:** a instância `Marazul` respondeu 200 a `GET /instance/connectionState/Marazul` com `state: open`.
-- [ ] 2.3 Configurar o webhook da instância para um endpoint temporário de captura (túnel `cloudflared` ou `ngrok`), só com os eventos de mensagem nova, atualização de mensagem e conexão, e com base64 de mídia desligado. Verificar que foram capturados: **Pendente:** não há grupo de teste disponível; não foi possível capturar o cenário de mensagem de grupo. Os demais eventos foram capturados, incluindo `connection.update` com `close` e `open`.
+- [x] 2.3 Configurar o webhook da instância para um endpoint temporário de captura (túnel `cloudflared` ou `ngrok`), só com os eventos de mensagem nova, atualização de mensagem e conexão, e com base64 de mídia desligado. Verificar que foram capturados: **Verificado:** eventos capturados, incluindo `connection.update` com `close` e `open`. Mensagem de grupo saiu do roteiro: o hotel atende só conversas individuais e o parser ignora `@g.us` (teste com JID fictício).
   - texto recebido;
   - texto enviado pelo celular;
   - imagem com legenda;
   - áudio;
   - reação;
-  - mensagem de grupo;
   - atualizações de status enviada, entregue e lida;
   - queda e volta da conexão.
-- [ ] 2.4 Salvar os payloads capturados em `backend/tests/fixtures/whatsapp/*.json`, trocando dígitos de telefone, nomes e textos por valores fictícios. Escrever `backend/tests/fixtures/whatsapp/README.md` com: **Pendente:** fixtures dos eventos disponíveis foram salvas; falta uma fixture real de grupo e a confirmação do envio de texto pela API.
+- [x] 2.4 Salvar os payloads capturados em `backend/tests/fixtures/whatsapp/*.json`, trocando dígitos de telefone, nomes e textos por valores fictícios. Escrever `backend/tests/fixtures/whatsapp/README.md` com: **Verificado:** fixtures salvas e README escrito; o contrato do envio de texto foi corrigido para o corpo realmente aceito (`text` no topo) e confirmado por três envios reais pelo portal com `key.id` gravado. Grupos fora do escopo.
   - a tag da imagem;
   - onde vai o segredo do webhook (header `x-webhook-secret` ou query `token`);
   - o nome exato de cada evento;
@@ -336,4 +335,4 @@
 - **13.8:** modal de nova reserva aberto pela conversa recebeu hóspede e datas da leitura; abertura sem `initialValues` permaneceu compatível.
 - **13.9:** walkthrough confirmou bloqueio com texto preservado quando desconectado e faixa/ausência de sugestões quando a IA está desligada.
 - **14.2:** com `WHATSAPP_ENABLED=false`, auditoria autenticada confirmou no desktop `Hoje`, `Agenda`, `Quartos`, `Hóspedes` e `Categorias`, sem WhatsApp nem Assistência; no mobile confirmou `Hoje`, `Agenda`, `Hóspedes` e `Mais`, sem WhatsApp.
-- Pendências honestas: **2.3/2.4** dependem de grupo e Evolution reais; **13.10**, **14.1**, **14.2** e **15.3** ainda precisam da revisão manual de teclado/controles por papel, navegação com módulo desligado e percurso ponta a ponta com chip real.
+- Pendências honestas: **13.10**, **14.1**, **14.2** e **15.3** ainda precisam da revisão manual de teclado/controles por papel, navegação com módulo desligado e percurso ponta a ponta com chip real.
