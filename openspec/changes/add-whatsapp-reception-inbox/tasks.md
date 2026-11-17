@@ -281,7 +281,9 @@
 
 ## 14. Frontend: aprendizado e navegação
 
-- [ ] 14.1 Criar `src/app/whatsapp/aprendizado/page.tsx` com os blocos da decisão 17 e os controles só para `admin`. Verificar entrando como gerente (aceita, ignora e desfaz) e como recepção (sem botões, com a nota).
+- [x] 14.1 Criar `src/app/whatsapp/aprendizado/page.tsx` com os blocos da decisão 17 e os controles só para `admin`. Verificar entrando como gerente (aceita, ignora e desfaz) e como recepção (sem botões, com a nota).
+
+  **Verificado:** Playwright contra o backend local, 1440×900, com duas regras sintéticas `[QA]` (a proposta real "Contato sem cadastro" não foi decidida). Gerente: Aceitar levou a regra para "Regras valendo", Ignorar tirou a outra das propostas, Desfazer tirou a ativa, e o histórico mostrou Aceita, Ignorada e Desfeita com o nome do usuário. Recepção: 0 botões Aceitar/Ignorar/Desfazer e nota "Só o gerente aceita ou desfaz regras." visível.
 - [x] 14.2 Atualizar `src/config/navigation.ts` e `MobileNavigation.tsx`:
   - WhatsApp com badge no grupo Operação;
   - sem o grupo Assistência;
@@ -335,4 +337,4 @@
 - **13.8:** modal de nova reserva aberto pela conversa recebeu hóspede e datas da leitura; abertura sem `initialValues` permaneceu compatível.
 - **13.9:** walkthrough confirmou bloqueio com texto preservado quando desconectado e faixa/ausência de sugestões quando a IA está desligada.
 - **14.2:** com `WHATSAPP_ENABLED=false`, auditoria autenticada confirmou no desktop `Hoje`, `Agenda`, `Quartos`, `Hóspedes` e `Categorias`, sem WhatsApp nem Assistência; no mobile confirmou `Hoje`, `Agenda`, `Hóspedes` e `Mais`, sem WhatsApp.
-- Pendências honestas: **13.10**, **14.1**, **14.2** e **15.3** ainda precisam da revisão manual de teclado/controles por papel, navegação com módulo desligado e percurso ponta a ponta com chip real.
+- Pendências honestas: **13.10**, **14.2** e **15.3** ainda precisam da revisão manual de teclado/controles por papel, navegação com módulo desligado e percurso ponta a ponta com chip real.
