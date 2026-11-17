@@ -338,7 +338,7 @@
 - **13.9:** walkthrough confirmou bloqueio com texto preservado quando desconectado e faixa/ausência de sugestões quando a IA está desligada.
 - **14.2:** com `WHATSAPP_ENABLED=false`, auditoria autenticada confirmou no desktop `Hoje`, `Agenda`, `Quartos`, `Hóspedes` e `Categorias`, sem WhatsApp nem Assistência; no mobile confirmou `Hoje`, `Agenda`, `Hóspedes` e `Mais`, sem WhatsApp.
 - **13.10:** ver "Revisão de acessibilidade" abaixo.
-- Pendências honestas: **14.2** e **15.3** ainda precisam da revisão manual de teclado/controles por papel, navegação com módulo desligado e percurso ponta a ponta com chip real.
+- Pendência: **15.3** ainda precisa do percurso ponta a ponta com o chip real (14.2 foi verificada acima).
 
 ## Revisão de acessibilidade (13.10)
 
