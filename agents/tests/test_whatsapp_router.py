@@ -296,3 +296,18 @@ def test_whatsapp_rejects_invalid_timezone(endpoint: str) -> None:
         payload.update(hotelName="Hotel Marazul", reading={"intent": "preco"})
     response = client.post(f"/whatsapp/{endpoint}", headers={"X-API-Key": settings.agents_api_key}, json=payload)
     assert response.status_code == 422
+
+
+@pytest.mark.parametrize("with_reply", [False, True])
+def test_suggestion_payload_tells_if_hotel_already_replied(with_reply: bool) -> None:
+    fake = FakeModelClient()
+    client = TestClient(create_app(whatsapp_model_client=fake, whatsapp_retrieval=FakeRetrieval()))
+    messages = [message()]
+    if with_reply:
+        messages = [message(), {**message(), "direction": "outbound", "text": "Para quantas pessoas?"}, message()]
+    response = client.post(
+        "/whatsapp/suggest-reply", headers={"X-API-Key": settings.agents_api_key},
+        json={"hotelName": "Hotel Marazul", "reading": {"intent": "preco"}, "messages": messages},
+    )
+    assert response.status_code == 200
+    assert fake.calls[-1]["payload"]["hotelAlreadyReplied"] is with_reply

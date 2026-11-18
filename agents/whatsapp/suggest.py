@@ -98,6 +98,7 @@ async def suggest(
         }
         for message in payload["messages"]
     ]
+    payload["hotelAlreadyReplied"] = any(message["direction"] == "outbound" for message in payload["messages"])
     result = await client.complete(
         system_prompt=load_prompt("whatsapp_suggest.md"),
         payload=payload,
