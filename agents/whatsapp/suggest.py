@@ -17,22 +17,58 @@ def _dump(value: SuggestionResponse | dict[str, Any]) -> dict[str, Any]:
     return dict(value)
 
 
+SUGGESTION_MAX_CHARS = 200
+_SENTENCE_END = (".", "?", "!")
+
+
+def _fit_parts(parts: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+    """Corta no fim da última frase que caiba; trecho gap entra inteiro ou sai."""
+    if sum(len(part["text"]) for part in parts) <= limit:
+        return parts
+    kept: list[dict[str, Any]] = []
+    used = 0
+    for part in parts:
+        if used + len(part["text"]) > limit:
+            break
+        kept.append(part)
+        used += len(part["text"])
+    best: list[dict[str, Any]] | None = None
+    # Procura, do fim para o começo, o último ponto de corte que termina uma frase.
+    for index in range(len(parts) - 1, -1, -1):
+        part = parts[index]
+        before = sum(len(item["text"]) for item in parts[:index])
+        if before > limit:
+            continue
+        if part["gap"]:
+            continue
+        room = limit - before
+        window = part["text"][:room]
+        cut = max(window.rfind(mark) for mark in _SENTENCE_END)
+        if cut >= 0:
+            best = [*parts[:index], {"text": window[: cut + 1], "gap": False}]
+            break
+        if before and parts[index - 1]["text"].rstrip().endswith(_SENTENCE_END):
+            best = list(parts[:index])
+            break
+    if best:
+        return [item for item in best if item["text"].strip()]
+    if kept:
+        return kept
+    first = parts[0]
+    return [{"text": first["text"][:limit], "gap": False}] if not first["gap"] else []
+
+
 def normalize_suggestion_output(value: SuggestionResponse | dict[str, Any]) -> SuggestionResponse:
     data = _dump(value)
-    clipped_parts: list[dict[str, Any]] = []
-    remaining = 600
+    parts: list[dict[str, Any]] = []
     for raw_part in data.get("parts", [])[:20]:
         gap = bool(raw_part.get("gap", False))
         text = str(raw_part.get("text", ""))
         if gap:
             text = f"[{text.strip('[]')[:58]}]"
-        text = text[:remaining]
         if text:
-            clipped_parts.append({"text": text, "gap": gap})
-            remaining -= len(text)
-        if remaining <= 0:
-            break
-    data["parts"] = clipped_parts
+            parts.append({"text": text, "gap": gap})
+    data["parts"] = _fit_parts(parts, SUGGESTION_MAX_CHARS)
     data["basis"] = [str(item)[:120] for item in data.get("basis", [])[:4]]
     return SuggestionResponse.model_validate(data)
 

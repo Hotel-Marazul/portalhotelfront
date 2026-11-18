@@ -121,3 +121,51 @@ def test_public_hotel_knowledge_contract_and_legacy_default() -> None:
     payload['hotelKnowledge']['facts'][0]['visibility'] = 'internal'
     with pytest.raises(ValidationError):
         SuggestionRequest.model_validate(payload)
+
+
+def _suggestion(parts: list[dict]) -> dict:
+    return {"parts": parts, "basis": ["tabela de preços", "disponibilidade"]}
+
+
+def test_suggestion_cut_at_sentence_end() -> None:
+    from whatsapp.suggest import SUGGESTION_MAX_CHARS, normalize_suggestion_output
+
+    long_text = (
+        "Olá, Ana! Para esse período temos o Simples só café por R$ 1.120,00 e o Standard só café por R$ 1.186,00. "
+        "Também há meia pensão em todas as categorias, com valores um pouco maiores que os de só café. "
+        "Se preferir, posso enviar as demais opções de Luxo e Super Luxo. "
+    )
+    assert len(long_text) > 250
+    result = normalize_suggestion_output(_suggestion([{"text": long_text}, {"text": "[categoria desejada]", "gap": True}]))
+    text = "".join(part.text for part in result.parts)
+    assert len(text) <= SUGGESTION_MAX_CHARS
+    assert text.rstrip().endswith((".", "?", "!"))
+    assert "R$ 1.186,00." in text
+    assert all(not part.gap or part.text == "[categoria desejada]" for part in result.parts)
+
+
+def test_suggestion_short_text_keeps_gap_whole() -> None:
+    from whatsapp.suggest import normalize_suggestion_output
+
+    result = normalize_suggestion_output(
+        _suggestion([{"text": "Para quantas pessoas seria? Também confirme "}, {"text": "[horário de chegada]", "gap": True}])
+    )
+    assert [part.text for part in result.parts] == ["Para quantas pessoas seria? Também confirme ", "[horário de chegada]"]
+
+
+def test_suggestion_gap_dropped_when_it_does_not_fit() -> None:
+    from whatsapp.suggest import SUGGESTION_MAX_CHARS, normalize_suggestion_output
+
+    first = "Temos disponibilidade para esse período. " * 4
+    result = normalize_suggestion_output(_suggestion([{"text": first + "Informe "}, {"text": "[categoria e regime desejados]", "gap": True}]))
+    text = "".join(part.text for part in result.parts)
+    assert len(text) <= SUGGESTION_MAX_CHARS
+    assert "[" not in text
+    assert text.endswith(".")
+
+
+def test_suggestion_without_sentence_end_uses_plain_cut() -> None:
+    from whatsapp.suggest import SUGGESTION_MAX_CHARS, normalize_suggestion_output
+
+    result = normalize_suggestion_output(_suggestion([{"text": "a" * 400}]))
+    assert len(result.parts[0].text) == SUGGESTION_MAX_CHARS
