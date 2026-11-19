@@ -1,6 +1,6 @@
 ## 1. Perfil Administrador
 
-- [ ] 1.1 Fazer o Administrador existir e herdar tudo do Gerente.
+- [x] 1.1 Fazer o Administrador existir e herdar tudo do Gerente.
   - Banco: `platform_admin` no CHECK de `users`, tanto no banco novo quanto no existente, sem disparar `migrateLegacyUserRoles`. O ramo legado dessa função passa a recriar o CHECK com os três valores, e a migração do CHECK novo roda depois dela.
   - Backend: o papel entra em `AuthUser` e no `isRole` do JWT. `requireRole` passa o `platform_admin` onde passa o `admin`, e as checagens em linha usam `canManage`.
   - Frontend: o papel entra em `useCurrentUser`, `navigation.ts` (com `homePathFor`) e no rótulo "Administrador". As ~15 checagens `role === "admin"` passam a usar `canManage`.

@@ -2,6 +2,7 @@ import type { PoolClient } from "pg";
 import { HttpError } from "../../utils/http-error.js";
 import { HOTEL_TIMEZONE } from "../../utils/reservation.js";
 import { ACTIVE_RESERVATION_STATUSES } from "../../utils/reservation-status.js";
+import { canManage, type UserRole } from "../../types/auth.js";
 
 export type DeactivatableRecord = "client" | "room" | "category";
 
@@ -82,6 +83,6 @@ export function inactiveDuplicateError(id: string, message: string) {
 }
 
 // Só o gerente enxerga desativados, e só quando pede.
-export function showsInactive(role: string | undefined, includeInactive: unknown) {
-  return role === "admin" && includeInactive === "true";
+export function showsInactive(role: UserRole | undefined, includeInactive: unknown) {
+  return canManage(role) && includeInactive === "true";
 }

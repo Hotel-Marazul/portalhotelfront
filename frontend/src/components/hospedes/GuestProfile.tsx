@@ -13,6 +13,7 @@ import ConfirmDialog from "../ui/ConfirmDialog";
 import { ReservationStatusChip } from "../ui/StatusChip";
 import { toast } from "../ui/Toast";
 import { currentStayLabel, initials, roomLabel, splitStays, stayPeople, stayTotals, vehicleLabel, type GuestClient, type GuestStay } from "./hospedes-data";
+import { canManage } from "../../config/navigation";
 
 interface GuestProfileProps {
   client: GuestClient;
@@ -57,7 +58,7 @@ export default function GuestProfile({ client, today, onEdit, onNewReservation, 
   const totals = stayTotals(client.reservations);
   // Só o gerente desativa. Reserva futura ou em casa impede (o backend responde 409 com o motivo).
   const { user } = useCurrentUser();
-  const canDeactivate = user?.role === "admin";
+  const canDeactivate = canManage(user?.role);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deactivating, setDeactivating] = useState(false);
 

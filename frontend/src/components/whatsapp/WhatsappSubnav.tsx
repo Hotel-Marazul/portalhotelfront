@@ -9,6 +9,7 @@ import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { useVisiblePolling } from "../../hooks/useVisiblePolling";
 import { setWhatsappSoundOn, useWhatsappWaiting } from "../../hooks/useWhatsappWaiting";
 import { cx } from "../ui/cx";
+import { canManage } from "../../config/navigation";
 
 type Connection = "open" | "close" | "connecting" | "disabled";
 
@@ -42,7 +43,7 @@ export default function WhatsappSubnav() {
     { href: "/whatsapp", label: "Conversas", count },
     { href: "/whatsapp/aprendizado", label: <span>Aprendizado<span className="max-[599px]:hidden"> da IA</span></span> },
     { href: "/whatsapp/base", label: "Base do hotel" },
-    ...(user?.role === "admin" ? [{ href: "/whatsapp/configuracoes", label: "Configurações" }] : []),
+    ...(canManage(user?.role) ? [{ href: "/whatsapp/configuracoes", label: "Configurações" }] : []),
   ];
 
   return (

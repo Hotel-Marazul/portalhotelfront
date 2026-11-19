@@ -12,6 +12,7 @@ import { Kpi, KpiRow, type KpiStatus } from "../../../components/ui/Kpi";
 import { cx } from "../../../components/ui/cx";
 import { LEVEL_RAIL } from "../../../components/whatsapp/QueueColumn";
 import { percentOf } from "../../../components/whatsapp/whatsapp-view";
+import { canManage } from "../../../config/navigation";
 
 type Period = "7d" | "30d" | "all";
 
@@ -150,7 +151,7 @@ export default function LearningPage() {
       ]);
       setLearning(summary.data);
       setRules({ ...availableRules.data, history: availableRules.data.history ?? [] });
-      setIsAdmin(session.data.role === "admin");
+      setIsAdmin(canManage(session.data.role));
       setError(null);
     } catch {
       setError("Não foi possível carregar o aprendizado da IA.");

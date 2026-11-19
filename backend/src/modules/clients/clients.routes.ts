@@ -8,6 +8,7 @@ import { asyncHandler } from "../../utils/async-handler.js";
 import { normalizePhone } from "../whatsapp/phone.js";
 import { autoLinkContactsForClient } from "../whatsapp/contact-link.service.js";
 import { clientBodySchema, clientIdSchema, clientListQuerySchema, updateClientBodySchema } from "./clients.schema.js";
+import { canManage } from "../../types/auth.js";
 
 interface ClientRow {
   id: string;
@@ -271,7 +272,7 @@ clientsRouter.get(
     }
 
     const reservationsByClient = await getReservationsByClientIds([client.id]);
-    res.json(mapClient(client, reservationsByClient.get(client.id), req.user?.role === "admin"));
+    res.json(mapClient(client, reservationsByClient.get(client.id), canManage(req.user?.role)));
   })
 );
 
@@ -321,7 +322,7 @@ clientsRouter.post(
       db.release();
     }
 
-    res.status(201).json({ ...client, cpf: req.user?.role === "admin" ? client.cpf : maskCpf(client.cpf) });
+    res.status(201).json({ ...client, cpf: canManage(req.user?.role) ? client.cpf : maskCpf(client.cpf) });
   })
 );
 
@@ -388,7 +389,7 @@ clientsRouter.put(
     res.json({
       id: req.params.id,
       fullName: req.body.fullName,
-      cpf: req.user?.role === "admin" ? cpf ?? "" : maskCpf(cpf),
+      cpf: canManage(req.user?.role) ? cpf ?? "" : maskCpf(cpf),
       email: req.body.email,
       fone: req.body.fone,
       automovel: req.body.automovel ?? "",

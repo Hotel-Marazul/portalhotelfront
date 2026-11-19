@@ -36,6 +36,7 @@ import {
   updateReservationSchema
 } from "./reservations.schema.js";
 import { canTransitionReservation, normalizeReservationStatus, transitionTimingError } from "../../utils/reservation-lifecycle.js";
+import { canManage } from "../../types/auth.js";
 
 interface ReservationRow {
   id: string;
@@ -1068,7 +1069,7 @@ reservationsRouter.post(
       const { checkInDate, checkOutDate } = stayPeriod;
       await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [req.body.roomId]);
       const requestedStatus = req.body.status ?? "Pendente";
-      if (requestedStatus === "Confirmada" && req.user?.role !== "admin") {
+      if (requestedStatus === "Confirmada" && !canManage(req.user?.role)) {
         throw new HttpError(403, "Somente um administrador pode criar uma reserva já confirmada.");
       }
       if (requestedStatus === "Confirmada" && !req.body.statusReason) {

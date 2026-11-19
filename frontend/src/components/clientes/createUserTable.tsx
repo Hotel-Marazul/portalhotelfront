@@ -17,6 +17,7 @@ import { cx } from "../ui/cx";
 import GuestProfile from "../hospedes/GuestProfile";
 import InactiveRecordsSheet from "../cadastros/InactiveRecordsSheet";
 import { guestSituation, initials, pageRangeLabel, stayTotals, type GuestClient, type SituationTone } from "../hospedes/hospedes-data";
+import { canManage } from "../../config/navigation";
 
 interface ClientsResponse {
   items: GuestClient[];
@@ -57,7 +58,7 @@ export default function HospedesScreen() {
   const [reservationInitial, setReservationInitial] = useState<ReservationInitialValues | null>(null);
   const [reservationOpen, setReservationOpen] = useState(false);
   const [inactiveOpen, setInactiveOpen] = useState(false);
-  const isAdmin = useCurrentUser().user?.role === "admin";
+  const isAdmin = canManage(useCurrentUser().user?.role);
 
   const requestIdRef = useRef(0);
   const profileRef = useRef<HTMLDivElement>(null);

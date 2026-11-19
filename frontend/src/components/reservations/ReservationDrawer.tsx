@@ -37,6 +37,7 @@ import {
   validatePaymentAmount,
   validateReservationEdit,
 } from "../reserva/reserva-data";
+import { canManage } from "../../config/navigation";
 
 interface ReservationDrawerProps {
   open: boolean;
@@ -562,7 +563,7 @@ export default function ReservationDrawer({
               submitting={paymentLoading}
               actionError={paymentError}
               onRegister={() => void handleRegisterPayment()}
-              onReverse={user?.role === "admin" ? handleReversePayment : undefined}
+              onReverse={canManage(user?.role) ? handleReversePayment : undefined}
             />
           </TabsContent>
 

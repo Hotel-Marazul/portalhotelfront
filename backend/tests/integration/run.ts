@@ -33,6 +33,14 @@ async function recreate(): Promise<void> {
 const failed: string[] = [];
 for (const file of files) {
   await recreate();
+  const prepared = spawnSync(process.execPath, ["--import", "tsx", "tests/integration/prepare-database.ts"], {
+    stdio: "inherit",
+    env: { ...process.env, DB_NAME: database }
+  });
+  if (prepared.status !== 0) {
+    failed.push(`${file} (preparo do banco)`);
+    continue;
+  }
   const result = spawnSync(process.execPath, ["--import", "tsx", "--test", `tests/integration/${file}`], {
     stdio: "inherit",
     env: { ...process.env, DB_NAME: database }

@@ -1,7 +1,7 @@
 import { env } from "../../config/env.js";
 import { HttpError } from "../../utils/http-error.js";
 import { formatHotelDate } from "../../utils/reservation.js";
-import type { AuthUser } from "../../types/auth.js";
+import { canManage, type AuthUser } from "../../types/auth.js";
 import { answerSchema, planSchema, sanitizeAssistantText, type AssistantMessage, type AssistantPlan, type AssistantResponse } from "./assistant.contract.js";
 import { AssistantSessions } from "./assistant.sessions.js";
 import { readAssistantFacts } from "./assistant.reads.js";
@@ -33,7 +33,7 @@ export function createAssistantService(dependencies = { call: callAssistant, rea
       const base = { question, context, history: session.history.slice(-6), hotelToday: today, timezone: env.HOTEL_TIMEZONE };
       const plan = planSchema.parse(await dependencies.call("plan", base, signal));
       signal.throwIfAborted();
-      const safePlan: AssistantPlan = (plan.operation === "reservation_detail" && !scope.reservationId) || (plan.operation === "whatsapp_conversation" && !scope.whatsappConversationId) || (plan.operation === "quick_reply_draft" && user.role !== "admin") ? { ...plan, operation: "help" } : plan;
+      const safePlan: AssistantPlan = (plan.operation === "reservation_detail" && !scope.reservationId) || (plan.operation === "whatsapp_conversation" && !scope.whatsappConversationId) || (plan.operation === "quick_reply_draft" && !canManage(user.role)) ? { ...plan, operation: "help" } : plan;
       const facts = await dependencies.read(input.context, safePlan, today, now.toISOString());
       signal.throwIfAborted();
       const result = answerSchema.parse(await dependencies.call("answer", {

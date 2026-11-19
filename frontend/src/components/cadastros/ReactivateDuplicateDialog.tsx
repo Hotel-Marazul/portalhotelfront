@@ -6,6 +6,7 @@ import { apiErrorMessage } from "../../utils/api-error";
 import { reactivateRecord, type DeactivatableKind } from "../../utils/deactivation";
 import ConfirmDialog from "../ui/ConfirmDialog";
 import { toast } from "../ui/Toast";
+import { canManage } from "../../config/navigation";
 
 const COPY: Record<DeactivatableKind, { title: string; description: string; done: string }> = {
   client: { title: "Hóspede desativado", description: "Já existe um hóspede desativado com este CPF. Reative o cadastro dele para manter o histórico junto.", done: "Hóspede reativado." },
@@ -23,7 +24,7 @@ interface ReactivateDuplicateDialogProps {
 
 // Só o gerente reativa; a recepção vê o aviso e chama o gerente.
 export default function ReactivateDuplicateDialog({ kind, duplicateId, onClose, onReactivated }: ReactivateDuplicateDialogProps) {
-  const isAdmin = useCurrentUser().user?.role === "admin";
+  const isAdmin = canManage(useCurrentUser().user?.role);
   const [busy, setBusy] = useState(false);
   const copy = COPY[kind];
 

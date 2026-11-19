@@ -1,4 +1,20 @@
-export type UserRole = "admin" | "receptionist";
+export type UserRole = "platform_admin" | "admin" | "receptionist";
+
+export const USER_ROLES: readonly UserRole[] = ["platform_admin", "admin", "receptionist"];
+
+export function isUserRole(value: unknown): value is UserRole {
+  return typeof value === "string" && (USER_ROLES as readonly string[]).includes(value);
+}
+
+/** Gerente (`admin`) e Administrador (`platform_admin`): o Administrador herda tudo do Gerente. */
+export function canManage(role: string | null | undefined): boolean {
+  return role === "admin" || role === "platform_admin";
+}
+
+/** Mesma regra do backend: o Administrador passa onde o Gerente passa. */
+function roleAllowed(role: UserRole, allowed: readonly UserRole[]): boolean {
+  return allowed.includes(role) || (role === "platform_admin" && allowed.includes("admin"));
+}
 
 export interface NavItem {
   key: string;
@@ -20,12 +36,12 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 export function navItemsFor(role: UserRole | null | undefined): NavItem[] {
-  return NAV_ITEMS.filter((item) => !item.roles || (role && item.roles.includes(role)));
+  return NAV_ITEMS.filter((item) => !item.roles || (role && roleAllowed(role, item.roles)));
 }
 
-/** Primeira tela depois do login: o gerente entra pela Gestão. */
+/** Primeira tela depois do login: Gerente e Administrador entram pela Gestão. */
 export function homePathFor(role: string | null | undefined): string {
-  return role === "admin" ? "/gestao" : "/dashboard";
+  return canManage(role) ? "/gestao" : "/dashboard";
 }
 
 // Telas com a barra de busca do topo e o atalho Ctrl/⌘ K.

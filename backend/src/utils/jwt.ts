@@ -1,15 +1,11 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
-import { AuthUser } from "../types/auth.js";
+import { AuthUser, isUserRole } from "../types/auth.js";
 
 interface TokenPayload {
   sub?: unknown;
   email?: unknown;
   role?: unknown;
-}
-
-function isAuthRole(value: unknown): value is AuthUser["role"] {
-  return value === "admin" || value === "receptionist";
 }
 
 export function signAccessToken(user: AuthUser): string {
@@ -35,7 +31,7 @@ export function verifyAccessToken(token: string): AuthUser {
   if (
     typeof typedPayload.sub !== "string" ||
     typeof typedPayload.email !== "string" ||
-    !isAuthRole(typedPayload.role)
+    !isUserRole(typedPayload.role)
   ) {
     throw new Error("Invalid token payload.");
   }

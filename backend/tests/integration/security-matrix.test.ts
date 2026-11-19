@@ -142,6 +142,12 @@ test("autenticação, papéis e origem barram cada rota protegida", async () => 
       assert.equal((await call(route, receptionist)).status, 403, `recepção ${route.method} ${route.path}`);
     }
 
+    // O Administrador herda tudo do Gerente: nenhuma rota de admin pode responder 403 a ele.
+    const platformAdmin = bearer(signAccessToken({ ...loginUser, role: "platform_admin" }));
+    for (const route of adminOnlyRoutes(id)) {
+      assert.notEqual((await call(route, platformAdmin)).status, 403, `administrador ${route.method} ${route.path}`);
+    }
+
     const admin = bearer(signAccessToken({ ...loginUser, role: "admin" }));
     assert.equal((await call({ method: "POST", path: "/agent/chat" }, admin)).status, 404, "chat do agente removido");
     assert.equal((await call({ method: "GET", path: "/agent/health" }, admin)).status, 404, "health do agente removido");

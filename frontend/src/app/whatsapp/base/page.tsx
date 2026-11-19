@@ -6,6 +6,7 @@ import { useCurrentUser } from '../../../hooks/useCurrentUser';
 import Button from '../../../components/ui/Button';
 import Sheet from '../../../components/ui/Sheet';
 import type { QuickReply, HotelFact } from '../../../components/whatsapp/quick-replies';
+import { canManage } from '../../../config/navigation';
 
 const field = 'min-h-9 w-full rounded-control border border-border bg-surface px-3 py-2 text-sm';
 const variables = ['nome', 'quarto', 'entrada', 'saida', 'endereco', 'link_mapa', 'chave_pix', 'horario_entrada', 'horario_saida'];
@@ -20,7 +21,7 @@ function message(error: unknown) {
 
 export default function HotelKnowledgePage() {
   const { user, status } = useCurrentUser();
-  const admin = user?.role === 'admin';
+  const admin = canManage(user?.role);
   const [kind, setKind] = useState<'reply' | 'fact'>('reply');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);

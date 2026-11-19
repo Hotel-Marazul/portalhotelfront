@@ -8,7 +8,7 @@ export interface User {
   name: string;
   email: string;
   passwordHash: string;
-  role: "admin" | "receptionist";
+  role: import("../types/auth.js").UserRole;
 }
 
 export interface Category {

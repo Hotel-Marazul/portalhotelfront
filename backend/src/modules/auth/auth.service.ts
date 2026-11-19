@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { query } from "../../db/client.js";
 import { HttpError } from "../../utils/http-error.js";
 import { signAccessToken } from "../../utils/jwt.js";
+import type { UserRole } from "../../types/auth.js";
 
 // Hash de uma senha aleatória descartada. Com e-mail inexistente o login compara
 // contra ele, para o tempo de resposta não revelar quais e-mails existem.
@@ -11,7 +12,7 @@ interface UserRow {
   id: string;
   email: string;
   password_hash: string;
-  role: "admin" | "receptionist";
+  role: UserRole;
 }
 
 export async function login(email: string, password: string) {

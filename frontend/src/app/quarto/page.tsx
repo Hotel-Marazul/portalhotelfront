@@ -28,6 +28,7 @@ import { Kpi, KpiRow } from "../../components/ui/Kpi";
 import Segmented from "../../components/ui/Segmented";
 import Sheet from "../../components/ui/Sheet";
 import { toast } from "../../components/ui/Toast";
+import { canManage } from "../../config/navigation";
 
 type LoadStatus = "loading" | "error" | "ready";
 
@@ -40,7 +41,7 @@ function QuartosContent() {
   const wide = useWideLayout();
   // Criar, editar e manutenção usam rotas só de admin; a recepção consulta.
   const { user } = useCurrentUser();
-  const isAdmin = user?.role === "admin";
+  const isAdmin = canManage(user?.role);
   const quartoParam = useSearchParams().get("quarto");
 
   const [rooms, setRooms] = useState<Room[] | null>(null);

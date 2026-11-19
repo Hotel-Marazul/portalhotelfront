@@ -29,6 +29,7 @@ import {
 } from "../../components/gestao/gestao-data";
 import { indicatorState } from "../../components/today/today-data";
 import { Kpi, KpiRow, type KpiTone } from "../../components/ui/Kpi";
+import { canManage } from "../../config/navigation";
 
 const noteTone = (note: string | null): KpiTone => (note?.startsWith("−") ? "danger" : "accent");
 
@@ -49,11 +50,11 @@ function GestaoContent() {
   const searchParams = useSearchParams();
   const now = useHotelNow();
   const { user, status: userStatus } = useCurrentUser();
-  const isAdmin = userStatus === "ready" && user?.role === "admin";
+  const isAdmin = userStatus === "ready" && canManage(user?.role);
 
   // A recepção não vê a Gestão: vai para o Hoje sem que nenhuma rota de gestão seja chamada.
   useEffect(() => {
-    if (userStatus === "ready" && user?.role !== "admin") router.replace("/dashboard");
+    if (userStatus === "ready" && !canManage(user?.role)) router.replace("/dashboard");
   }, [router, user, userStatus]);
 
   const today = now ? formatReservationCalendarDate(now) : null;

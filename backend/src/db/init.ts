@@ -10,8 +10,12 @@ import { migrateRecordDeactivationSchema } from "./record-deactivation-schema.js
 import { migrateManagementGoalsSchema } from "./management-goals-schema.js";
 
 import { migrateWhatsappKnowledgeSchema } from "./whatsapp-knowledge-schema.js";
+import { USER_ROLES } from "../types/auth.js";
 
 const ROOM_STATUS_AVAILABLE = "Dispon\u00edvel";
+// Vem de uma constante fixa do código, nunca de entrada externa.
+const USER_ROLE_SQL_LIST = USER_ROLES.map((role) => `'${role}'`).join(", ");
+
 const ROOM_STATUS_MAINTENANCE = "Manuten\u00e7\u00e3o";
 
 async function createTables() {
@@ -21,7 +25,7 @@ async function createTables() {
       name TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
-      role TEXT NOT NULL CHECK (role IN ('admin', 'receptionist')),
+      role TEXT NOT NULL CHECK (role IN (${USER_ROLE_SQL_LIST})),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
   `);
@@ -672,6 +676,75 @@ async function createReservationConstraints() {
 
 // A recepção era gravada como `manager`, nome que se confundia com "gerente"
 // (que é `admin`). Só roda enquanto a restrição antiga ainda aceitar `manager`.
+/**
+ * Acrescenta o Administrador (`platform_admin`) ao CHECK de bancos criados antes dele.
+ * Roda depois de `migrateLegacyUserRoles`; o CHECK novo não contém "manager", então
+ * a migração legada não volta a disparar.
+ */
+async function migratePlatformAdminRole() {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1
+          FROM pg_constraint
+          WHERE conname = 'users_role_check'
+            AND conrelid = 'users'::regclass
+            AND pg_get_constraintdef(oid) LIKE '%platform_admin%'
+        ) THEN
+          ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
+          ALTER TABLE users
+            ADD CONSTRAINT users_role_check
+            CHECK (role IN (${USER_ROLE_SQL_LIST}));
+        END IF;
+      END $$;
+    `);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/**
+ * Sem nenhum Administrador ativo, o usuário de BOOTSTRAP_ADMIN_EMAIL vira Administrador.
+ * Não rebaixa ninguém, não mexe em senha e não faz nada quando já existe um.
+ */
+async function promoteBootstrapAdmin() {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+    await client.query("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE");
+    const existing = await client.query("SELECT 1 FROM users WHERE role = 'platform_admin' LIMIT 1");
+    if (existing.rowCount === 0) {
+      if (env.BOOTSTRAP_ADMIN_EMAIL) {
+        const promoted = await client.query(
+          "UPDATE users SET role = 'platform_admin' WHERE lower(email) = lower($1) RETURNING id",
+          [env.BOOTSTRAP_ADMIN_EMAIL]
+        );
+        if (promoted.rowCount === 0) {
+          console.warn("[init] Nenhum Administrador: o usuário de BOOTSTRAP_ADMIN_EMAIL não existe.");
+        }
+      } else {
+        console.warn("[init] Nenhum Administrador e BOOTSTRAP_ADMIN_EMAIL não configurado.");
+      }
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 async function migrateLegacyUserRoles() {
   const client = await pool.connect();
 
@@ -691,7 +764,7 @@ async function migrateLegacyUserRoles() {
           UPDATE users SET role = 'receptionist' WHERE role = 'manager';
           ALTER TABLE users
             ADD CONSTRAINT users_role_check
-            CHECK (role IN ('admin', 'receptionist'));
+            CHECK (role IN (${USER_ROLE_SQL_LIST}));
         END IF;
       END $$;
     `);
@@ -735,7 +808,7 @@ async function bootstrapUsers() {
         env.BOOTSTRAP_ADMIN_NAME,
         env.BOOTSTRAP_ADMIN_EMAIL,
         passwordHash,
-        "admin"
+        "platform_admin"
       ]
     );
   }
@@ -776,11 +849,13 @@ export async function initializeDatabase() {
   await createWhatsappTables();
   await migrateWhatsappKnowledgeSchema();
   await migrateLegacyUserRoles();
+  await migratePlatformAdminRole();
   await migrateReservationPricingSchema();
   await migrateSeasonalPricingSchema();
   await migrateRatePlansSchema();
   await createReservationConstraints();
   await migrateLegacyRoomStatuses();
   await bootstrapUsers();
+  await promoteBootstrapAdmin();
   await migrateManagementGoalsSchema();
 }

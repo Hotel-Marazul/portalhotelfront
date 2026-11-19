@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import api from "../services/api";
-import type { UserRole } from "../config/navigation";
+import { isUserRole, type UserRole } from "../config/navigation";
 
 export interface CurrentUser {
   id: string;
@@ -39,7 +39,7 @@ function load() {
   api.get<CurrentUser>("/api/User/me")
     .then((response) => {
       const { id, email, role } = response.data;
-      emit(role === "admin" || role === "receptionist" ? { user: { id, email, role }, status: "ready" } : { user: null, status: "error" });
+      emit(isUserRole(role) ? { user: { id, email, role }, status: "ready" } : { user: null, status: "error" });
     })
     .catch(() => emit({ user: null, status: "error" }));
 }
@@ -55,7 +55,7 @@ export function clearCurrentUser() {
   emit(SERVER_STATE);
 }
 
-export const ROLE_LABELS: Record<UserRole, string> = { admin: "Gerente", receptionist: "Recepção" };
+export const ROLE_LABELS: Record<UserRole, string> = { platform_admin: "Administrador", admin: "Gerente", receptionist: "Recepção" };
 
 /** O backend não guarda nome; "ana.lima@…" vira "Ana Lima". */
 export function displayNameFromEmail(email: string): string {

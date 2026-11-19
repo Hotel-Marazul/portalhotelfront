@@ -18,6 +18,7 @@ import {
 } from "../../components/categorias/tarifas-data";
 import Button from "../../components/ui/Button";
 import { indicatorState } from "../../components/today/today-data";
+import { canManage } from "../../config/navigation";
 
 // A categoria fica guardada ao fechar, para o título não trocar durante a animação.
 interface SheetState { open: boolean; category: Category | null }
@@ -32,7 +33,7 @@ const STAY_ITEMS = [
 export default function CategoriasPage() {
   const { user } = useCurrentUser();
   // Criar, editar e desativar categoria exigem gerente no backend.
-  const canEdit = user?.role === "admin";
+  const canEdit = canManage(user?.role);
 
   // A rota antiga é a única que traz meia pensão e validade.
   const categories = useCachedFetch<Category[]>("/api/Categories", { cacheKey: "tarifas:categories" });
