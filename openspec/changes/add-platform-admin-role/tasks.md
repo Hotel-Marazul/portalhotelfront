@@ -1,16 +1,16 @@
 ## 1. Perfil Administrador
 
 - [ ] 1.1 Fazer o Administrador existir e herdar tudo do Gerente.
-  - Banco: `platform_admin` no CHECK de `users`, tanto no banco novo quanto no existente, sem disparar `migrateLegacyUserRoles`.
+  - Banco: `platform_admin` no CHECK de `users`, tanto no banco novo quanto no existente, sem disparar `migrateLegacyUserRoles`. O ramo legado dessa função passa a recriar o CHECK com os três valores, e a migração do CHECK novo roda depois dela.
   - Backend: o papel entra em `AuthUser` e no `isRole` do JWT. `requireRole` passa o `platform_admin` onde passa o `admin`, e as checagens em linha usam `canManage`.
   - Frontend: o papel entra em `useCurrentUser`, `navigation.ts` (com `homePathFor`) e no rótulo "Administrador". As ~15 checagens `role === "admin"` passam a usar `canManage`.
   - Bootstrap: cria o `BOOTSTRAP_ADMIN_EMAIL` como `platform_admin` com o banco vazio, e promove esse usuário quando não houver Administrador ativo.
-  - Verificar: `security-matrix.test.ts` roda cada rota de `admin` com `platform_admin`. `user-roles.test.ts` cobre a promoção idempotente e garante que o CHECK novo não converte ninguém. `grep -rn '=== "admin"'` volta vazio fora de `canManage`.
+  - Verificar: `security-matrix.test.ts` roda cada rota de `admin` com `platform_admin`. `user-roles.test.ts` cobre a promoção idempotente, garante que o CHECK novo não converte ninguém e tem `platform_admin` no fixture do banco legado. `grep -rn '=== "admin"'` volta vazio fora de `canManage`.
 
 ## 2. Sessão conferida no banco
 
-- [ ] 2.1 Colunas novas em `users`: `active`, `deactivated_at`, `deactivated_by`, `must_change_password`, `sessions_valid_after` e `last_login_at`.
-  - `authMiddleware` lê papel e situação do banco a cada requisição e recusa token emitido antes de `sessions_valid_after`.
+- [ ] 2.1 Colunas novas em `users`: `active`, `deactivated_at`, `deactivated_by`, `must_change_password`, `session_version` (inteiro) e `last_login_at`.
+  - O JWT passa a levar o claim `ver`. `authMiddleware` lê papel e situação do banco a cada requisição e recusa token cujo `ver` seja diferente de `session_version` (token sem `ver` também é recusado).
   - O login recusa usuário desativado com a mensagem genérica.
   - Verificar em `tests/integration/user-administration.test.ts`: token de usuário desativado responde 401, e um perfil trocado no banco vale já na próxima chamada.
 

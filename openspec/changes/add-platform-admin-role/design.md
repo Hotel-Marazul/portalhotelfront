@@ -37,7 +37,7 @@ A motivação está em `proposal.md`. Este é o estado do código que define a a
 
 O banco ganha o valor `platform_admin`. `requireRole(...allowed)` deixa passar o `platform_admin` sempre que a lista contém `admin`. No backend e no frontend existe uma função única, `canManage(role)`, que vale para `admin` e `platform_admin` e substitui as checagens `role === "admin"`. Rotas exclusivas do Administrador usam `requireRole("platform_admin")`.
 
-O novo CHECK é `('admin', 'receptionist', 'platform_admin')` e não contém "manager", então `migrateLegacyUserRoles` não dispara.
+O novo CHECK é `('admin', 'receptionist', 'platform_admin')` e não contém "manager", então `migrateLegacyUserRoles` não dispara. Mesmo assim, o ramo legado dessa função passa a recriar o CHECK com os três valores, e a migração do CHECK novo roda depois dela. Sem isso, um banco ainda com `manager` que já tivesse uma linha `platform_admin` falharia no `ALTER`. O fixture de `user-roles.test.ts` também passa a incluir `platform_admin`.
 
 Alternativas descartadas:
 
@@ -46,18 +46,20 @@ Alternativas descartadas:
 
 ### 2. Sessão conferida no banco a cada requisição
 
-Depois de verificar a assinatura do JWT, `authMiddleware` lê do banco, pelo id, os campos `role, active, must_change_password, sessions_valid_after`. A autorização usa o papel do banco, não o do token. A resposta é 401 quando:
+`users` ganha um contador inteiro, `session_version`, e o JWT passa a levar o valor dele no claim `ver`. Depois de verificar a assinatura do token, `authMiddleware` lê do banco, pelo id, os campos `role, active, must_change_password, session_version`. A autorização usa o papel do banco, não o do token. A resposta é 401 quando:
 
 - o usuário não existe;
 - o usuário está desativado;
-- o `iat` do token é anterior a `sessions_valid_after` (comparando em segundos).
+- o `ver` do token é diferente de `session_version`.
 
-O custo é uma leitura por chave primária a cada requisição, o que é aceitável para um hotel.
+O contador aumenta quando o usuário é desativado, quando a senha é redefinida e quando ele troca a própria senha. Na troca da própria senha, o cookie novo já sai assinado com o valor novo. O custo é uma leitura por chave primária a cada requisição, o que é aceitável para um hotel.
 
 Alternativas descartadas:
 
+- **Carimbo `sessions_valid_after` comparado com o `iat`.** O `iat` tem resolução de segundos. Um token emitido no mesmo segundo da redefinição sobreviveria a ela; se a comparação for estrita, o cookie novo da troca de senha é que seria recusado. Os testes de integração, que fazem login, redefinição e requisição dentro de um segundo, ficariam instáveis.
 - **Token curto com refresh.** Tem mais peças, e a desativação ainda demoraria até o token vencer.
 - **Lista de tokens revogados.** Também é estado no banco, e com mais regras.
+- **Token sem `ver` (emitido antes desta change).** É recusado, então todo mundo entra de novo uma vez depois da subida, o mesmo que aconteceu na troca de `manager` para `receptionist`.
 
 ### 3. Senha provisória com troca obrigatória
 
@@ -65,17 +67,17 @@ O Administrador digita a senha provisória (mínimo de 12 caracteres, a mesma re
 
 - grava o hash;
 - marca `must_change_password = true`;
-- move `sessions_valid_after` para agora.
+- aumenta `session_version`, o que derruba as sessões abertas.
 
 Enquanto a senha for provisória, toda rota autenticada responde 403 `{ code: "password_change_required" }`. As exceções são `GET /User/me`, `POST /api/account/password` e o logout.
 
-`POST /api/account/password` aceita a senha atual e a nova. A nova precisa ter 12 caracteres ou mais e ser diferente da atual. Ao trocar, o backend limpa a flag, move `sessions_valid_after` e emite um cookie novo na mesma resposta. `/User/me` ganha `name` e `mustChangePassword`, de forma aditiva.
+`POST /api/account/password` aceita a senha atual e a nova. A nova precisa ter 12 caracteres ou mais e ser diferente da atual. Ao trocar, o backend limpa a flag, aumenta `session_version` e emite na mesma resposta um cookie novo com o `ver` atualizado. `/User/me` ganha `name` e `mustChangePassword`, de forma aditiva.
 
 Alternativa descartada: o servidor gerar a senha e mostrá-la uma vez. Na prática a senha é passada de boca no balcão, e digitá-la é mais simples. A troca obrigatória cobre o risco.
 
 ### 4. Desativar e reativar
 
-Desativar grava `active = false`, `deactivated_at`, `deactivated_by` e move `sessions_valid_after`. Reativar limpa esses campos, e a senha continua a mesma.
+Desativar grava `active = false`, `deactivated_at` e `deactivated_by`, e aumenta `session_version`. Reativar limpa esses campos, e a senha continua a mesma.
 
 Usuário desativado que tenta entrar recebe o mesmo 401 "Credenciais inválidas." de uma senha errada. No histórico, a tentativa fica registrada como falha por usuário desativado.
 
@@ -143,7 +145,7 @@ O passo não rebaixa ninguém, não mexe em senha e não faz nada quando já exi
 | Banco | Sim: CHECK, colunas em `users`, tabela `audit_events` | Código antigo recusa token `platform_admin` (`isRole` do JWT) | Antes de reverter, rodar `UPDATE users SET role = 'admin' WHERE role = 'platform_admin'`. As colunas e a tabela são aditivas, e o código antigo as ignora |
 | Papéis | Sim: novo `platform_admin` | Gerente e recepção não mudam | Igual ao banco |
 | Preço (`calculateReservationTotal`, `pricing_rules`) | Não no cálculo. As rotas de preço ganham o registro | Falha ao gravar o registro desfaz a mudança de preço | Reverter o commit |
-| Contrato de API | Sim, aditivo | `/User/me` ganha campos. Surgem 403 `password_change_required` e 401 para usuário desativado | O frontend é publicado junto. Reverter os dois |
+| Contrato de API | Sim, aditivo | `/User/me` ganha campos. Surgem 403 `password_change_required` e 401 para usuário desativado. Tokens sem o claim `ver` são recusados, então todos entram de novo uma vez | O frontend é publicado junto. Reverter os dois |
 | Produção (Caddy, Compose, env, volume) | Não | A primeira subida promove o usuário do bootstrap | Igual ao banco |
 | Rollback | Sim, com um `UPDATE` | Sem o `UPDATE`, o Administrador não entra no código antigo | Passo descrito em Migration Plan |
 
@@ -158,7 +160,7 @@ O passo não rebaixa ninguém, não mexe em senha e não faz nada quando já exi
 
 ## Migration Plan
 
-1. Publicar backend e frontend na mesma subida. O frontend antigo trata `platform_admin` como sessão inválida.
+1. Publicar backend e frontend na mesma subida. O frontend antigo trata `platform_admin` como sessão inválida. Os tokens emitidos antes da subida não têm `ver`, então cada pessoa entra de novo uma vez.
 2. Na primeira subida, o usuário de `BOOTSTRAP_ADMIN_EMAIL` vira Administrador. Ele entra, abre `/usuarios` e cria a conta do dono com senha provisória.
 3. Rollback: `UPDATE users SET role = 'admin' WHERE role = 'platform_admin';` e depois reverter o código. `audit_events` e as colunas novas podem ficar.
 
