@@ -23,7 +23,7 @@
 
 ## 4. Balcão
 
-- [ ] 4.1 Botão "Consumo" no Hoje.
+- [x] 4.1 Botão "Consumo" no Hoje.
   - Na aba Hospedados do Hoje, um botão por linha abre o mesmo formulário de lançamento, sem abrir a reserva.
   - Verificar no navegador com `frontend/tests/browser/consumos.mjs`: lançar pelo Hoje e pela reserva, cancelar, conferir o saldo, a recepção sem acesso aos itens, 1440×900 sem rolar a página e o celular.
 

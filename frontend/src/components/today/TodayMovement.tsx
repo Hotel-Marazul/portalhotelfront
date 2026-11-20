@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import type { ReservationDto } from "../../types/reservations";
 import { formatDayMonth } from "../../utils/format";
+import { CupSoda } from "lucide-react";
 import Button, { buttonClasses } from "../ui/Button";
+import LaunchConsumptionDialog from "../consumos/LaunchConsumptionDialog";
+import { canLaunchConsumption } from "../consumos/consumos-data";
 import { ReservationStatusChip } from "../ui/StatusChip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/Tabs";
 import { cx } from "../ui/cx";
@@ -48,7 +51,11 @@ function sortRows(tab: MovementTab, items: ReservationDto[]) {
 
 const thClass = "sticky top-0 z-[1] bg-surface py-2 text-left text-xs font-medium text-fg-3";
 
-function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut, cleaning }: Omit<TodayMovementProps, "lists"> & { tab: MovementTab; list: MovementList; empty: string; error: string }) {
+function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut, cleaning, onConsumption }: Omit<TodayMovementProps, "lists"> & {
+  tab: MovementTab; list: MovementList; empty: string; error: string;
+  /** Hospedados: lançar consumo sem abrir a reserva. */
+  onConsumption?: (reservation: ReservationDto, name: string) => void;
+}) {
   const roomCleaning = (reservation: ReservationDto) => {
     const id = reservation.room?.id ?? reservation.roomId;
     return id ? cleaning?.[id] : undefined;
@@ -107,6 +114,12 @@ function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut,
               </td>
               <td className="py-2.5"><ReservationStatusChip status={reservation.status} /></td>
               <td className="py-2.5 pl-4 text-right">
+                <span className="inline-flex items-center justify-end gap-2">
+                {tab === "staying" && onConsumption && canLaunchConsumption(reservation.status) && (
+                  <Button size="sm" variant="outline" onClick={() => onConsumption(reservation, name)} aria-label={`Lançar consumo de ${name}`}>
+                    <CupSoda aria-hidden="true" />Consumo
+                  </Button>
+                )}
                 {action === "open" ? (
                   <Link href={`/reservas?reserva=${reservation.id}`} className={buttonClasses("outline", "sm")} aria-label={`Abrir reserva de ${name}`}>Abrir</Link>
                 ) : (
@@ -119,6 +132,7 @@ function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut,
                     {busy ? "Aguarde…" : action === "checkin" ? "Check-in" : "Check-out"}
                   </Button>
                 )}
+                </span>
               </td>
             </tr>
           );
@@ -131,6 +145,7 @@ function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut,
 // Chegadas, saídas e hospedados com a ação do próximo passo na própria linha.
 export default function TodayMovement({ lists, busyId, onCheckIn, onCheckOut, cleaning }: TodayMovementProps) {
   const [tab, setTab] = useState<MovementTab>("arrivals");
+  const [consumption, setConsumption] = useState<{ reservationId: string; guestName: string; roomLabel: string } | null>(null);
 
   return (
     <section aria-labelledby="movimento" className="flex min-w-0 flex-col min-[900px]:min-h-0">
@@ -148,10 +163,15 @@ export default function TodayMovement({ lists, busyId, onCheckIn, onCheckOut, cl
         </div>
         {TABS.map((item) => (
           <TabsContent key={item.key} value={item.key} className="overflow-x-auto min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:overflow-auto">
-            <MovementTable tab={item.key} list={lists[item.key]} empty={item.empty} error={item.error} busyId={busyId} onCheckIn={onCheckIn} onCheckOut={onCheckOut} cleaning={cleaning} />
+            <MovementTable
+              tab={item.key} list={lists[item.key]} empty={item.empty} error={item.error} busyId={busyId}
+              onCheckIn={onCheckIn} onCheckOut={onCheckOut} cleaning={cleaning}
+              onConsumption={(reservation, name) => setConsumption({ reservationId: reservation.id, guestName: name, roomLabel: `Quarto ${roomLabel(reservation)}` })}
+            />
           </TabsContent>
         ))}
       </Tabs>
+      <LaunchConsumptionDialog target={consumption} onClose={() => setConsumption(null)} onLaunched={() => undefined} />
     </section>
   );
 }
