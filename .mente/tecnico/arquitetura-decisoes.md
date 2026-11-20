@@ -217,6 +217,36 @@ recusa o token desse papel. As colunas novas e `audit_events` podem ficar.
 **Testes.** O usuário do bootstrap nasce Administrador, então o runner de integração
 cria um Gerente de fixture em cada banco (`tests/integration/prepare-database.ts`).
 
+## ADR-013: Financeiro por temporada
+
+**Data:** 2026-11-19
+**Status:** Implementado (change `add-financial-overview`)
+
+**Tabelas.** `seasons` e `expenses`, criadas em `db/finance-schema.ts`.
+- A sobreposição de temporadas é barrada pelo banco
+  (`EXCLUDE USING gist (daterange(starts_on, ends_on) WITH &&)`), além de uma checagem
+  com trava consultiva que devolve o nome da temporada que atrapalha. O `23P01` que
+  sobrar de uma corrida é traduzido na própria rota, porque o `errorHandler` fala em
+  conflito de quarto para esse código.
+- A categoria é guardada como código, com CHECK da lista fixa em
+  `modules/finance/expenses.schema.ts`. O rótulo em português fica no frontend.
+- A despesa tem `version`: a edição manda a versão lida, e uma versão diferente dá 409.
+  Anular grava `voided_at`, `voided_by` e `void_reason` e não volta.
+
+**Recebido pelo check-in, não pela data do pagamento.** O dono decidiu que o sinal
+pago antes da temporada conta nela. O resumo soma `reservation_payments` (estornos já
+negativos) das reservas com check-in, no fuso do hotel, dentro de `[início, fim)`.
+
+**Dinheiro.** `NUMERIC` no banco e somas no SQL. O texto vira número com duas casas
+só na resposta, e o saldo é calculado em centavos.
+
+**Histórico.** `season_created`, `season_updated`, `expense_created`,
+`expense_updated` e `expense_voided` entram em `audit_events` pelo mesmo `client` da
+transação.
+
+**Rotas.** Todas com `requireRole("platform_admin")`: `/api/seasons`,
+`/api/finance/summary`, `/api/expenses` e `/api/expenses/:id/void`.
+
 ## Padrão de transação DB (referência)
 
 ```typescript

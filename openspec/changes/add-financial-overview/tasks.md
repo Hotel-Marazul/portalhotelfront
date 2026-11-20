@@ -30,7 +30,7 @@
 
 ## 4. Documentação e fechamento
 
-- [ ] 4.1 Registrar o vocabulário e a decisão.
+- [x] 4.1 Registrar o vocabulário e a decisão.
   - `.mente/dominio/reservas-regras-negocio.md`: temporada, recebido da temporada, a receber, despesa, situações e anulação.
   - `.mente/tecnico/arquitetura-decisoes.md`: entrada sobre as tabelas, a sobreposição pelo banco e o recebido pelo check-in.
   - Verificar: `openspec validate add-financial-overview --strict` passa.

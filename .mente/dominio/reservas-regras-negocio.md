@@ -199,6 +199,35 @@ Só o Administrador consulta, na aba Histórico de `/usuarios`. Ficam registrado
 Reservas comuns e mensagens do WhatsApp não entram: reservas já têm
 `reservation_events`. Senha, hash, token e cookie nunca entram.
 
+## Financeiro da temporada
+
+Tela `/financeiro`, só do Administrador. O hotel abre cerca de 90 dias por ano, então
+o Financeiro olha uma **temporada** por vez.
+
+- **Temporada:** nome, início e fim, cadastrados pelo Administrador. O fim é exclusivo,
+  como nas tarifas: "Verão 2026/27, de 01/12 a 01/03" vale para check-ins até 28/02.
+  Duas temporadas não se sobrepõem. A tela abre na temporada que contém hoje; fora
+  dela, na mais recente que já começou; e, antes de todas, na próxima.
+- **Recebido das reservas:** tudo o que foi pago nas reservas com check-in na
+  temporada, estornos descontados, em qualquer data. O sinal pago em outubro para
+  janeiro conta no verão, e a reserva cancelada conta o que ficou pago. É diferente da
+  receita da Gestão, que conta pelas noites.
+- **A receber:** o saldo das reservas não canceladas da temporada, nunca negativo por
+  reserva.
+- **Despesa:** fornecedor, categoria, descrição, data da nota, total, vencimento,
+  "pago em" e temporada. Ela entra na temporada escolhida ao lançar, então a compra
+  de estoque feita antes de abrir conta para a temporada.
+  - Categorias fixas: Alimentos e bebidas, Limpeza e lavanderia, Manutenção, Pessoal,
+    Energia/água/gás, Impostos e taxas e Outros.
+  - Situação: **a pagar** (sem pagamento, vence hoje ou depois), **vencida** (sem
+    pagamento, venceu), **paga** (tem "pago em") e **anulada**.
+  - Nada é apagado. Corrigir é editar. Desistir é anular com motivo: a anulada sai das
+    somas, fica listada e não pode mais ser editada.
+- **Saldo:** recebido menos despesas pagas.
+- Temporadas e despesas entram no Histórico de `/usuarios` com o antes e o depois.
+- Foto da nota e leitura pela IA ficam para a `add-expense-capture`, que vai preencher
+  o mesmo formulário.
+
 ## Agentes
 
 O navegador chama somente o gateway autenticado do backend. O FastAPI exige
