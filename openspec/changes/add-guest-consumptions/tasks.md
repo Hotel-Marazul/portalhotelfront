@@ -33,4 +33,4 @@
   - `.mente/dominio/reservas-regras-negocio.md`: item de consumo, lançamento, cancelamento e conta da reserva.
   - `.mente/tecnico/arquitetura-decisoes.md`: entrada sobre a view de totais e o `total_price` intocado.
   - Verificar: `openspec validate add-guest-consumptions --strict` passa.
-- [ ] 5.2 Rodar `openspec-observe` e depois `openspec-verify`, e gravar `verification.md` aprovado.
+- [x] 5.2 Rodar `openspec-observe` e depois `openspec-verify`, e gravar `verification.md` aprovado.
