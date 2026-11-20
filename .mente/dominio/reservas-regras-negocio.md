@@ -164,7 +164,40 @@ exibidas separadamente. O papel `receptionist` é a recepção (até 2026-09 se
 chamava `manager`, o que confundia com gerente; o gerente é `admin`): pode consultar
 e registrar finanças operacionais de uma reserva, mas não acessa os agregados
 financeiros gerenciais, disponíveis somente ao `admin`. A sessão expõe ao
-frontend apenas `id`, `email` e `role` pelo endpoint autenticado `/api/User/me`.
+frontend `id`, `email`, `role`, `name` e `mustChangePassword` pelo endpoint
+autenticado `/api/User/me`.
+
+## Perfis
+
+São três perfis fixos, sem permissão ajustada por pessoa:
+
+| Perfil | Valor | Quem é | O que vê |
+|---|---|---|---|
+| Administrador | `platform_admin` | Dono ou sócio | Tudo do Gerente, mais a tela Usuários (cadastro e histórico) |
+| Gerente | `admin` | Gerência do hotel | Gestão, tarifas, estornos, desativados, regras e configuração do WhatsApp |
+| Recepção | `receptionist` | Balcão | Hoje, agenda, hóspedes, quartos e WhatsApp |
+
+- O Administrador passa em toda checagem do Gerente (`requireRole` e `canManage`).
+  As rotas só dele usam `requireRole("platform_admin")`.
+- `manager` não é perfil. Era o nome antigo da recepção.
+- Só o Administrador cria usuários, troca nome e perfil, desativa, reativa e
+  redefine senha. Usuário não é apagado.
+- A senha definida pelo Administrador é provisória: até a pessoa trocar, o
+  portal só abre a tela Trocar senha.
+- O portal nunca fica sem Administrador ativo, e ninguém desativa a si mesmo.
+- O usuário de `BOOTSTRAP_ADMIN_EMAIL` vira Administrador quando não existe nenhum.
+
+## Histórico de acessos
+
+Só o Administrador consulta, na aba Histórico de `/usuarios`. Ficam registrados:
+- login certo e errado, com IP e navegador;
+- criação, alteração, desativação, reativação e senha de usuários;
+- estorno de pagamento;
+- mudança de diária da categoria, de regra de preço por hóspede e de plano tarifário,
+  com o valor de antes e o de depois.
+
+Reservas comuns e mensagens do WhatsApp não entram: reservas já têm
+`reservation_events`. Senha, hash, token e cookie nunca entram.
 
 ## Agentes
 

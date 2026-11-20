@@ -45,7 +45,7 @@
 
 ## 6. Documentação e fechamento
 
-- [ ] 6.1 Registrar o vocabulário e a decisão.
+- [x] 6.1 Registrar o vocabulário e a decisão.
   - `.mente/dominio/reservas-regras-negocio.md`: os três perfis e o que cada um vê.
   - `.mente/tecnico/arquitetura-decisoes.md`: entrada sobre `platform_admin`, a sessão conferida no banco, o histórico e o `UPDATE` de rollback.
   - Verificar: `openspec validate add-platform-admin-role --strict` passa.

@@ -174,6 +174,49 @@ Preparar a VPS uma vez: instalar Docker e `gitlab-runner`, registrar o runner co
 
 Pendente: backup diário do Postgres para fora da VPS.
 
+## ADR-012: Administrador, sessão conferida no banco e histórico de auditoria
+
+**Data:** 2026-11-19
+**Status:** Implementado (change `add-platform-admin-role`)
+
+**Perfil.** O dono entra como `platform_admin`, acima do Gerente (`admin`). Em vez de
+acrescentar o valor novo em cada rota, `requireRole` deixa o `platform_admin` passar
+onde a lista tem `admin`, e as checagens em linha usam `canManage` (backend em
+`types/auth.ts`, frontend em `config/navigation.ts`). Uma rota nova com
+`role === "admin"` deixaria o dono de fora: a matriz de segurança roda cada rota do
+Gerente com o Administrador.
+
+**Sessão.** O JWT leva `ver`, igual a `users.session_version`. O `authMiddleware` lê do
+banco, por chave primária, a cada requisição: papel, nome, `active`,
+`must_change_password` e `session_version`. O papel do token não vale para autorizar.
+Desativar, redefinir senha e trocar a própria senha aumentam a versão, e as sessões
+abertas caem na próxima requisição. Um carimbo de horário comparado ao `iat` foi
+descartado: o `iat` tem resolução de segundos e deixaria passar um token emitido no
+mesmo segundo da redefinição. Token sem `ver` é recusado, então todos entraram de novo
+uma vez na subida. Falha do banco vai para o errorHandler (500), sem apagar o cookie.
+
+**Senha provisória.** Com `must_change_password`, toda rota autenticada responde 403
+`{ code: "password_change_required" }`, menos `GET /User/me` e
+`POST /account/password`. O cliente HTTP do frontend leva para `/trocar-senha`.
+
+**Histórico (`audit_events`).** `details` tem formato fixo por ação, tipado em
+`modules/audit/audit.types.ts`. Mudanças gravam o registro pelo mesmo `client` da
+transação (`recordAudit`): se o registro falha, a mudança é desfeita. O login grava em
+melhor esforço (`recordLoginAttempt`), para uma falha da tabela não trancar ninguém
+para fora. O `POST` de categoria passou a usar transação por isso. O CHECK das ações
+só é recriado quando a lista muda, porque recriar revalida a tabela inteira.
+
+**Travas.** Rebaixar ou desativar trava antes os Administradores ativos
+(`FOR UPDATE`, em ordem de id) e depois o alvo. Dois Administradores se rebaixando ao
+mesmo tempo: um passa, o outro recebe 409 (esperou a trava) ou 403 (já foi rebaixado).
+
+**Rollback.** Antes de voltar o código, rodar
+`UPDATE users SET role = 'admin' WHERE role = 'platform_admin';`. O código antigo
+recusa o token desse papel. As colunas novas e `audit_events` podem ficar.
+
+**Testes.** O usuário do bootstrap nasce Administrador, então o runner de integração
+cria um Gerente de fixture em cada banco (`tests/integration/prepare-database.ts`).
+
 ## Padrão de transação DB (referência)
 
 ```typescript
