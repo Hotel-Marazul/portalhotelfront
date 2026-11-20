@@ -81,6 +81,7 @@ export const AUDIT_ACTION_LABELS = {
   expense_created: "Despesa lançada",
   expense_updated: "Despesa alterada",
   expense_voided: "Despesa anulada",
+  consumption_item_changed: "Item de consumo alterado",
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_ACTION_LABELS;
@@ -134,6 +135,7 @@ const FIELD_LABELS: Record<string, string> = {
   dueDate: "Vencimento",
   paidOn: "Pago em",
   amount: "Total",
+  unitPrice: "Preço",
 };
 
 const EXPENSE_CATEGORY_NAMES: Record<string, string> = {
@@ -146,7 +148,7 @@ const EXPENSE_CATEGORY_NAMES: Record<string, string> = {
   other: "Outros",
 };
 
-const MONEY_FIELDS = new Set(["couplePrice", "singlePrice", "halfBoardPrice", "price", "amount"]);
+const MONEY_FIELDS = new Set(["couplePrice", "singlePrice", "halfBoardPrice", "price", "amount", "unitPrice"]);
 const DATE_FIELDS = new Set(["startsOn", "endsOn", "invoiceDate", "dueDate", "paidOn", "validFrom", "validUntil", "rateValidFrom", "rateValidUntil"]);
 const isoToBr = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join("/") : iso;
 
@@ -217,6 +219,7 @@ export function describeAuditEvent(event: AuditEventDto): string {
       return [String(details.label ?? ""), describeChanges(details.changes)].filter(Boolean).join(" · ");
     case "season_created":
       return `${String(details.name ?? "")} · ${formatValue("startsOn", details.startsOn)} a ${formatValue("endsOn", details.endsOn)}`;
+    case "consumption_item_changed":
     case "season_updated":
       return [String(details.name ?? ""), describeChanges(details.changes)].filter(Boolean).join(" · ");
     case "expense_created":

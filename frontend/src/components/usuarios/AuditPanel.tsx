@@ -32,6 +32,7 @@ const ACTION_TONES: Partial<Record<AuditAction, ChipTone>> = {
   pricing_rule_changed: "accent",
   rate_plan_changed: "accent",
   expense_voided: "danger",
+  consumption_item_changed: "accent",
 };
 
 const when = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });

@@ -61,6 +61,7 @@ function protectedRoutes(id: string): Route[] {
     { method: "POST", path: `/categories/${id}/reactivate` },
     { method: "GET", path: "/whatsapp/configuration" },
     { method: "POST", path: "/account/password" },
+    { method: "GET", path: "/consumption-items" },
     ...platformAdminOnlyRoutes(id)
   ];
 }
@@ -106,6 +107,10 @@ function adminOnlyRoutes(id: string): Route[] {
     { method: "POST", path: `/categories/${id}/reactivate` },
     { method: "POST", path: `/reservations/${id}/payments/${id}/reverse` },
     { method: "GET", path: "/reservations/revenue-summary" },
+    { method: "POST", path: "/consumption-items" },
+    { method: "PUT", path: `/consumption-items/${id}` },
+    { method: "POST", path: `/consumption-items/${id}/deactivate` },
+    { method: "POST", path: `/consumption-items/${id}/reactivate` },
     { method: "GET", path: "/whatsapp/configuration" },
     { method: "POST", path: "/whatsapp/connection/qr" },
     { method: "DELETE", path: "/whatsapp/connection" },

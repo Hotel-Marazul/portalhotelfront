@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Archive, Plus } from "lucide-react";
+import { Archive, CupSoda, Plus } from "lucide-react";
 import { useCachedFetch } from "../../hooks/useCachedFetch";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import type { Category, Room } from "../../utils/models";
 import { formatReservationCalendarDate } from "../../utils/reservation";
 import InactiveRecordsSheet from "../../components/cadastros/InactiveRecordsSheet";
+import ConsumptionItemsSheet from "../../components/consumos/ConsumptionItemsSheet";
 import RatePlans from "../../components/categorias/RatePlans";
 import CategoriaSheet from "../../components/categorias/CategoriaSheet";
 import HospedesAdicionais from "../../components/categorias/HospedesAdicionais";
@@ -43,6 +44,7 @@ export default function CategoriasPage() {
   const [sheet, setSheet] = useState<SheetState>({ open: false, category: null });
   const [ruleSheet, setRuleSheet] = useState<RuleSheetState>({ open: false, rule: null });
   const [inactiveOpen, setInactiveOpen] = useState(false);
+  const [itemsOpen, setItemsOpen] = useState(false);
   const today = formatReservationCalendarDate(new Date());
 
   const categoriesState = indicatorState(categories);
@@ -66,6 +68,10 @@ export default function CategoriasPage() {
         </div>
         {canEdit && (
           <span className="flex gap-2">
+            <Button variant="outline" onClick={() => setItemsOpen(true)}>
+              <CupSoda aria-hidden="true" />
+              Itens de consumo
+            </Button>
             <Button variant="outline" onClick={() => setInactiveOpen(true)}>
               <Archive aria-hidden="true" />
               Desativadas
@@ -144,6 +150,8 @@ export default function CategoriasPage() {
       {canEdit && (
         <InactiveRecordsSheet kind="category" open={inactiveOpen} onOpenChange={setInactiveOpen} onReactivated={categories.refetch} />
       )}
+
+      {canEdit && <ConsumptionItemsSheet open={itemsOpen} onOpenChange={setItemsOpen} />}
 
       {canEdit && (
         <RegraSheet

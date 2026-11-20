@@ -1,6 +1,6 @@
 ## 1. Itens de consumo
 
-- [ ] 1.1 Cadastro dos itens.
+- [x] 1.1 Cadastro dos itens.
   - Banco: `consumption_items`, com nome único sem caixa, preço maior que zero e desativação. Os três itens iniciais só entram com a tabela vazia.
   - Backend: módulo `consumptions` com `GET/POST/PUT /api/consumption-items` e `/deactivate|reactivate`. Escrita só para `admin` (e, por herança, `platform_admin`). `consumption_item_changed` em `audit_events`.
   - Frontend: botão "Itens de consumo" em Tarifas, só para quem gerencia, abrindo um `Sheet` com lista, novo, editar, desativar e reativar. O rótulo da ação nova também vai para o Histórico de `/usuarios`.
