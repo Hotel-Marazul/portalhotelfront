@@ -4,7 +4,10 @@ import { canManage, homePathFor, isUserRole, navItemsFor } from '../src/config/n
 
 test('o Administrador vê tudo o que o Gerente vê e entra pela Gestão', () => {
   const keys = (role) => navItemsFor(role).map((item) => item.key);
-  assert.deepEqual(keys('platform_admin'), keys('admin'));
+  assert.deepEqual(keys('platform_admin').filter((key) => key !== 'usuarios'), keys('admin'));
+  assert.ok(keys('platform_admin').includes('usuarios'), 'Usuários só para o Administrador');
+  assert.ok(!keys('admin').includes('usuarios'));
+  assert.ok(!keys('receptionist').includes('usuarios'));
   assert.ok(keys('platform_admin').includes('gestao'));
   assert.ok(!keys('receptionist').includes('gestao'));
   assert.equal(homePathFor('platform_admin'), '/gestao');

@@ -30,7 +30,7 @@
   - `/User/me` passa a trazer `name` e `mustChangePassword`.
   - Frontend: tela `/trocar-senha`, para onde o layout leva quando a senha é provisória.
   - Verificar: os cenários de senha provisória da spec passam, e no navegador o primeiro login cai na troca de senha.
-- [ ] 4.3 Tela `/usuarios`, aba Usuários.
+- [x] 4.3 Tela `/usuarios`, aba Usuários.
   - Mostra a lista com perfil, situação e último acesso. Ações: novo usuário, editar nome e perfil, desativar, reativar e redefinir senha. As mensagens de 409 aparecem para quem está usando.
   - O item "Usuários" aparece no menu só para o Administrador.
   - Verificar no navegador com as três contas, em 1440×900 sem rolagem e no celular.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { BedDouble, CalendarDays, LayoutDashboard, MessageCircle, Sun, Tags, Users, type LucideIcon } from "lucide-react";
+import { BedDouble, CalendarDays, LayoutDashboard, MessageCircle, ShieldCheck, Sun, Tags, Users, type LucideIcon } from "lucide-react";
 import apiClient from "../../services/api";
 import { clearCurrentUser } from "../../hooks/useCurrentUser";
 import { clearAgentConversationStorage, requestCache } from "../../utils/cache";
@@ -15,6 +15,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   quartos: BedDouble,
   categorias: Tags,
   whatsapp: MessageCircle,
+  usuarios: ShieldCheck,
 };
 
 export function isActivePath(pathname: string, path: string) {

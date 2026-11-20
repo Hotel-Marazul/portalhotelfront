@@ -33,6 +33,7 @@ export const NAV_ITEMS: NavItem[] = [
   { key: "quartos", path: "/quarto", label: "Quartos" },
   { key: "categorias", path: "/categoria", label: "Tarifas" },
   { key: "whatsapp", path: "/whatsapp", label: "WhatsApp" },
+  { key: "usuarios", path: "/usuarios", label: "Usuários", roles: ["platform_admin"] },
 ];
 
 export function navItemsFor(role: UserRole | null | undefined): NavItem[] {
@@ -57,5 +58,6 @@ export const APP_ROUTES = {
   hospedes: "/cliente",
   categorias: "/categoria",
   whatsapp: "/whatsapp",
+  usuarios: "/usuarios",
 } as const;
 
