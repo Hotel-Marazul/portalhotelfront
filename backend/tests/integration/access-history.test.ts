@@ -6,6 +6,7 @@ import bcrypt from "bcryptjs";
 import { createApp } from "../../src/app.js";
 import { pool } from "../../src/db/client.js";
 import { initializeDatabase } from "../../src/db/init.js";
+import { signAccessToken } from "../../src/utils/jwt.js";
 
 let server: Server;
 let endpoint: string;
@@ -108,4 +109,38 @@ test("uma falha ao gravar o histórico não impede o login", async () => {
   } finally {
     await pool.query("DROP TRIGGER IF EXISTS audit_events_fail ON audit_events; DROP FUNCTION IF EXISTS audit_events_fail();");
   }
+});
+
+test("consulta do histórico: só o Administrador, paginada e filtrada", async () => {
+  const owner = await createUser("platform_admin");
+  const manager = await createUser("admin");
+  const subject = await createUser();
+  const token = (user: { id: string; email: string }, role: "platform_admin" | "admin") => signAccessToken({ id: user.id, email: user.email, role });
+  const get = (path: string, bearer: string) => fetch(`${endpoint}${path}`, { headers: { Authorization: `Bearer ${bearer}` } });
+
+  assert.equal((await get("/audit-events", token(manager, "admin"))).status, 403, "Gerente não vê o histórico");
+  const ownerToken = token(owner, "platform_admin");
+  assert.equal((await get("/audit-events?limit=500", ownerToken)).status, 400, "página grande demais");
+  assert.equal((await get("/audit-events?from=2026-01-01&to=2026-06-30", ownerToken)).status, 400, "mais de 92 dias");
+  assert.equal((await get("/audit-events?from=2026-06-30&to=2026-06-01", ownerToken)).status, 400, "início depois do fim");
+  assert.equal((await get("/audit-events?action=apagar_tudo", ownerToken)).status, 400, "ação desconhecida");
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    assert.equal((await login(subject.email, `errada-${attempt}-123`)).status, 401);
+  }
+  assert.equal((await login(subject.email, subject.password)).status, 200);
+
+  type Page = { items: Array<{ action: string; occurredAt: string; actor: { id: string; name: string } | null; ip: string; details: Record<string, unknown> }>; total: number };
+  const page1 = await (await get(`/audit-events?userId=${subject.id}&limit=2`, ownerToken)).json() as Page;
+  assert.equal(page1.total, 4);
+  assert.equal(page1.items.length, 2);
+  assert.equal(page1.items[0].action, "login_succeeded", "mais recentes primeiro");
+  assert.equal(page1.items[0].actor?.name, "Histórico");
+  const page2 = await (await get(`/audit-events?userId=${subject.id}&limit=2&offset=2`, ownerToken)).json() as Page;
+  assert.deepEqual(page2.items.map((item) => item.action), ["login_failed", "login_failed"]);
+  assert.ok(page1.items[1].occurredAt >= page2.items[0].occurredAt);
+
+  const failures = await (await get(`/audit-events?userId=${subject.id}&action=login_failed`, ownerToken)).json() as Page;
+  assert.equal(failures.total, 3);
+  assert.deepEqual(failures.items[0].details, { reason: "wrong_password" });
 });

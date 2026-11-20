@@ -29,3 +29,15 @@ test('último acesso e ordem da lista', () => {
     ['Dono', 'Ana', 'Zé', 'Bia']
   );
 });
+
+test('histórico em português, com antes e depois', async () => {
+  const { describeAuditEvent, summarizeUserAgent, periodRange } = await import('../src/components/usuarios/usuarios-data.ts');
+  const base = { id: '1', occurredAt: '', actor: { id: 'a', email: 'x@y', name: 'Dono' }, target: { type: 'user', id: 'u', name: 'Ana' }, ip: null, userAgent: null };
+  assert.equal(describeAuditEvent({ ...base, action: 'login_failed', details: { reason: 'wrong_password' } }), 'Senha errada');
+  assert.equal(describeAuditEvent({ ...base, action: 'user_updated', details: { role: { before: 'receptionist', after: 'admin' } } }), 'Ana · Perfil: Recepção → Gerente');
+  assert.match(describeAuditEvent({ ...base, target: { type: 'category', id: 'c', name: null }, action: 'category_price_changed', details: { name: 'Standard', changes: { couplePrice: { before: 300, after: 320 } } } }), /^Standard · Casal: R\$\s?300,00 → R\$\s?320,00$/);
+  assert.match(describeAuditEvent({ ...base, action: 'payment_reversed', details: { paymentId: 'p', amount: 120, method: 'Pix', reason: 'duplicado' } }), /120,00 · Pix · “duplicado”/);
+  assert.equal(summarizeUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'), 'Chrome · Windows');
+  assert.equal(summarizeUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'), 'Safari · iPhone');
+  assert.deepEqual(periodRange(7, new Date(2026, 10, 19)), { from: '2026-11-13', to: '2026-11-19' });
+});

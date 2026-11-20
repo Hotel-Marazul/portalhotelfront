@@ -73,7 +73,8 @@ function platformAdminOnlyRoutes(id: string): Route[] {
     { method: "PATCH", path: `/users/${id}` },
     { method: "POST", path: `/users/${id}/deactivate` },
     { method: "POST", path: `/users/${id}/reactivate` },
-    { method: "POST", path: `/users/${id}/reset-password` }
+    { method: "POST", path: `/users/${id}/reset-password` },
+    { method: "GET", path: "/audit-events" }
   ];
 }
 

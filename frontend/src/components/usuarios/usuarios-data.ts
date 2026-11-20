@@ -62,3 +62,145 @@ export function sortUsers(users: ManagedUser[]): ManagedUser[] {
   return [...users].sort((a, b) =>
     Number(b.active) - Number(a.active) || order[a.role] - order[b.role] || a.name.localeCompare(b.name, "pt-BR"));
 }
+
+export const AUDIT_ACTION_LABELS = {
+  login_succeeded: "Entrou",
+  login_failed: "Falha no login",
+  user_created: "Usuário criado",
+  user_updated: "Usuário alterado",
+  user_deactivated: "Usuário desativado",
+  user_reactivated: "Usuário reativado",
+  user_password_reset: "Senha redefinida",
+  password_changed: "Senha trocada",
+  payment_reversed: "Estorno",
+  category_price_changed: "Diária alterada",
+  pricing_rule_changed: "Regra de preço alterada",
+  rate_plan_changed: "Plano tarifário alterado",
+} as const;
+
+export type AuditAction = keyof typeof AUDIT_ACTION_LABELS;
+
+export interface AuditEventDto {
+  id: string;
+  occurredAt: string;
+  action: AuditAction;
+  actor: { id: string | null; email: string | null; name: string | null } | null;
+  target: { type: string; id: string | null; name: string | null } | null;
+  ip: string | null;
+  userAgent: string | null;
+  details: Record<string, unknown>;
+}
+
+export interface AuditPage {
+  items: AuditEventDto[];
+  total: number;
+  limit: number;
+  offset: number;
+  from: string;
+  to: string;
+}
+
+const ROLE_NAMES: Record<string, string> = { platform_admin: "Administrador", admin: "Gerente", receptionist: "Recepção" };
+
+const FIELD_LABELS: Record<string, string> = {
+  name: "Nome",
+  role: "Perfil",
+  couplePrice: "Casal",
+  singlePrice: "Individual",
+  halfBoardPrice: "Meia pensão",
+  rateValidFrom: "Validade de",
+  rateValidUntil: "Validade até",
+  price: "Valor",
+  minAge: "Idade mínima",
+  maxAge: "Idade máxima",
+  billingBasis: "Cobrança",
+  active: "Ativo",
+};
+
+const MONEY_FIELDS = new Set(["couplePrice", "singlePrice", "halfBoardPrice", "price", "amount"]);
+
+const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+function formatValue(field: string, value: unknown): string {
+  if (value === null || value === undefined || value === "") return "—";
+  if (field === "role" && typeof value === "string") return ROLE_NAMES[value] ?? value;
+  if (MONEY_FIELDS.has(field) && typeof value === "number") return money(value);
+  if (typeof value === "boolean") return value ? "sim" : "não";
+  if (field === "billingBasis") return value === "per_stay" ? "por hospedagem" : value === "per_daily" ? "por diária" : String(value);
+  return String(value);
+}
+
+function describeChanges(changes: unknown): string {
+  if (!changes || typeof changes !== "object") return "";
+  return Object.entries(changes as Record<string, { before?: unknown; after?: unknown }>)
+    .map(([field, change]) => `${FIELD_LABELS[field] ?? field}: ${formatValue(field, change?.before)} → ${formatValue(field, change?.after)}`)
+    .join(" · ");
+}
+
+const LOGIN_REASONS: Record<string, string> = {
+  wrong_password: "Senha errada",
+  unknown_email: "E-mail não cadastrado",
+  inactive: "Conta desativada",
+};
+
+/** Uma linha em português com o alvo e o antes e depois do que mudou. */
+export function describeAuditEvent(event: AuditEventDto): string {
+  const details = event.details ?? {};
+  const targetName = event.target?.name ?? (typeof details.email === "string" ? details.email : "");
+  switch (event.action) {
+    case "login_failed": {
+      const reason = LOGIN_REASONS[String(details.reason)] ?? "Falha";
+      return details.reason === "unknown_email" && event.actor?.email ? `${reason}: ${event.actor.email}` : reason;
+    }
+    case "login_succeeded":
+    case "password_changed":
+      return "";
+    case "user_created":
+      return `${String(details.name ?? targetName)} · ${formatValue("role", details.role)}`;
+    case "user_updated":
+      return [targetName, describeChanges(details)].filter(Boolean).join(" · ");
+    case "user_deactivated":
+    case "user_reactivated":
+    case "user_password_reset":
+      return targetName;
+    case "payment_reversed":
+      return [
+        typeof details.amount === "number" ? money(details.amount) : "",
+        typeof details.method === "string" ? details.method : "",
+        typeof details.reason === "string" ? `“${details.reason}”` : "",
+      ].filter(Boolean).join(" · ");
+    case "category_price_changed":
+    case "rate_plan_changed":
+      return [String(details.name ?? ""), describeChanges(details.changes)].filter(Boolean).join(" · ");
+    case "pricing_rule_changed":
+      return [String(details.label ?? ""), describeChanges(details.changes)].filter(Boolean).join(" · ");
+    default:
+      return "";
+  }
+}
+
+/** "Chrome · Windows", "Safari · iPhone". */
+export function summarizeUserAgent(userAgent: string | null): string {
+  if (!userAgent) return "—";
+  const browser = /Edg\//.test(userAgent) ? "Edge"
+    : /OPR\//.test(userAgent) ? "Opera"
+    : /Firefox\//.test(userAgent) ? "Firefox"
+    : /Chrome\//.test(userAgent) ? "Chrome"
+    : /Safari\//.test(userAgent) ? "Safari"
+    : "Outro";
+  const system = /iPhone/.test(userAgent) ? "iPhone"
+    : /iPad/.test(userAgent) ? "iPad"
+    : /Android/.test(userAgent) ? "Android"
+    : /Windows/.test(userAgent) ? "Windows"
+    : /Mac OS X/.test(userAgent) ? "Mac"
+    : /Linux/.test(userAgent) ? "Linux"
+    : "";
+  return system ? `${browser} · ${system}` : browser;
+}
+
+/** Datas do filtro: os últimos `days` dias até hoje, inclusive. */
+export function periodRange(days: number, today = new Date()): { from: string; to: string } {
+  const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1));
+  return { from: iso(start), to: iso(today) };
+}
