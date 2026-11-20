@@ -74,15 +74,16 @@ await reception.getByText("2 × Coca-Cola lata 350 ml lançado.").waitFor();
 assert.equal(await reception.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight), true, "Hoje sem rolar a página");
 await reception.screenshot({ path: `${shots}/consumo-hoje.png` });
 
-// Na reserva: aba Consumos, saldo na aba Pagamentos, lançar água e cancelar.
+// Na reserva: aba Consumos, saldo na coluna Conta, lançar água e cancelar.
 await reception.goto(`${FRONT}/reservas?reserva=${reservationId}`);
 const drawer = reception.getByRole("dialog");
 await drawer.getByRole("tab", { name: "Consumos" }).click();
 await drawer.getByText("Coca-Cola lata 350 ml").waitFor();
 await drawer.getByText(/Total\s*R\$\s?14,00/).waitFor();
-await drawer.getByRole("tab", { name: "Pagamentos" }).click();
-await drawer.locator("dt", { hasText: "Consumos" }).waitFor();
-const saldo = drawer.locator("dl div").filter({ has: reception.getByText("Saldo", { exact: true }) });
+// Em 1440 a Conta fica sempre visível na coluna da direita.
+const conta = drawer.getByRole("complementary", { name: "Conta" });
+await conta.locator("dt", { hasText: "Consumos" }).waitFor();
+const saldo = conta.locator("dl div").filter({ has: reception.getByText("Saldo", { exact: true }) });
 await saldo.getByText(/14,00/).waitFor();
 
 await drawer.getByRole("tab", { name: "Consumos" }).click();

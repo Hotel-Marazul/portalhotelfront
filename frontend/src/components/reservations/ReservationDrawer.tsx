@@ -12,6 +12,7 @@ import { calculateNights, formatCurrency, formatNights, formatStayPeriod } from 
 import { getIdempotencyAttempt, type IdempotencyAttempt } from "../../utils/idempotency";
 import { formatReservationPickerDate, parseReservationPickerDate } from "../../utils/reservation";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useReservationQuote } from "../../hooks/useReservationQuote";
 import Button from "../ui/Button";
 import ConfirmDialog from "../ui/ConfirmDialog";
@@ -71,6 +72,9 @@ export default function ReservationDrawer({
 }: ReservationDrawerProps) {
   const { user } = useCurrentUser();
   const [tab, setTab] = useState<TabKey>("resumo");
+  // Tela larga: a conta fica sempre visível numa coluna à direita; estreita, volta a ser uma aba.
+  const wide = useMediaQuery("(min-width: 1000px)");
+  useEffect(() => { if (wide && tab === "pagamentos") setTab("resumo"); }, [wide, tab]);
   const [editing, setEditing] = useState(mode === "edit");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -470,17 +474,36 @@ export default function ReservationDrawer({
     }
     : null;
 
+  const paymentsPanel = (
+    <ReservaPagamentos
+      summary={summary}
+      financialException={detail?.financialException ?? null}
+      payments={payments}
+      loading={paymentsLoading}
+      loadError={paymentsError}
+      canReceive={status !== "Cancelada" && !!summary && summary.balance > 0}
+      form={paymentForm}
+      onFormChange={(patch) => setPaymentForm((prev) => ({ ...prev, ...patch }))}
+      submitting={paymentLoading}
+      actionError={paymentError}
+      onRegister={() => void handleRegisterPayment()}
+      onReverse={canManage(user?.role) ? handleReversePayment : undefined}
+    />
+  );
+
   return (
     <>
       <Sheet
         open={open}
         onOpenChange={(next) => { if (!next) onClose(); }}
+        placement="center"
+        bodyClassName="flex min-h-0 flex-1 flex-col overflow-y-auto min-[1000px]:flex-row min-[1000px]:overflow-hidden"
         title={clientName}
         description={description}
         closeLabel="Fechar reserva"
         headerAside={(
-          <span className="flex shrink-0 items-center gap-2 pt-1.5">
-            <span className="font-mono text-xs text-fg-3">{current.id.substring(0, 8).toUpperCase()}</span>
+          <span className="flex shrink-0 items-center gap-2 sm:pt-1.5">
+            <span className="font-mono text-xs text-fg-3 max-[639px]:hidden">{current.id.substring(0, 8).toUpperCase()}</span>
             <ReservationStatusChip status={status} />
           </span>
         )}
@@ -493,9 +516,10 @@ export default function ReservationDrawer({
           </>
         ) : undefined}
       >
+        <div className="flex min-w-0 flex-1 flex-col px-6 py-5 min-[1000px]:min-h-0 min-[1000px]:overflow-y-auto">
         <Tabs value={tab} onValueChange={(value) => setTab(value as TabKey)}>
           {/* Andamento, ações e abas ficam presos no topo enquanto o conteúdo rola. */}
-          <div className="sticky -top-5 z-[2] -mx-6 -mt-5 mb-5 flex flex-col gap-3 bg-surface px-6 pt-4">
+          <div className="sticky -top-5 z-[2] -mx-6 -mt-5 mb-5 flex flex-col gap-3 bg-surface px-6 pt-4 max-[999px]:top-0">
             <ol aria-label="Andamento da reserva" className="m-0 grid list-none grid-cols-4 gap-1 p-0">
               {progressSteps(status).map((item) => (
                 <li
@@ -538,13 +562,15 @@ export default function ReservationDrawer({
             {editing && <p className="m-0 text-xs text-fg-2">Editando datas, alimentação, preço e hóspedes. O total é recalculado pelo servidor.</p>}
             {error && <p role="alert" className="m-0 text-[13px] text-danger">{error}</p>}
 
-            <TabsList variant="line" aria-label="Partes da reserva" className="-mx-6 overflow-x-auto px-4">
+            <TabsList variant="line" aria-label="Partes da reserva" className="-mx-6 overflow-x-auto px-4 max-[639px]:flex-wrap max-[639px]:overflow-visible">
               <TabsTrigger value="resumo">Resumo</TabsTrigger>
               <TabsTrigger value="hospedes">Hóspedes <span className="font-mono">{people}</span></TabsTrigger>
               <TabsTrigger value="consumos">Consumos</TabsTrigger>
-              <TabsTrigger value="pagamentos">
-                Pagamentos{summary && summary.balance > 0 && status !== "Cancelada" ? " · saldo" : ""}
-              </TabsTrigger>
+              {!wide && (
+                <TabsTrigger value="pagamentos">
+                  Conta{summary && summary.balance > 0 && status !== "Cancelada" ? " · saldo" : ""}
+                </TabsTrigger>
+              )}
               <TabsTrigger value="historico">Histórico</TabsTrigger>
             </TabsList>
           </div>
@@ -569,27 +595,24 @@ export default function ReservationDrawer({
             <ReservaConsumos reservationId={reservation.id} status={status} guestName={clientName} onChanged={() => void refreshDetail()} />
           </TabsContent>
 
-          <TabsContent value="pagamentos">
-            <ReservaPagamentos
-              summary={summary}
-              financialException={detail?.financialException ?? null}
-              payments={payments}
-              loading={paymentsLoading}
-              loadError={paymentsError}
-              canReceive={status !== "Cancelada" && !!summary && summary.balance > 0}
-              form={paymentForm}
-              onFormChange={(patch) => setPaymentForm((prev) => ({ ...prev, ...patch }))}
-              submitting={paymentLoading}
-              actionError={paymentError}
-              onRegister={() => void handleRegisterPayment()}
-              onReverse={canManage(user?.role) ? handleReversePayment : undefined}
-            />
-          </TabsContent>
+          {!wide && (
+            <TabsContent value="pagamentos">
+              {paymentsPanel}
+            </TabsContent>
+          )}
 
           <TabsContent value="historico">
             <ReservaHistorico audit={detail?.audit ?? reservation.audit} loading={paymentsLoading && !reservation.audit} />
           </TabsContent>
         </Tabs>
+        </div>
+
+        {wide && (
+          <aside aria-labelledby="reserva-conta" className="flex w-[400px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-rule bg-bg/40 px-6 py-5">
+            <h2 id="reserva-conta" className="m-0 text-[15px] font-semibold">Conta</h2>
+            {paymentsPanel}
+          </aside>
+        )}
       </Sheet>
 
       <ConfirmDialog

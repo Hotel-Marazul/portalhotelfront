@@ -54,11 +54,12 @@ const METHOD_OPTIONS: Array<{ value: PaymentMethod; label: string }> = [
 
 const toInput = (value: number) => value.toFixed(2).replace(".", ",");
 
-function Figure({ label, value, tone, first }: { label: string; value: string; tone?: "danger" | "accent"; first?: boolean }) {
+// Uma linha por valor: rótulo à esquerda, valor à direita. Cabe em qualquer largura.
+function Figure({ label, value, tone, strong }: { label: string; value: string; tone?: "danger" | "accent"; strong?: boolean }) {
   return (
-    <div className={first ? "flex flex-col-reverse gap-0.5 py-3" : "flex flex-col-reverse gap-0.5 border-l border-rule py-3 pl-4"}>
-      <dt className="text-xs text-fg-3">{label}</dt>
-      <dd className={`m-0 font-mono text-lg ${tone === "danger" ? "text-danger" : tone === "accent" ? "text-accent" : ""}`}>{value}</dd>
+    <div className={cx("flex items-baseline justify-between gap-3 border-t border-rule py-2 first:border-t-0", strong && "pt-2.5")}>
+      <dt className={cx(strong ? "text-[13px] font-semibold text-fg" : "text-[13px] text-fg-3")}>{label}</dt>
+      <dd className={cx("m-0 font-mono whitespace-nowrap", strong ? "text-lg font-medium" : "text-[15px]", tone === "danger" && "text-danger", tone === "accent" && "text-accent")}>{value}</dd>
     </div>
   );
 }
@@ -119,11 +120,11 @@ export default function ReservaPagamentos({
   return (
     <div className="flex flex-col gap-4">
       {summary && (
-        <dl className={cx("m-0 grid border-y border-rule", summary.consumptions > 0 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
-          <Figure first label={summary.consumptions > 0 ? "Diárias" : "Total"} value={formatCurrency(summary.total)} />
+        <dl className="m-0 flex flex-col border-y border-rule" aria-label="Conta da reserva">
+          <Figure label="Hospedagem" value={formatCurrency(summary.total)} />
           {summary.consumptions > 0 && <Figure label="Consumos" value={formatCurrency(summary.consumptions)} />}
           <Figure label="Pago" value={formatCurrency(summary.paid)} />
-          <Figure label="Saldo" value={formatCurrency(summary.balance)} tone={summary.balance > 0 ? "danger" : "accent"} />
+          <Figure strong label="Saldo" value={formatCurrency(summary.balance)} tone={summary.balance > 0 ? "danger" : "accent"} />
         </dl>
       )}
 
