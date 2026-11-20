@@ -33,3 +33,14 @@ export function validateSeasonForm(form: SeasonFormState): SeasonFormErrors {
   else if (!errors.startsOn && form.endsOn <= form.startsOn) errors.endsOn = "O fim precisa ser depois do início.";
   return errors;
 }
+
+export interface FinanceSummary {
+  season: Season | null;
+  /** Pagos nas reservas com check-in na temporada, estornos descontados, em qualquer data. */
+  received?: number;
+  /** Saldo das reservas não canceladas da temporada. */
+  receivable?: number;
+  reservations?: number;
+}
+
+export const brl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });

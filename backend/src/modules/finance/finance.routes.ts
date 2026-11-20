@@ -3,7 +3,8 @@ import { requireRole } from "../../middlewares/require-role.js";
 import { validate } from "../../middlewares/validate.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { auditActor } from "../audit/audit.service.js";
-import { idParamSchema, seasonBodySchema } from "./finance.schema.js";
+import { idParamSchema, seasonBodySchema, summaryQuerySchema } from "./finance.schema.js";
+import { financeSummary } from "./finance.service.js";
 import { createSeason, listSeasons, updateSeason } from "./seasons.service.js";
 
 export const financeRouter = Router();
@@ -27,3 +28,7 @@ financeRouter.patch(
     res.json(await updateSeason(auditActor(req), req.params.id, req.body));
   })
 );
+
+financeRouter.get("/finance/summary", onlyAdministrator, validate({ query: summaryQuerySchema }), asyncHandler(async (req, res) => {
+  res.json(await financeSummary((req.query as { seasonId?: string }).seasonId));
+}));

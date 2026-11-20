@@ -80,3 +80,63 @@ test("temporadas: só o Administrador, sem sobreposição e com histórico", asy
   const list = await (await api("/seasons")).json() as { seasons: Array<{ name: string }>; defaultSeasonId: string | null };
   assert.ok(list.seasons.some((season) => season.name === "Outono 2031"));
 });
+
+async function reservationFixture(checkIn: string, status: string, total: number) {
+  const categoryId = randomUUID(), roomId = randomUUID(), clientId = randomUUID(), reservationId = randomUUID();
+  await pool.query("INSERT INTO categories (id, name, price, single_price, couple_price) VALUES ($1, $2, 100, 100, 100)", [categoryId, `Financeiro ${categoryId}`]);
+  await pool.query("INSERT INTO rooms (id, number, type, capacity, daily_price, status, category_id) VALUES ($1, $2, 'Teste', 2, 100, 'Disponível', $3)",
+    [roomId, Math.floor(Math.random() * 1e8), categoryId]);
+  await pool.query("INSERT INTO clients (id, full_name, cpf, email, fone) VALUES ($1, 'Cliente Financeiro', $2, $3, '00000000000')",
+    [clientId, String(Math.floor(Math.random() * 1e11)).padStart(11, "0"), `fin-${clientId}@example.test`]);
+  await pool.query(
+    `INSERT INTO reservations (id, room_id, client_id, check_in_date, check_out_date, status, total_price)
+     VALUES ($1, $2, $3, $4::timestamptz, $4::timestamptz + interval '2 days', $5, $6)`,
+    [reservationId, roomId, clientId, checkIn, status, total]
+  );
+  return reservationId;
+}
+
+async function payment(reservationId: string, amount: number, createdAt: string, reverses?: string) {
+  const id = randomUUID();
+  await pool.query(
+    `INSERT INTO reservation_payments (id, reservation_id, stage, method, amount, note, idempotency_key, entry_type, reversed_payment_id, created_at)
+     VALUES ($1, $2, 'Confirmacao', 'Pix', $3, '', $4, $5, $6, $7)`,
+    [id, reservationId, amount, randomUUID(), reverses ? "reversal" : "payment", reverses ?? null, createdAt]
+  );
+  return id;
+}
+
+test("resumo: recebido das reservas da temporada e a receber", async () => {
+  const season = await (await api("/seasons", "platform_admin", "POST", { name: "Verão 2040/41", startsOn: "2040-12-01", endsOn: "2041-03-01" })).json() as { id: string };
+
+  // Sinal de outubro para janeiro: entra no Verão.
+  const january = await reservationFixture("2041-01-10T17:00:00Z", "Confirmada", 1000);
+  await payment(january, 300, "2040-10-05T12:00:00Z");
+  // Pagamento de 100 com estorno de 40: conta 60.
+  const february = await reservationFixture("2041-02-20T17:00:00Z", "Confirmada", 500);
+  const paid = await payment(february, 100, "2041-02-20T18:00:00Z");
+  await payment(february, -40, "2041-02-21T10:00:00Z", paid);
+  // Cancelada: o que ficou pago conta, o saldo não.
+  const cancelled = await reservationFixture("2040-12-20T17:00:00Z", "Cancelada", 800);
+  await payment(cancelled, 200, "2040-11-01T12:00:00Z");
+  // Check-in em 01/03, fim exclusivo, e antes do início: fora.
+  const after = await reservationFixture("2041-03-01T17:00:00Z", "Confirmada", 700);
+  await payment(after, 700, "2041-02-28T12:00:00Z");
+  const before = await reservationFixture("2040-11-30T17:00:00Z", "Confirmada", 400);
+  await payment(before, 50, "2040-11-01T12:00:00Z");
+  // Reserva legada paga a mais não deixa o a receber negativo.
+  const overpaid = await reservationFixture("2041-01-20T17:00:00Z", "Concluída", 100);
+  await payment(overpaid, 150, "2041-01-20T18:00:00Z");
+
+  assert.equal((await api(`/finance/summary?seasonId=${season.id}`, "admin")).status, 403);
+  const response = await api(`/finance/summary?seasonId=${season.id}`);
+  assert.equal(response.status, 200);
+  const summary = await response.json() as { season: { id: string }; received: number; receivable: number; reservations: number };
+  assert.equal(summary.season.id, season.id);
+  assert.equal(summary.received, 300 + 60 + 200 + 150, "sinal, estorno, cancelada e paga a mais");
+  assert.equal(summary.receivable, (1000 - 300) + (500 - 60), "só as não canceladas, sem negativo");
+  assert.equal(summary.reservations, 3);
+
+  assert.equal((await api(`/finance/summary?seasonId=${randomUUID()}`)).status, 404);
+  assert.equal((await api("/finance/summary?seasonId=nao-e-uuid")).status, 400);
+});

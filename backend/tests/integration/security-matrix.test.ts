@@ -77,7 +77,8 @@ function platformAdminOnlyRoutes(id: string): Route[] {
     { method: "GET", path: "/audit-events" },
     { method: "GET", path: "/seasons" },
     { method: "POST", path: "/seasons" },
-    { method: "PATCH", path: `/seasons/${id}` }
+    { method: "PATCH", path: `/seasons/${id}` },
+    { method: "GET", path: "/finance/summary" }
   ];
 }
 

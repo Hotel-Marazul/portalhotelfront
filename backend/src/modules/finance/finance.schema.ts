@@ -23,3 +23,5 @@ export const seasonBodySchema = z.object({
 });
 
 export type SeasonBody = z.infer<typeof seasonBodySchema>;
+
+export const summaryQuerySchema = z.object({ seasonId: z.string().uuid().optional() });

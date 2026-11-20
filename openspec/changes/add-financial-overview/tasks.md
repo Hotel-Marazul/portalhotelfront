@@ -8,7 +8,7 @@
 
 ## 2. Recebido da temporada
 
-- [ ] 2.1 `GET /api/finance/summary` com recebido e a receber, e a faixa de números da tela.
+- [x] 2.1 `GET /api/finance/summary` com recebido e a receber, e a faixa de números da tela.
   - Sem `seasonId`, usa a temporada que contém hoje, depois a mais recente que já começou e, por último, a próxima.
   - Verificar: o sinal de outubro entra no Verão, o estorno desconta, a reserva fora da temporada não entra, a cancelada conta o que ficou pago e não conta saldo a receber.
 

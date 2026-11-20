@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarRange, Pencil, Plus } from "lucide-react";
 import SeasonSheet from "../../components/financeiro/SeasonSheet";
-import { seasonPeriod, type Season, type SeasonList } from "../../components/financeiro/financeiro-data";
+import SummaryKpis from "../../components/financeiro/SummaryKpis";
+import { seasonPeriod, type FinanceSummary, type Season, type SeasonList } from "../../components/financeiro/financeiro-data";
 import Button from "../../components/ui/Button";
 import Select from "../../components/ui/Select";
 import { homePathFor } from "../../config/navigation";
@@ -27,6 +28,9 @@ export default function FinanceiroPage() {
 
   const seasons = useMemo(() => list.data?.seasons ?? [], [list.data]);
   const season = seasons.find((item) => item.id === (chosenId ?? list.data?.defaultSeasonId)) ?? null;
+  const summaryUrl = `/api/finance/summary?seasonId=${season?.id ?? ""}`;
+  const summary = useCachedFetch<FinanceSummary>(summaryUrl, { cacheKey: `financeiro:${summaryUrl}`, enabled: allowed && season !== null });
+  const summaryStatus = summary.error ? "error" : summary.loading || !summary.data ? "loading" : "ready";
 
   return (
     <div className="flex flex-col gap-5 px-5 py-6 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:px-8 min-[900px]:py-6">
@@ -64,6 +68,8 @@ export default function FinanceiroPage() {
         </div>
       )}
 
+      {allowed && season && <SummaryKpis summary={summary.data} status={summaryStatus} />}
+
       {allowed && list.data && seasons.length === 0 && (
         <section className="flex flex-1 flex-col items-center justify-center gap-3 rounded-block border border-dashed border-border px-6 py-12 text-center">
           <CalendarRange aria-hidden="true" className="size-6 text-fg-3" />
@@ -80,7 +86,7 @@ export default function FinanceiroPage() {
         open={sheet.open}
         season={sheet.season}
         onOpenChange={(open) => setSheet((prev) => ({ ...prev, open }))}
-        onSaved={(saved) => { setChosenId(saved.id); list.refetch(); }}
+        onSaved={(saved) => { setChosenId(saved.id); list.refetch(); summary.refetch(); }}
       />
     </div>
   );
