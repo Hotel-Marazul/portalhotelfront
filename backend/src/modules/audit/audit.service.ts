@@ -7,6 +7,24 @@ import type { AuditActor, AuditEvent } from "./audit.types.js";
 const USER_AGENT_LIMIT = 200;
 const EMAIL_LIMIT = 254;
 
+type PriceValue = number | string | boolean | null;
+
+/** Só os campos que mudaram, com antes e depois. Números iguais escritos diferente ("300.00" e 300) não contam. */
+export function diffFields(
+  before: Record<string, PriceValue> | null,
+  after: Record<string, PriceValue>
+): Record<string, { before: PriceValue; after: PriceValue }> {
+  const normalize = (value: PriceValue | undefined): PriceValue =>
+    value === undefined || value === "" ? null : typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value) ? Number(value) : value;
+  const changes: Record<string, { before: PriceValue; after: PriceValue }> = {};
+  for (const key of new Set([...Object.keys(before ?? {}), ...Object.keys(after)])) {
+    const previous = normalize(before?.[key]);
+    const next = normalize(after[key]);
+    if (previous !== next) changes[key] = { before: previous, after: next };
+  }
+  return changes;
+}
+
 /** Quem está fazendo a requisição, já autenticado. */
 export function auditActor(req: Request): AuditActor {
   return {

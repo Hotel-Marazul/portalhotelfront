@@ -37,6 +37,7 @@ test('histórico em português, com antes e depois', async () => {
   assert.equal(describeAuditEvent({ ...base, action: 'user_updated', details: { role: { before: 'receptionist', after: 'admin' } } }), 'Ana · Perfil: Recepção → Gerente');
   assert.match(describeAuditEvent({ ...base, target: { type: 'category', id: 'c', name: null }, action: 'category_price_changed', details: { name: 'Standard', changes: { couplePrice: { before: 300, after: 320 } } } }), /^Standard · Casal: R\$\s?300,00 → R\$\s?320,00$/);
   assert.match(describeAuditEvent({ ...base, action: 'payment_reversed', details: { paymentId: 'p', amount: 120, method: 'Pix', reason: 'duplicado' } }), /120,00 · Pix · “duplicado”/);
+  assert.match(describeAuditEvent({ ...base, action: 'rate_plan_changed', details: { name: 'Réveillon', changes: { 'amount:Luxo · café · casal': { before: 4000, after: 4200 }, minimumNights: { before: 3, after: 4 } } } }), /^Réveillon · Luxo · café · casal: R\$\s?4\.000,00 → R\$\s?4\.200,00 · Mínimo de noites: 3 → 4$/);
   assert.equal(summarizeUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'), 'Chrome · Windows');
   assert.equal(summarizeUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'), 'Safari · iPhone');
   assert.deepEqual(periodRange(7, new Date(2026, 10, 19)), { from: '2026-11-13', to: '2026-11-19' });

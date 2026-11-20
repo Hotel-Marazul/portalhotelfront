@@ -39,7 +39,7 @@
 
 - [x] 5.1 `GET /api/audit-events`, só para `platform_admin`, paginado (até 100 por página) e filtrável por tipo, pessoa e período (até 92 dias). Aba Histórico em `/usuarios`.
   - Verificar em `access-history.test.ts`: Gerente recebe 403 e `limit=500` recebe 400. No navegador, filtros e paginação funcionam.
-- [ ] 5.2 O estorno e as mudanças de preço gravam no histórico na mesma transação. Mudanças de preço cobertas: diárias da categoria, regras de preço e planos tarifários.
+- [x] 5.2 O estorno e as mudanças de preço gravam no histórico na mesma transação. Mudanças de preço cobertas: diárias da categoria, regras de preço e planos tarifários.
   - O `POST` de categoria passa a usar transação.
   - Verificar: o estorno e a mudança de diária aparecem com o antes e o depois, e uma falha ao gravar o registro desfaz a mudança. `reservation-payments.test.ts` e `seasonal-tariffs.test.ts` continuam passando.
 

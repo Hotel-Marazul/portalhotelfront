@@ -7,6 +7,7 @@ import { validate } from "../../middlewares/validate.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { HttpError } from "../../utils/http-error.js";
 import { pricingRuleBodySchema, pricingRuleIdParamSchema, type PricingRuleBody } from "./pricing-rules.schema.js";
+import { auditActor, diffFields, recordAudit } from "../audit/audit.service.js";
 
 interface PricingRuleRow {
   id: string;
@@ -70,6 +71,11 @@ function isUniqueViolation(error: unknown) {
   return typeof error === "object" && error !== null && (error as { code?: string }).code === "23505";
 }
 
+/** Campos da regra que entram no histórico (a descrição fica de fora). */
+function rulePriceFields(rule: { name: string; minAge: number; maxAge: number; price: number | string; billingBasis: string }) {
+  return { name: rule.name, minAge: rule.minAge, maxAge: rule.maxAge, price: rule.price, billingBasis: rule.billingBasis };
+}
+
 // Criar e editar regra: só gerente. As reservas já criadas guardam o próprio total
 // (total_price e pricing_snapshot), então mudar uma regra só vale para novas cotações.
 pricingRulesRouter.post(
@@ -107,6 +113,11 @@ pricingRulesRouter.post(
          ${RETURNING}`,
         [randomUUID(), body.name, body.description, body.minAge, body.maxAge, body.price, body.billingBasis, catalogCode]
       );
+      await recordAudit(client, auditActor(req), {
+        action: "pricing_rule_changed",
+        target: { type: "pricing_rule", id: rows.rows[0].id },
+        details: { label: body.name, changes: diffFields(null, rulePriceFields(body)) }
+      });
 
       await client.query("COMMIT");
       transactionStarted = false;
@@ -159,8 +170,10 @@ pricingRulesRouter.put(
       await client.query("BEGIN");
       transactionStarted = true;
 
-      const existing = await client.query<{ id: string; catalog_code: string | null }>(
-        `SELECT id, catalog_code FROM pricing_rules WHERE id = $1 FOR UPDATE`,
+      const existing = await client.query<{
+        id: string; catalog_code: string | null; name: string; min_age: number; max_age: number; price: string; billing_basis: string;
+      }>(
+        `SELECT id, catalog_code, name, min_age, max_age, price::text AS price, billing_basis FROM pricing_rules WHERE id = $1 FOR UPDATE`,
         [req.params.id]
       );
       if (existing.rowCount === 0) {
@@ -185,6 +198,18 @@ pricingRulesRouter.put(
          ${RETURNING}`,
         [body.name, body.description, body.minAge, body.maxAge, body.price, body.billingBasis, req.params.id]
       );
+      const previous = existing.rows[0];
+      const changes = diffFields(
+        rulePriceFields({ name: previous.name, minAge: previous.min_age, maxAge: previous.max_age, price: previous.price, billingBasis: previous.billing_basis }),
+        rulePriceFields(body)
+      );
+      if (Object.keys(changes).length > 0) {
+        await recordAudit(client, auditActor(req), {
+          action: "pricing_rule_changed",
+          target: { type: "pricing_rule", id: req.params.id },
+          details: { label: body.name, changes }
+        });
+      }
 
       await client.query("COMMIT");
       transactionStarted = false;

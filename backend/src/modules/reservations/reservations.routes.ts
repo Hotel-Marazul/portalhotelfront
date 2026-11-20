@@ -37,6 +37,7 @@ import {
 } from "./reservations.schema.js";
 import { canTransitionReservation, normalizeReservationStatus, transitionTimingError } from "../../utils/reservation-lifecycle.js";
 import { canManage } from "../../types/auth.js";
+import { auditActor, recordAudit } from "../audit/audit.service.js";
 
 interface ReservationRow {
   id: string;
@@ -788,6 +789,11 @@ reservationsRouter.post(
         actorType: "user", action: "payment_reversed",
         nextState: { paymentId: original.id, amount: req.body.amount }, reason: req.body.reason,
         correlationId: req.body.correlationId ?? req.body.idempotencyKey
+      });
+      await recordAudit(client, auditActor(req), {
+        action: "payment_reversed",
+        target: { type: "reservation", id: req.params.id },
+        details: { paymentId: original.id, amount: req.body.amount, method: original.method, reason: req.body.reason }
       });
       await client.query("COMMIT");
       res.status(201).json({ reservation: await getReservationDetailById(req.params.id) });

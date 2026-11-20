@@ -115,14 +115,23 @@ const FIELD_LABELS: Record<string, string> = {
   maxAge: "Idade máxima",
   billingBasis: "Cobrança",
   active: "Ativo",
+  billingMode: "Cobrança",
+  validFrom: "Válido de",
+  validUntil: "Válido até",
+  minimumNights: "Mínimo de noites",
 };
 
 const MONEY_FIELDS = new Set(["couplePrice", "singlePrice", "halfBoardPrice", "price", "amount"]);
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
+// Valores de plano tarifário chegam como "amount:Categoria · café · casal".
+const AMOUNT_PREFIX = "amount:";
+
 function formatValue(field: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
+  if (field.startsWith(AMOUNT_PREFIX) && typeof value === "number") return money(value);
+  if (field === "billingMode") return value === "package" ? "pacote" : value === "daily" ? "por diária" : String(value);
   if (field === "role" && typeof value === "string") return ROLE_NAMES[value] ?? value;
   if (MONEY_FIELDS.has(field) && typeof value === "number") return money(value);
   if (typeof value === "boolean") return value ? "sim" : "não";
@@ -133,7 +142,10 @@ function formatValue(field: string, value: unknown): string {
 function describeChanges(changes: unknown): string {
   if (!changes || typeof changes !== "object") return "";
   return Object.entries(changes as Record<string, { before?: unknown; after?: unknown }>)
-    .map(([field, change]) => `${FIELD_LABELS[field] ?? field}: ${formatValue(field, change?.before)} → ${formatValue(field, change?.after)}`)
+    .map(([field, change]) => {
+      const label = field.startsWith(AMOUNT_PREFIX) ? field.slice(AMOUNT_PREFIX.length) : FIELD_LABELS[field] ?? field;
+      return `${label}: ${formatValue(field, change?.before)} → ${formatValue(field, change?.after)}`;
+    })
     .join(" · ");
 }
 

@@ -7,6 +7,7 @@ import { inactiveDuplicateError, showsInactive } from "../deactivation/deactivat
 import { HttpError } from "../../utils/http-error.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { categoryBodySchema, idParamSchema } from "./categories.schema.js";
+import { auditActor, diffFields, recordAudit } from "../audit/audit.service.js";
 
 interface CategoryRow {
   id: string;
@@ -96,22 +97,30 @@ categoriesRouter.get(
   })
 );
 
+type CategoryPriceValue = number | string | null;
+
+/** Os campos de preço da categoria que entram no histórico. */
+function categoryPriceFields(values: {
+  couplePrice: CategoryPriceValue;
+  singlePrice: CategoryPriceValue;
+  halfBoardPrice: CategoryPriceValue;
+  rateValidFrom: string | null;
+  rateValidUntil: string | null;
+}) {
+  return {
+    couplePrice: values.couplePrice,
+    singlePrice: values.singlePrice,
+    halfBoardPrice: values.halfBoardPrice,
+    rateValidFrom: values.rateValidFrom,
+    rateValidUntil: values.rateValidUntil
+  };
+}
+
 categoriesRouter.post(
   "/Categories/create",
   requireRole("admin"),
   validate({ body: categoryBodySchema }),
   asyncHandler(async (req, res) => {
-    const duplicate = await query<{ id: string; active: boolean }>(
-      `SELECT id, active FROM categories WHERE LOWER(name) = LOWER($1) LIMIT 1`,
-      [req.body.name]
-    );
-    if (duplicate[0] && !duplicate[0].active) {
-      throw inactiveDuplicateError(duplicate[0].id, "Já existe uma categoria desativada com esse nome. Reative a categoria.");
-    }
-    if (duplicate.length > 0) {
-      throw new HttpError(409, "Já existe uma categoria com esse nome.");
-    }
-
     const couplePrice = req.body.couplePrice ?? req.body.price;
     const category = {
       id: randomUUID(),
@@ -124,13 +133,39 @@ categoriesRouter.post(
       rateValidUntil: req.body.rateValidUntil ?? null
     };
 
-    await query(
-      `
-        INSERT INTO categories (id, name, price, single_price, couple_price, half_board_price, rate_valid_from, rate_valid_until)
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-      `,
-      [category.id, category.name, category.price, category.singlePrice, category.couplePrice, category.halfBoardPrice, category.rateValidFrom, category.rateValidUntil]
-    );
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const duplicate = await client.query<{ id: string; active: boolean }>(
+        `SELECT id, active FROM categories WHERE LOWER(name) = LOWER($1) LIMIT 1`,
+        [req.body.name]
+      );
+      if (duplicate.rows[0] && !duplicate.rows[0].active) {
+        throw inactiveDuplicateError(duplicate.rows[0].id, "Já existe uma categoria desativada com esse nome. Reative a categoria.");
+      }
+      if (duplicate.rows.length > 0) {
+        throw new HttpError(409, "Já existe uma categoria com esse nome.");
+      }
+
+      await client.query(
+        `
+          INSERT INTO categories (id, name, price, single_price, couple_price, half_board_price, rate_valid_from, rate_valid_until)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `,
+        [category.id, category.name, category.price, category.singlePrice, category.couplePrice, category.halfBoardPrice, category.rateValidFrom, category.rateValidUntil]
+      );
+      await recordAudit(client, auditActor(req), {
+        action: "category_price_changed",
+        target: { type: "category", id: category.id },
+        details: { name: category.name, changes: diffFields(null, categoryPriceFields(category)) }
+      });
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
 
     res.status(201).json(category);
   })
@@ -207,6 +242,24 @@ categoriesRouter.put(
         `,
         [req.body.name, couplePrice, req.params.id]
       );
+
+      const priceChanges = diffFields(
+        categoryPriceFields({
+          couplePrice: current.couple_price ?? current.price,
+          singlePrice: current.single_price,
+          halfBoardPrice: current.half_board_price,
+          rateValidFrom: current.rate_valid_from,
+          rateValidUntil: current.rate_valid_until
+        }),
+        categoryPriceFields({ couplePrice, singlePrice, halfBoardPrice, rateValidFrom, rateValidUntil })
+      );
+      if (Object.keys(priceChanges).length > 0) {
+        await recordAudit(client, auditActor(req), {
+          action: "category_price_changed",
+          target: { type: "category", id: req.params.id },
+          details: { name: req.body.name, changes: priceChanges }
+        });
+      }
 
       await client.query("COMMIT");
       transactionStarted = false;

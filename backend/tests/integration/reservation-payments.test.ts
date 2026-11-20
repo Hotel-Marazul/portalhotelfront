@@ -83,6 +83,32 @@ test("pagamento é idempotente, limitado ao saldo e não muda o status", async (
     assert.equal(reversalBody.reservation.balanceDue, 70);
     assert.ok(reversalBody.reservation.payments.some((payment) => payment.entryType === "reversal" && payment.amount === -20));
 
+    const audit = await pool.query<{ actor_user_id: string; target_id: string; details: Record<string, unknown> }>(
+      `SELECT actor_user_id, target_id, details FROM audit_events WHERE action = 'payment_reversed' AND target_id = $1`,
+      [reservationId]
+    );
+    assert.equal(audit.rowCount, 1, "o estorno fica no histórico");
+    assert.equal(audit.rows[0].actor_user_id, admin.rows[0].id);
+    assert.deepEqual(audit.rows[0].details, { paymentId: originalPayment.id, amount: 20, method: "Pix", reason: "Correção de lançamento" });
+
+    // Se o histórico não grava, o estorno é desfeito junto.
+    await pool.query(`
+      CREATE OR REPLACE FUNCTION audit_events_fail() RETURNS trigger AS $$
+      BEGIN RAISE EXCEPTION 'falha simulada do histórico'; END $$ LANGUAGE plpgsql;
+      CREATE TRIGGER audit_events_fail BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION audit_events_fail();
+    `);
+    try {
+      const failed = await fetch(`http://127.0.0.1:${address.port}/api/reservations/${reservationId}/payments/${originalPayment.id}/reverse`, {
+        method: "POST", headers: adminHeaders,
+        body: JSON.stringify({ amount: 5, reason: "Sem histórico", idempotencyKey: randomUUID() })
+      });
+      assert.equal(failed.status, 500);
+    } finally {
+      await pool.query("DROP TRIGGER IF EXISTS audit_events_fail ON audit_events; DROP FUNCTION IF EXISTS audit_events_fail();");
+    }
+    const reversals = await pool.query(`SELECT 1 FROM reservation_payments WHERE reservation_id = $1 AND entry_type = 'reversal'`, [reservationId]);
+    assert.equal(reversals.rowCount, 1, "o estorno sem histórico não ficou");
+
     const excessiveReversal = await fetch(`http://127.0.0.1:${address.port}/api/reservations/${reservationId}/payments/${originalPayment.id}/reverse`, {
       method: "POST", headers: adminHeaders,
       body: JSON.stringify({ amount: 21, reason: "Estorno acima do restante", idempotencyKey: randomUUID() })
