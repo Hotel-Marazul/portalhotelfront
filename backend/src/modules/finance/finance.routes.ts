@@ -5,8 +5,8 @@ import { asyncHandler } from "../../utils/async-handler.js";
 import { auditActor } from "../audit/audit.service.js";
 import { idParamSchema, seasonBodySchema, summaryQuerySchema } from "./finance.schema.js";
 import { financeSummary } from "./finance.service.js";
-import { createExpenseBodySchema, expensesQuerySchema, updateExpenseBodySchema, type ExpenseStatus } from "./expenses.schema.js";
-import { createExpense, listExpenses, updateExpense } from "./expenses.service.js";
+import { createExpenseBodySchema, expensesQuerySchema, updateExpenseBodySchema, voidExpenseBodySchema, type ExpenseStatus } from "./expenses.schema.js";
+import { createExpense, listExpenses, updateExpense, voidExpense } from "./expenses.service.js";
 import { createSeason, listSeasons, updateSeason } from "./seasons.service.js";
 
 export const financeRouter = Router();
@@ -50,5 +50,14 @@ financeRouter.patch(
   validate({ params: idParamSchema, body: updateExpenseBodySchema }),
   asyncHandler(async (req, res) => {
     res.json(await updateExpense(auditActor(req), req.params.id, req.body));
+  })
+);
+
+financeRouter.post(
+  "/expenses/:id/void",
+  onlyAdministrator,
+  validate({ params: idParamSchema, body: voidExpenseBodySchema }),
+  asyncHandler(async (req, res) => {
+    res.json(await voidExpense(auditActor(req), req.params.id, req.body.reason));
   })
 );

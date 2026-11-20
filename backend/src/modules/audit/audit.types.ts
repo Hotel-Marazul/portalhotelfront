@@ -16,7 +16,8 @@ export const AUDIT_ACTIONS = [
   "season_created",
   "season_updated",
   "expense_created",
-  "expense_updated"
+  "expense_updated",
+  "expense_voided"
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -78,6 +79,11 @@ export type FinanceAuditEvent =
       action: "expense_updated";
       target: { type: "expense"; id: string };
       details: { supplier: string; changes: Record<string, Change<PriceValue>> };
+    }
+  | {
+      action: "expense_voided";
+      target: { type: "expense"; id: string };
+      details: { supplier: string; amount: number; reason: string };
     };
 
 /** Quem fez e de onde. Num login que falhou, `email` é o e-mail digitado. */

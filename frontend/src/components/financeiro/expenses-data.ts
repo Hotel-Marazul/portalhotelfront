@@ -106,3 +106,22 @@ export function validateExpenseForm(form: ExpenseFormState):
     },
   };
 }
+
+/** O corpo da edição a partir da despesa como está, para mudar só um campo (ex.: "pago em"). */
+export function expensePayload(expense: Expense) {
+  return {
+    seasonId: expense.seasonId,
+    supplier: expense.supplier,
+    category: expense.category,
+    description: expense.description,
+    invoiceDate: expense.invoiceDate,
+    amount: expense.amount,
+    dueDate: expense.dueDate,
+    paidOn: expense.paidOn,
+  };
+}
+
+/** Hoje no relógio do navegador, como AAAA-MM-DD. */
+export function todayIso(now = new Date()): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}

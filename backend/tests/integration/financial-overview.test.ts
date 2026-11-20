@@ -189,3 +189,36 @@ test("despesas: lançar, editar com versão e histórico", async () => {
   assert.equal((await pool.query("SELECT 1 FROM expenses WHERE supplier = 'Sem histórico'")).rowCount, 0);
   assert.equal((await pool.query<{ amount: string }>("SELECT amount::text FROM expenses WHERE id = $1", [expense.id])).rows[0].amount, "520.50");
 });
+
+test("despesas: vencida, paga e anulada", async () => {
+  const season = await (await api("/seasons", "platform_admin", "POST", { name: "Verão 2044/45", startsOn: "2044-12-01", endsOn: "2045-03-01" })).json() as { id: string };
+  const base = { seasonId: season.id, supplier: "Gás Litoral", category: "utilities", description: "", invoiceDate: null, amount: 300 };
+  const overdue = await (await api("/expenses", "platform_admin", "POST", { ...base, dueDate: "2001-01-10" })).json() as { id: string; status: string; version: number };
+  assert.equal(overdue.status, "overdue", "vencimento já passou");
+  const listed = async (status: string) => ((await (await api(`/expenses?seasonId=${season.id}&status=${status}`)).json()) as Array<{ id: string }>).map((item) => item.id);
+  assert.deepEqual(await listed("overdue"), [overdue.id]);
+  assert.deepEqual(await listed("open"), []);
+
+  const paid = await api(`/expenses/${overdue.id}`, "platform_admin", "PATCH", { ...base, dueDate: "2001-01-10", paidOn: "2001-01-12", version: overdue.version });
+  assert.equal(paid.status, 200);
+  assert.equal((await paid.json() as { status: string }).status, "paid");
+  assert.deepEqual(await listed("overdue"), []);
+  assert.deepEqual(await listed("paid"), [overdue.id]);
+
+  const toVoid = await (await api("/expenses", "platform_admin", "POST", { ...base, supplier: "Lançada errada", dueDate: "2999-01-01" })).json() as { id: string; version: number };
+  assert.equal((await api(`/expenses/${toVoid.id}/void`, "admin", "POST", { reason: "Duplicada" })).status, 403);
+  assert.equal((await api(`/expenses/${toVoid.id}/void`, "platform_admin", "POST", { reason: "" })).status, 400, "motivo obrigatório");
+  const voided = await api(`/expenses/${toVoid.id}/void`, "platform_admin", "POST", { reason: "Lançada em duplicidade" });
+  assert.equal(voided.status, 200);
+  assert.equal((await voided.json() as { status: string }).status, "voided");
+  assert.deepEqual(await listed("voided"), [toVoid.id]);
+  assert.deepEqual(await listed("open"), []);
+  assert.equal((await api(`/expenses/${toVoid.id}`, "platform_admin", "PATCH", { ...base, dueDate: "2999-01-01", version: 2 })).status, 409, "anulada não edita");
+  assert.equal((await api(`/expenses/${toVoid.id}/void`, "platform_admin", "POST", { reason: "De novo" })).status, 409);
+
+  const audit = await pool.query<{ actor_user_id: string; details: Record<string, unknown> }>(
+    "SELECT actor_user_id, details FROM audit_events WHERE action = 'expense_voided' AND target_id = $1", [toVoid.id]
+  );
+  assert.equal(audit.rows[0].actor_user_id, users.platform_admin.id);
+  assert.deepEqual(audit.rows[0].details, { supplier: "Lançada errada", amount: 300, reason: "Lançada em duplicidade" });
+});

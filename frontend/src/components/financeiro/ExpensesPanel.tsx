@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { Ban, CircleCheck, Pencil, Plus } from "lucide-react";
 import { useCachedFetch } from "../../hooks/useCachedFetch";
 import Button from "../ui/Button";
 import Segmented from "../ui/Segmented";
 import StatusChip from "../ui/StatusChip";
 import { cx } from "../ui/cx";
+import ExpenseActionDialog, { type ExpenseAction } from "./ExpenseActionDialog";
 import ExpenseSheet from "./ExpenseSheet";
 import { EXPENSE_CATEGORY_LABELS, EXPENSE_STATUS, type Expense, type ExpenseStatus } from "./expenses-data";
 import { brl, formatDay, type Season } from "./financeiro-data";
@@ -33,6 +34,7 @@ interface ExpensesPanelProps {
 export default function ExpensesPanel({ season, seasons, onChanged }: ExpensesPanelProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [sheet, setSheet] = useState<{ open: boolean; expense: Expense | null }>({ open: false, expense: null });
+  const [action, setAction] = useState<ExpenseAction | null>(null);
   const url = `/api/expenses?seasonId=${season.id}${filter === "all" ? "" : `&status=${filter}`}`;
   const expenses = useCachedFetch<Expense[]>(url, { cacheKey: `financeiro:${url}` });
 
@@ -90,14 +92,25 @@ export default function ExpensesPanel({ season, seasons, onChanged }: ExpensesPa
                     <td className="py-2.5 pr-3">
                       <span className="flex flex-col items-start gap-0.5">
                         <StatusChip tone={status.tone}>{status.label}</StatusChip>
-                        {expense.paidOn && <span className="font-mono text-xs text-fg-3">em {formatDay(expense.paidOn)}</span>}
+                        {expense.paidOn && !voided && <span className="font-mono text-xs text-fg-3">em {formatDay(expense.paidOn)}</span>}
+                        {voided && expense.voidReason && <span className="text-xs text-fg-3">{expense.voidReason}</span>}
                       </span>
                     </td>
                     <td className="py-2.5">
                       <span className="flex justify-end gap-1">
+                        {(expense.status === "open" || expense.status === "overdue") && (
+                          <Button size="sm" variant="ghost" aria-label={`Marcar como paga a despesa de ${expense.supplier}`} onClick={() => setAction({ kind: "pay", expense })}>
+                            <CircleCheck aria-hidden="true" /><span className="max-[1279px]:hidden">Paga</span>
+                          </Button>
+                        )}
                         {!voided && (
                           <Button size="sm" variant="ghost" aria-label={`Editar a despesa de ${expense.supplier}`} onClick={() => setSheet({ open: true, expense })}>
-                            <Pencil aria-hidden="true" /><span className="max-[599px]:hidden">Editar</span>
+                            <Pencil aria-hidden="true" /><span className="max-[1279px]:hidden">Editar</span>
+                          </Button>
+                        )}
+                        {!voided && (
+                          <Button size="sm" variant="ghost" aria-label={`Anular a despesa de ${expense.supplier}`} onClick={() => setAction({ kind: "void", expense })}>
+                            <Ban aria-hidden="true" /><span className="max-[1279px]:hidden">Anular</span>
                           </Button>
                         )}
                       </span>
@@ -110,6 +123,7 @@ export default function ExpensesPanel({ season, seasons, onChanged }: ExpensesPa
         </div>
       )}
 
+      <ExpenseActionDialog action={action} onClose={() => setAction(null)} onDone={changed} />
       <ExpenseSheet
         open={sheet.open}
         expense={sheet.expense}

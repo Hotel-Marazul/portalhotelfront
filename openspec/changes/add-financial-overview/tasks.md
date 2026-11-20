@@ -19,7 +19,7 @@
   - Backend: `GET /api/expenses` com filtro de situação, `POST /api/expenses` e `PATCH /api/expenses/:id` com controle de versão. `expense_created` e `expense_updated` no histórico, só com os campos que mudaram.
   - Frontend: lista de despesas com filtros e o `Sheet` "Nova despesa"/"Editar", com a temporada atual já preenchida.
   - Verificar: lançada aparece em a pagar, categoria fora da lista dá 400, versão velha dá 409, falha no histórico desfaz.
-- [ ] 3.2 Pagar e anular.
+- [x] 3.2 Pagar e anular.
   - `paidOn` na edição. `POST /api/expenses/:id/void` com motivo grava `expense_voided`, e uma despesa anulada não pode mais ser editada (409).
   - Frontend: ação "Marcar como paga" com a data, "Anular" com motivo num diálogo, e a situação de cada linha (a pagar, vencida, paga, anulada).
   - Verificar: vencida sai de a pagar, paga entra em despesas pagas, anulada sai das somas e editar depois dá 409.

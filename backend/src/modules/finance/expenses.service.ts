@@ -154,3 +154,23 @@ export async function updateExpense(actor: AuditActor, id: string, body: UpdateE
     return toExpense(await loadExpense(client, id, false), hotelToday());
   });
 }
+
+/** Anular tira a despesa das somas e a guarda com quem, quando e por quê. Não volta atrás. */
+export async function voidExpense(actor: AuditActor, id: string, reason: string): Promise<Expense> {
+  return inTransaction(async (client) => {
+    const current = await loadExpense(client, id, true);
+    if (current.voided_at) throw new HttpError(409, "Essa despesa já foi anulada.");
+    await client.query(
+      `UPDATE expenses
+       SET voided_at = now(), voided_by = $2, void_reason = $3, version = version + 1, updated_at = now()
+       WHERE id = $1`,
+      [id, actor.userId, reason]
+    );
+    await recordAudit(client, actor, {
+      action: "expense_voided",
+      target: { type: "expense", id },
+      details: { supplier: current.supplier, amount: money(current.amount), reason }
+    });
+    return toExpense(await loadExpense(client, id, false), hotelToday());
+  });
+}
