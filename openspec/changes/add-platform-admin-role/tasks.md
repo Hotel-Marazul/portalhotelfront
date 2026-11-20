@@ -49,5 +49,5 @@
   - `.mente/dominio/reservas-regras-negocio.md`: os três perfis e o que cada um vê.
   - `.mente/tecnico/arquitetura-decisoes.md`: entrada sobre `platform_admin`, a sessão conferida no banco, o histórico e o `UPDATE` de rollback.
   - Verificar: `openspec validate add-platform-admin-role --strict` passa.
-- [ ] 6.2 Rodar `openspec-observe` e depois `openspec-verify`, e gravar `verification.md` aprovado.
+- [x] 6.2 Rodar `openspec-observe` e depois `openspec-verify`, e gravar `verification.md` aprovado.
   - Antes de arquivar, `deactivate-instead-of-delete` já precisa estar arquivada, porque as duas mexem no mesmo requisito de `production-security`.
