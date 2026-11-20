@@ -14,7 +14,7 @@
 
 ## 3. Despesas
 
-- [ ] 3.1 Lançar e editar despesa.
+- [x] 3.1 Lançar e editar despesa.
   - Banco: tabela `expenses` com categoria em lista fixa, `amount > 0`, `version` e os campos de anulação.
   - Backend: `GET /api/expenses` com filtro de situação, `POST /api/expenses` e `PATCH /api/expenses/:id` com controle de versão. `expense_created` e `expense_updated` no histórico, só com os campos que mudaram.
   - Frontend: lista de despesas com filtros e o `Sheet` "Nova despesa"/"Editar", com a temporada atual já preenchida.

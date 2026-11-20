@@ -140,3 +140,52 @@ test("resumo: recebido das reservas da temporada e a receber", async () => {
   assert.equal((await api(`/finance/summary?seasonId=${randomUUID()}`)).status, 404);
   assert.equal((await api("/finance/summary?seasonId=nao-e-uuid")).status, 400);
 });
+
+test("despesas: lançar, editar com versão e histórico", async () => {
+  const season = await (await api("/seasons", "platform_admin", "POST", { name: "Verão 2042/43", startsOn: "2042-12-01", endsOn: "2043-03-01" })).json() as { id: string };
+  const body = { seasonId: season.id, supplier: "Elétrica Praia", category: "maintenance", description: "Troca de disjuntor", invoiceDate: "2042-11-20", amount: 500, dueDate: "2999-01-01" };
+
+  assert.equal((await api("/expenses", "admin", "POST", body)).status, 403, "Gerente não lança");
+  assert.equal((await api("/expenses", "platform_admin", "POST", { ...body, category: "festa" })).status, 400, "categoria fora da lista");
+  assert.equal((await api("/expenses", "platform_admin", "POST", { ...body, amount: 0 })).status, 400, "total zero");
+  assert.equal((await api("/expenses", "platform_admin", "POST", { ...body, amount: 10.555 })).status, 400, "três casas");
+  assert.equal((await api("/expenses", "platform_admin", "POST", { ...body, seasonId: randomUUID() })).status, 400, "temporada inexistente");
+
+  const created = await api("/expenses", "platform_admin", "POST", body);
+  assert.equal(created.status, 201);
+  const expense = await created.json() as { id: string; status: string; amount: number; version: number; seasonName: string };
+  assert.deepEqual([expense.status, expense.amount, expense.version, expense.seasonName], ["open", 500, 1, "Verão 2042/43"]);
+
+  const open = await (await api(`/expenses?seasonId=${season.id}&status=open`)).json() as Array<{ id: string }>;
+  assert.deepEqual(open.map((item) => item.id), [expense.id], "aparece em a pagar");
+  assert.equal(((await (await api(`/expenses?seasonId=${season.id}&status=overdue`)).json()) as unknown[]).length, 0);
+
+  const edited = await api(`/expenses/${expense.id}`, "platform_admin", "PATCH", { ...body, amount: 520.5, version: 1 });
+  assert.equal(edited.status, 200);
+  assert.equal((await edited.json() as { version: number }).version, 2);
+  const stale = await api(`/expenses/${expense.id}`, "platform_admin", "PATCH", { ...body, amount: 999, version: 1 });
+  assert.equal(stale.status, 409, "versão velha");
+  const amount = await pool.query<{ amount: string }>("SELECT amount::text FROM expenses WHERE id = $1", [expense.id]);
+  assert.equal(amount.rows[0].amount, "520.50", "a alteração do outro continua");
+
+  const audit = await pool.query<{ action: string; details: Record<string, unknown> }>(
+    "SELECT action, details FROM audit_events WHERE target_type = 'expense' AND target_id = $1 ORDER BY occurred_at", [expense.id]
+  );
+  assert.deepEqual(audit.rows.map((row) => row.action), ["expense_created", "expense_updated"]);
+  assert.deepEqual(audit.rows[1].details, { supplier: "Elétrica Praia", changes: { amount: { before: 500, after: 520.5 } } });
+
+  // Falha ao gravar o histórico: nada é gravado.
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION audit_events_fail() RETURNS trigger AS $$
+    BEGIN RAISE EXCEPTION 'falha simulada do histórico'; END $$ LANGUAGE plpgsql;
+    CREATE TRIGGER audit_events_fail BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION audit_events_fail();
+  `);
+  try {
+    assert.equal((await api("/expenses", "platform_admin", "POST", { ...body, supplier: "Sem histórico" })).status, 500);
+    assert.equal((await api(`/expenses/${expense.id}`, "platform_admin", "PATCH", { ...body, amount: 1, version: 2 })).status, 500);
+  } finally {
+    await pool.query("DROP TRIGGER IF EXISTS audit_events_fail ON audit_events; DROP FUNCTION IF EXISTS audit_events_fail();");
+  }
+  assert.equal((await pool.query("SELECT 1 FROM expenses WHERE supplier = 'Sem histórico'")).rowCount, 0);
+  assert.equal((await pool.query<{ amount: string }>("SELECT amount::text FROM expenses WHERE id = $1", [expense.id])).rows[0].amount, "520.50");
+});

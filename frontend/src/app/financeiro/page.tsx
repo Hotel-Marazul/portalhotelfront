@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CalendarRange, Pencil, Plus } from "lucide-react";
 import SeasonSheet from "../../components/financeiro/SeasonSheet";
 import SummaryKpis from "../../components/financeiro/SummaryKpis";
+import ExpensesPanel from "../../components/financeiro/ExpensesPanel";
 import { seasonPeriod, type FinanceSummary, type Season, type SeasonList } from "../../components/financeiro/financeiro-data";
 import Button from "../../components/ui/Button";
 import Select from "../../components/ui/Select";
@@ -69,6 +70,7 @@ export default function FinanceiroPage() {
       )}
 
       {allowed && season && <SummaryKpis summary={summary.data} status={summaryStatus} />}
+      {allowed && season && <ExpensesPanel key={season.id} season={season} seasons={seasons} onChanged={summary.refetch} />}
 
       {allowed && list.data && seasons.length === 0 && (
         <section className="flex flex-1 flex-col items-center justify-center gap-3 rounded-block border border-dashed border-border px-6 py-12 text-center">
