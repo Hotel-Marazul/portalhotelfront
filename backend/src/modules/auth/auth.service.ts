@@ -3,6 +3,8 @@ import { query } from "../../db/client.js";
 import { HttpError } from "../../utils/http-error.js";
 import { signAccessToken } from "../../utils/jwt.js";
 import type { UserRole } from "../../types/auth.js";
+import { recordLoginAttempt } from "../audit/audit.service.js";
+import type { LoginFailureReason } from "../audit/audit.types.js";
 
 // Hash de uma senha aleatória descartada. Com e-mail inexistente o login compara
 // contra ele, para o tempo de resposta não revelar quais e-mails existem.
@@ -17,7 +19,7 @@ interface UserRow {
   session_version: number;
 }
 
-export async function login(email: string, password: string) {
+export async function login(email: string, password: string, origin: { ip: string | null; userAgent: string | null }) {
   const users = await query<UserRow>(
     `
       SELECT id, email, password_hash, role, active, session_version
@@ -32,8 +34,18 @@ export async function login(email: string, password: string) {
   const validPassword = await bcrypt.compare(password, user?.password_hash ?? DUMMY_PASSWORD_HASH);
   // Desativado recebe a mesma resposta de senha errada: não revela que a conta existe.
   if (!user || !validPassword || !user.active) {
+    const reason: LoginFailureReason = !user ? "unknown_email" : !validPassword ? "wrong_password" : "inactive";
+    await recordLoginAttempt(
+      { userId: user?.id ?? null, email: user?.email ?? email, ...origin },
+      { action: "login_failed", target: user ? { type: "user", id: user.id } : null, details: { reason } }
+    );
     throw new HttpError(401, "Credenciais inválidas.");
   }
+
+  await recordLoginAttempt(
+    { userId: user.id, email: user.email, ...origin },
+    { action: "login_succeeded", target: { type: "user", id: user.id } }
+  );
 
   const token = signAccessToken({
     id: user.id,

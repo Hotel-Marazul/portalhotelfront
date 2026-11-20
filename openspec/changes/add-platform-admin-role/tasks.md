@@ -16,7 +16,7 @@
 
 ## 3. Registro de acessos
 
-- [ ] 3.1 Criar a tabela `audit_events` e registrar os logins.
+- [x] 3.1 Criar a tabela `audit_events` e registrar os logins.
   - O login registra certo e errado, com IP e navegador resumido, em melhor esforço, e atualiza `last_login_at`.
   - Verificar em `tests/integration/access-history.test.ts`: senha errada e login certo geram registro sem senha nem token, e uma falha ao gravar o registro não impede o login.
 

@@ -8,6 +8,7 @@ import { migrateRoomInventorySchema } from "./room-inventory-schema.js";
 import { migrateRoomHousekeepingSchema } from "./room-housekeeping-schema.js";
 import { migrateRecordDeactivationSchema } from "./record-deactivation-schema.js";
 import { migrateUserAdministrationSchema } from "./user-administration-schema.js";
+import { migrateAuditEventsSchema } from "./audit-events-schema.js";
 import { migrateManagementGoalsSchema } from "./management-goals-schema.js";
 
 import { migrateWhatsappKnowledgeSchema } from "./whatsapp-knowledge-schema.js";
@@ -852,6 +853,7 @@ export async function initializeDatabase() {
   await migrateLegacyUserRoles();
   await migratePlatformAdminRole();
   await migrateUserAdministrationSchema();
+  await migrateAuditEventsSchema();
   await migrateReservationPricingSchema();
   await migrateSeasonalPricingSchema();
   await migrateRatePlansSchema();

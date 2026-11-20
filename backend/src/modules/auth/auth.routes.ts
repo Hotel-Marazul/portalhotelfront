@@ -23,7 +23,10 @@ authRouter.post(
   loginRateLimit,
   validate({ body: loginBodySchema }),
   asyncHandler(async (req, res) => {
-    const result = await login(req.body.email, req.body.password);
+    const result = await login(req.body.email, req.body.password, {
+      ip: req.ip ?? null,
+      userAgent: req.get("user-agent") ?? null
+    });
     const { token, ...publicResult } = result;
 
     res.cookie(env.AUTH_COOKIE_NAME, token, {
