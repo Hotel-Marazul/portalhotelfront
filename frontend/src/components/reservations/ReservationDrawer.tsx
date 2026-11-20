@@ -22,6 +22,7 @@ import { toast } from "../ui/Toast";
 import { cx } from "../ui/cx";
 import GuestListEditor from "./GuestListEditor";
 import ReservaHistorico from "../reserva/ReservaHistorico";
+import ReservaConsumos from "../consumos/ReservaConsumos";
 import ReservaPagamentos, { type PaymentFormState } from "../reserva/ReservaPagamentos";
 import ReservaResumo, { type MealPlan } from "../reserva/ReservaResumo";
 import {
@@ -48,7 +49,7 @@ interface ReservationDrawerProps {
   onStatusChange: (reservationId: string, status: ReservationStatus) => Promise<void>;
 }
 
-type TabKey = "resumo" | "hospedes" | "pagamentos" | "historico";
+type TabKey = "resumo" | "hospedes" | "consumos" | "pagamentos" | "historico";
 
 // A lista não traz os agregados financeiros; o detalhe (GET por id, transições, pagamentos) traz.
 const isDetail = (reservation: ReservationDto) => typeof reservation.totalPaid === "number" && Array.isArray(reservation.payments);
@@ -216,6 +217,19 @@ export default function ReservationDrawer({
       discountAmount: Number(discountAmount || 0),
       ...(priceOverrideReason.trim() ? { priceOverrideReason: priceOverrideReason.trim() } : {})
     } : null);
+
+  // Depois de lançar ou cancelar consumo, o saldo da reserva muda: relê o detalhe.
+  async function refreshDetail() {
+    if (!reservation) return;
+    try {
+      const response = await apiClient.get<ReservationDto>(`/api/reservations/${reservation.id}`);
+      if (!isDetail(response.data)) return;
+      setDetail(response.data);
+      setPayments(response.data.payments ?? []);
+    } catch {
+      // A aba Pagamentos mostra o erro na próxima leitura; o consumo já foi gravado.
+    }
+  }
 
   if (!reservation) return null;
 
@@ -527,6 +541,7 @@ export default function ReservationDrawer({
             <TabsList variant="line" aria-label="Partes da reserva" className="-mx-6 overflow-x-auto px-4">
               <TabsTrigger value="resumo">Resumo</TabsTrigger>
               <TabsTrigger value="hospedes">Hóspedes <span className="font-mono">{people}</span></TabsTrigger>
+              <TabsTrigger value="consumos">Consumos</TabsTrigger>
               <TabsTrigger value="pagamentos">
                 Pagamentos{summary && summary.balance > 0 && status !== "Cancelada" ? " · saldo" : ""}
               </TabsTrigger>
@@ -548,6 +563,10 @@ export default function ReservationDrawer({
               readonly={!editing}
               holderName={current.client?.fullName || current.client?.name || "Cliente"}
             />
+          </TabsContent>
+
+          <TabsContent value="consumos">
+            <ReservaConsumos reservationId={reservation.id} status={status} guestName={clientName} onChanged={() => void refreshDetail()} />
           </TabsContent>
 
           <TabsContent value="pagamentos">

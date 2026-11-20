@@ -20,3 +20,15 @@ test('histórico: mudança de preço de item', async () => {
     action: 'consumption_item_changed', details: { name: 'Coca-Cola lata 350 ml', changes: { unitPrice: { before: 7, after: 8 } } } };
   assert.match(describeAuditEvent(event), /^Coca-Cola lata 350 ml · Preço: R\$\s?7,00 → R\$\s?8,00$/);
 });
+
+test('lançamento: andamento, quantidade e valor em centavos', async () => {
+  const { canLaunchConsumption, clampQuantity, launchAmount } = await import('../src/components/consumos/consumos-data.ts');
+  assert.equal(canLaunchConsumption('EmAndamento'), true);
+  assert.equal(canLaunchConsumption('Concluída'), true);
+  assert.equal(canLaunchConsumption('Confirmada'), false);
+  assert.equal(canLaunchConsumption('Cancelada'), false);
+  assert.equal(clampQuantity(0), 1);
+  assert.equal(clampQuantity(150), 99);
+  assert.equal(launchAmount(7, 2), 14);
+  assert.equal(launchAmount(0.1, 3), 0.3);
+});

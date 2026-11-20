@@ -89,3 +89,88 @@ test("itens de consumo: iniciais, só o Gerente escreve, preço no histórico", 
   assert.deepEqual(afterBoot.rows.map((row) => row.active), [false]);
   assert.equal((await api(`/consumption-items/${water.id}/reactivate`, "admin", "POST")).status, 200);
 });
+
+async function reservationFixture(status: string, total = 500) {
+  const categoryId = randomUUID(), roomId = randomUUID(), clientId = randomUUID(), reservationId = randomUUID();
+  await pool.query("INSERT INTO categories (id, name, price, single_price, couple_price) VALUES ($1, $2, 100, 100, 100)", [categoryId, `Consumo ${categoryId}`]);
+  await pool.query("INSERT INTO rooms (id, number, type, capacity, daily_price, status, category_id) VALUES ($1, $2, 'Teste', 2, 100, 'Disponível', $3)",
+    [roomId, Math.floor(Math.random() * 1e8), categoryId]);
+  await pool.query("INSERT INTO clients (id, full_name, cpf, email, fone) VALUES ($1, 'Hóspede Consumo', $2, $3, '00000000000')",
+    [clientId, String(Math.floor(Math.random() * 1e11)).padStart(11, "0"), `consumo-${clientId}@example.test`]);
+  await pool.query(
+    `INSERT INTO reservations (id, room_id, client_id, check_in_date, check_out_date, status, total_price)
+     VALUES ($1, $2, $3, now() - interval '1 day', now() + interval '1 day', $4, $5)`,
+    [reservationId, roomId, clientId, status, total]
+  );
+  return reservationId;
+}
+
+async function itemByName(name: string) {
+  return ((await (await api("/consumption-items", "receptionist")).json()) as Item[]).find((item) => item.name === name)!;
+}
+
+type Launch = { id: string; itemName: string; unitPrice: number; quantity: number; amount: number; cancelledAt: string | null; cancelReason: string | null; createdBy: string | null };
+
+test("lançar e cancelar consumo na reserva", async () => {
+  const hosted = await reservationFixture("EmAndamento");
+  const can = await itemByName("Coca-Cola lata 350 ml");
+  const launch = (reservationId: string, body: Record<string, unknown>, role: Role = "receptionist") =>
+    api(`/reservations/${reservationId}/consumptions`, role, "POST", { idempotencyKey: randomUUID(), ...body });
+
+  const two = await launch(hosted, { itemId: can.id, quantity: 2 });
+  assert.equal(two.status, 201);
+  const first = await two.json() as Launch;
+  assert.deepEqual([first.itemName, first.unitPrice, first.quantity, first.amount, first.createdBy], ["Coca-Cola lata 350 ml", 7, 2, 14, "Consumo receptionist"]);
+
+  // Preço congelado: muda para 8 e o próximo sai a 8.
+  assert.equal((await api(`/consumption-items/${can.id}`, "admin", "PUT", { name: can.name, unitPrice: 8 })).status, 200);
+  const next = await (await launch(hosted, { itemId: can.id, quantity: 1 })).json() as Launch;
+  assert.equal(next.unitPrice, 8);
+  let list = await (await api(`/reservations/${hosted}/consumptions`, "receptionist")).json() as { items: Launch[]; total: number };
+  assert.deepEqual(list.items.map((item) => item.amount), [14, 8]);
+  assert.equal(list.total, 22);
+  assert.equal((await api(`/consumption-items/${can.id}`, "admin", "PUT", { name: can.name, unitPrice: 7 })).status, 200);
+
+  // Duplo clique: mesma chave, um lançamento só.
+  const key = randomUUID();
+  const water = await itemByName("Água mineral 500 ml");
+  const [a, b] = await Promise.all([
+    launch(hosted, { itemId: water.id, quantity: 1, idempotencyKey: key }),
+    launch(hosted, { itemId: water.id, quantity: 1, idempotencyKey: key })
+  ]);
+  assert.deepEqual([a.status, b.status].sort(), [200, 201]);
+  assert.equal((await launch(hosted, { itemId: water.id, quantity: 3, idempotencyKey: key })).status, 409, "mesma chave, outro conteúdo");
+
+  // Andamento: só hospedada ou concluída.
+  for (const status of ["Pendente", "Confirmada", "Cancelada"]) {
+    const reservation = await reservationFixture(status);
+    assert.equal((await launch(reservation, { itemId: can.id, quantity: 1 })).status, 409, status);
+  }
+  const finished = await reservationFixture("Concluída");
+  assert.equal((await launch(finished, { itemId: can.id, quantity: 1 })).status, 201, "frigobar conferido na saída");
+
+  // Item desativado: 400 no lançamento, os antigos continuam.
+  const juice = await (await api("/consumption-items", "admin", "POST", { name: `Suco ${randomUUID().slice(0, 6)}`, unitPrice: 9 })).json() as Item;
+  assert.equal((await launch(hosted, { itemId: juice.id, quantity: 1 })).status, 201);
+  assert.equal((await api(`/consumption-items/${juice.id}/deactivate`, "admin", "POST")).status, 200);
+  assert.equal((await launch(hosted, { itemId: juice.id, quantity: 1 })).status, 400);
+  assert.equal((await launch(hosted, { itemId: can.id, quantity: 100 })).status, 400, "quantidade acima de 99");
+
+  // Cancelar com motivo: sai do total, fica listado.
+  assert.equal((await api(`/reservations/${hosted}/consumptions/${first.id}/cancel`, "receptionist", "POST", { reason: "" })).status, 400);
+  const cancelled = await api(`/reservations/${hosted}/consumptions/${first.id}/cancel`, "receptionist", "POST", { reason: "lançado no quarto errado" });
+  assert.equal(cancelled.status, 200);
+  assert.equal((await api(`/reservations/${hosted}/consumptions/${first.id}/cancel`, "admin", "POST", { reason: "de novo" })).status, 409);
+  list = await (await api(`/reservations/${hosted}/consumptions`, "receptionist")).json() as { items: Launch[]; total: number };
+  const gone = list.items.find((item) => item.id === first.id)!;
+  assert.equal(gone.cancelReason, "lançado no quarto errado");
+  assert.ok(gone.cancelledAt);
+  assert.equal(list.total, 8 + 5 + 9, "lata a 8, água e suco; as duas latas canceladas saem");
+
+  const events = await pool.query<{ action: string; reason: string | null }>(
+    "SELECT action, reason FROM reservation_events WHERE reservation_id = $1 AND action LIKE 'consumption_%' ORDER BY created_at", [hosted]
+  );
+  assert.equal(events.rows.filter((row) => row.action === "consumption_added").length, 4);
+  assert.deepEqual(events.rows.filter((row) => row.action === "consumption_cancelled").map((row) => row.reason), ["lançado no quarto errado"]);
+  assert.equal((await api(`/reservations/${randomUUID()}/consumptions`, "receptionist")).status, 404);
+});

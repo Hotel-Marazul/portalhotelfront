@@ -29,3 +29,40 @@ export function validateItemForm(name: string, price: string): { ok: true; body:
   if (errors.name || errors.price || unitPrice === null) return { ok: false, errors };
   return { ok: true, body: { name: name.trim(), unitPrice } };
 }
+
+export interface ConsumptionLaunch {
+  id: string;
+  itemId: string;
+  itemName: string;
+  unitPrice: number;
+  quantity: number;
+  amount: number;
+  createdAt: string;
+  createdBy: string | null;
+  cancelledAt: string | null;
+  cancelledBy: string | null;
+  cancelReason: string | null;
+}
+
+export interface ConsumptionList {
+  items: ConsumptionLaunch[];
+  /** Soma dos não cancelados. */
+  total: number;
+}
+
+export const MAX_QUANTITY = 99;
+
+/** Consumo só depois do check-in: hospedada ou concluída. */
+export function canLaunchConsumption(status: string | null | undefined): boolean {
+  return status === "EmAndamento" || status === "Concluída" || status === "Concluida";
+}
+
+export function clampQuantity(value: number): number {
+  if (!Number.isFinite(value)) return 1;
+  return Math.min(MAX_QUANTITY, Math.max(1, Math.round(value)));
+}
+
+/** Valor em centavos para não errar 3 × 0,10. */
+export function launchAmount(unitPrice: number, quantity: number): number {
+  return (Math.round(unitPrice * 100) * quantity) / 100;
+}

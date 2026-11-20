@@ -4,7 +4,10 @@ import { validate } from "../../middlewares/validate.js";
 import { canManage } from "../../types/auth.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { auditActor } from "../audit/audit.service.js";
-import { itemBodySchema, itemIdParamSchema, itemsQuerySchema } from "./consumptions.schema.js";
+import {
+  cancelBodySchema, consumptionParamSchema, itemBodySchema, itemIdParamSchema, itemsQuerySchema, launchBodySchema, reservationParamSchema
+} from "./consumptions.schema.js";
+import { cancelConsumption, launchConsumption, listLaunches } from "./launches.service.js";
 import { createItem, listItems, setItemActive, updateItem } from "./items.service.js";
 
 export const consumptionsRouter = Router();
@@ -38,3 +41,29 @@ for (const [path, active] of [["deactivate", false], ["reactivate", true]] as co
     })
   );
 }
+
+// Lançar e cancelar consumo: qualquer perfil, com o registro no histórico da reserva.
+consumptionsRouter.get(
+  "/reservations/:id/consumptions",
+  validate({ params: reservationParamSchema }),
+  asyncHandler(async (req, res) => {
+    res.json(await listLaunches(req.params.id));
+  })
+);
+
+consumptionsRouter.post(
+  "/reservations/:id/consumptions",
+  validate({ params: reservationParamSchema, body: launchBodySchema }),
+  asyncHandler(async (req, res) => {
+    const { launch, created } = await launchConsumption(req.user?.id ?? null, req.params.id, req.body);
+    res.status(created ? 201 : 200).json(launch);
+  })
+);
+
+consumptionsRouter.post(
+  "/reservations/:id/consumptions/:consumptionId/cancel",
+  validate({ params: consumptionParamSchema, body: cancelBodySchema }),
+  asyncHandler(async (req, res) => {
+    res.json(await cancelConsumption(req.user?.id ?? null, req.params.id, req.params.consumptionId, req.body.reason));
+  })
+);

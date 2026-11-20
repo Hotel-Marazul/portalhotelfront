@@ -206,6 +206,8 @@ const AUDIT_ACTIONS: Record<string, string> = {
   cancelled: "Reserva cancelada",
   payment_recorded: "Pagamento registrado",
   payment_reversed: "Pagamento estornado",
+  consumption_added: "Consumo lançado",
+  consumption_cancelled: "Consumo cancelado",
 };
 
 const AUDIT_ACTORS: Record<string, string> = {

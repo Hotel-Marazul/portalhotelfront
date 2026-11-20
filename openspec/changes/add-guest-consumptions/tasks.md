@@ -8,7 +8,7 @@
 
 ## 2. Lançamento
 
-- [ ] 2.1 Lançar e cancelar consumo na reserva.
+- [x] 2.1 Lançar e cancelar consumo na reserva.
   - Banco: `reservation_consumptions` e a view `reservation_consumption_totals`.
   - Backend: `GET/POST /api/reservations/:id/consumptions` e `POST …/:consumptionId/cancel`, com a reserva travada, status `EmAndamento` ou `Concluída`, idempotência e `consumption_added`/`consumption_cancelled` em `reservation_events`.
   - Frontend: aba "Consumos" na reserva aberta, com a lista, o total, "Lançar consumo" e "Cancelar" com motivo.
