@@ -247,6 +247,30 @@ transação.
 **Rotas.** Todas com `requireRole("platform_admin")`: `/api/seasons`,
 `/api/finance/summary`, `/api/expenses` e `/api/expenses/:id/void`.
 
+## ADR-014: Consumo na conta da reserva, fora do total_price
+
+**Data:** 2026-11-19
+**Status:** Implementado (change `add-guest-consumptions`)
+
+**Tabelas.** `consumption_items` (catálogo, desativação, nome único sem caixa) e
+`reservation_consumptions` (nome, preço, quantidade e valor congelados no lançamento,
+chave de idempotência por reserva, cancelamento com motivo). Os três itens iniciais só
+entram com o catálogo vazio, então um item renomeado ou desativado não volta.
+
+**Conta = `total_price` + consumos.** O consumo não é somado em `total_price`, que vem
+de `calculateReservationTotal` e alimenta a receita por noite da Gestão. A view
+`reservation_consumption_totals` (uma linha por reserva, só não cancelados) é a única
+fonte do total de consumo. Usam a view: o detalhe da reserva (`consumptionsTotal`,
+`balanceDue`, `financialException`), o limite do pagamento, `balances()` da Gestão, o
+a receber do Financeiro e o diagnóstico de pagamento a mais. Ela entra por `LEFT JOIN`,
+nunca juntando `reservation_consumptions` direto com `reservation_payments`, o que
+multiplicaria as linhas.
+
+**Lançamento.** A reserva é travada (`FOR UPDATE`) e o status conferido (`EmAndamento`
+ou `Concluída`). A mesma chave devolve o lançamento existente (200), e a mesma chave
+com outro conteúdo dá 409. Os eventos vão para `reservation_events`, não para
+`audit_events`, que fica com o catálogo (`consumption_item_changed`).
+
 ## Padrão de transação DB (referência)
 
 ```typescript

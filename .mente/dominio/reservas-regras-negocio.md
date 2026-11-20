@@ -138,6 +138,25 @@ original, com motivo e autoria. `totalPaid` e `balanceDue` são agregados pelo
 backend em centavos; reservas legadas com excesso aparecem como
 `financialException` e não são reparadas automaticamente.
 
+## Consumos do hóspede
+
+- **Item de consumo:** nome e preço, cadastrados pelo Gerente e pelo Administrador em
+  Tarifas → Itens de consumo. Itens iniciais: Água mineral 500 ml (R$ 5,00), Coca-Cola
+  lata 350 ml (R$ 7,00) e Coca-Cola 600 ml (R$ 10,00). Item não é apagado: desativado,
+  some do lançamento. Mudar o preço fica no Histórico do Administrador.
+- **Lançamento:** item e quantidade (1 a 99), lançado por qualquer perfil na aba
+  Consumos da reserva ou pelo botão "Consumo" no Hoje. Só com a reserva **Hospedada**
+  ou **Concluída** (frigobar conferido na saída). Guarda o nome e o preço do momento:
+  mudar o preço depois não altera o que já foi lançado.
+- **Cancelamento:** qualquer perfil cancela com motivo. O lançamento fica listado como
+  cancelado, com quem e quando, e sai da conta. Não volta.
+- **Conta da reserva:** diárias (`total_price`) + consumos não cancelados. É a base do
+  saldo, do limite de pagamento e do "a receber" da Gestão e do Financeiro. A receita,
+  a diária média e o RevPAR continuam só com as diárias. Pagar o consumo é um
+  pagamento comum na aba Pagamentos.
+- Lançamento e cancelamento ficam no histórico da reserva (`consumption_added` e
+  `consumption_cancelled`). Não há estoque.
+
 ## Consultas e indicadores
 
 Listas de reservas e clientes usam `page`/`pageSize` com teto, total e ordenação

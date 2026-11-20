@@ -29,7 +29,7 @@
 
 ## 5. Documentação e fechamento
 
-- [ ] 5.1 Registrar o vocabulário e a decisão.
+- [x] 5.1 Registrar o vocabulário e a decisão.
   - `.mente/dominio/reservas-regras-negocio.md`: item de consumo, lançamento, cancelamento e conta da reserva.
   - `.mente/tecnico/arquitetura-decisoes.md`: entrada sobre a view de totais e o `total_price` intocado.
   - Verificar: `openspec validate add-guest-consumptions --strict` passa.
