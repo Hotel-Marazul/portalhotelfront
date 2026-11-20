@@ -109,6 +109,18 @@ test("pagamento é idempotente, limitado ao saldo e não muda o status", async (
     const reversals = await pool.query(`SELECT 1 FROM reservation_payments WHERE reservation_id = $1 AND entry_type = 'reversal'`, [reservationId]);
     assert.equal(reversals.rowCount, 1, "o estorno sem histórico não ficou");
 
+    // O Administrador estorna como o Gerente.
+    const owner = await pool.query<{ id: string; email: string }>(`SELECT id, email FROM users WHERE role = 'platform_admin' AND active LIMIT 1`);
+    assert.ok(owner.rows[0]);
+    const ownerReversal = await fetch(`http://127.0.0.1:${address.port}/api/reservations/${reservationId}/payments/${originalPayment.id}/reverse`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${signAccessToken({ ...owner.rows[0], role: "platform_admin" })}` },
+      body: JSON.stringify({ amount: 5, reason: "Ajuste do dono", idempotencyKey: randomUUID() })
+    });
+    assert.equal(ownerReversal.status, 201);
+    const ownerAudit = await pool.query(`SELECT 1 FROM audit_events WHERE action = 'payment_reversed' AND actor_user_id = $1 AND target_id = $2`, [owner.rows[0].id, reservationId]);
+    assert.equal(ownerAudit.rowCount, 1);
+
     const excessiveReversal = await fetch(`http://127.0.0.1:${address.port}/api/reservations/${reservationId}/payments/${originalPayment.id}/reverse`, {
       method: "POST", headers: adminHeaders,
       body: JSON.stringify({ amount: 21, reason: "Estorno acima do restante", idempotencyKey: randomUUID() })
