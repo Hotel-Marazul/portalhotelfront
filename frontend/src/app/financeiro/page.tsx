@@ -6,6 +6,7 @@ import { CalendarRange, Pencil, Plus } from "lucide-react";
 import SeasonSheet from "../../components/financeiro/SeasonSheet";
 import SummaryKpis from "../../components/financeiro/SummaryKpis";
 import ExpensesPanel from "../../components/financeiro/ExpensesPanel";
+import SeasonSidebar from "../../components/financeiro/SeasonSidebar";
 import { seasonPeriod, type FinanceSummary, type Season, type SeasonList } from "../../components/financeiro/financeiro-data";
 import Button from "../../components/ui/Button";
 import Select from "../../components/ui/Select";
@@ -70,7 +71,12 @@ export default function FinanceiroPage() {
       )}
 
       {allowed && season && <SummaryKpis summary={summary.data} status={summaryStatus} />}
-      {allowed && season && <ExpensesPanel key={season.id} season={season} seasons={seasons} onChanged={summary.refetch} />}
+      {allowed && season && (
+        <div className="flex flex-col gap-6 min-[1200px]:min-h-0 min-[1200px]:flex-1 min-[1200px]:flex-row">
+          <ExpensesPanel key={season.id} season={season} seasons={seasons} onChanged={summary.refetch} />
+          <SeasonSidebar summary={summary.data} />
+        </div>
+      )}
 
       {allowed && list.data && seasons.length === 0 && (
         <section className="flex flex-1 flex-col items-center justify-center gap-3 rounded-block border border-dashed border-border px-6 py-12 text-center">

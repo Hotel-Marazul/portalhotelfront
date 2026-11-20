@@ -41,6 +41,23 @@ export interface FinanceSummary {
   /** Saldo das reservas não canceladas da temporada. */
   receivable?: number;
   reservations?: number;
+  /** Recebido menos despesas pagas. */
+  balance?: number;
+  expenses?: {
+    paid: number;
+    open: number;
+    overdue: number;
+    openCount: number;
+    overdueCount: number;
+    byCategory: Array<{ category: string; total: number }>;
+    upcoming: Array<{ id: string; supplier: string; amount: number; dueDate: string; overdue: boolean }>;
+  };
 }
 
 export const brl = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Largura da barra de cada categoria, em % da maior. */
+export function categoryBars(rows: Array<{ category: string; total: number }>): Array<{ category: string; total: number; width: number }> {
+  const max = Math.max(0, ...rows.map((row) => row.total));
+  return rows.map((row) => ({ ...row, width: max > 0 ? Math.max(2, Math.round((row.total / max) * 100)) : 0 }));
+}

@@ -43,9 +43,11 @@ export default function ExpensesPanel({ season, seasons, onChanged }: ExpensesPa
   return (
     <section aria-label="Despesas" className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-3">
           <h2 className="m-0 text-[15px] font-semibold">Despesas</h2>
-          <Segmented label="Situação das despesas" value={filter} onChange={setFilter} options={FILTERS} />
+          <div className="max-w-full overflow-x-auto">
+            <Segmented label="Situação das despesas" value={filter} onChange={setFilter} options={FILTERS} />
+          </div>
         </div>
         <Button variant="primary" onClick={() => setSheet({ open: true, expense: null })}>
           <Plus aria-hidden="true" />Nova despesa

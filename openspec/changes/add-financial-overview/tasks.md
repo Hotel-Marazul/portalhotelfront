@@ -23,7 +23,7 @@
   - `paidOn` na edição. `POST /api/expenses/:id/void` com motivo grava `expense_voided`, e uma despesa anulada não pode mais ser editada (409).
   - Frontend: ação "Marcar como paga" com a data, "Anular" com motivo num diálogo, e a situação de cada linha (a pagar, vencida, paga, anulada).
   - Verificar: vencida sai de a pagar, paga entra em despesas pagas, anulada sai das somas e editar depois dá 409.
-- [ ] 3.3 Despesas no resumo.
+- [x] 3.3 Despesas no resumo.
   - Despesas pagas, a pagar, vencidas, saldo, por categoria e próximos vencimentos em `GET /api/finance/summary`, e as colunas da direita na tela.
   - Rótulos das ações novas na aba Histórico de `/usuarios`.
   - Verificar: o saldo do cenário (R$ 10.000,00 − R$ 3.500,00) dá R$ 6.500,00, e a anulada não entra. No navegador, 1440×900 sem rolar a página e no celular, com `frontend/tests/browser/financeiro.mjs`.

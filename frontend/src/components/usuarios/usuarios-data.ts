@@ -76,6 +76,11 @@ export const AUDIT_ACTION_LABELS = {
   category_price_changed: "Diária alterada",
   pricing_rule_changed: "Regra de preço alterada",
   rate_plan_changed: "Plano tarifário alterado",
+  season_created: "Temporada cadastrada",
+  season_updated: "Temporada alterada",
+  expense_created: "Despesa lançada",
+  expense_updated: "Despesa alterada",
+  expense_voided: "Despesa anulada",
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_ACTION_LABELS;
@@ -119,9 +124,31 @@ const FIELD_LABELS: Record<string, string> = {
   validFrom: "Válido de",
   validUntil: "Válido até",
   minimumNights: "Mínimo de noites",
+  startsOn: "Início",
+  endsOn: "Fim",
+  season: "Temporada",
+  supplier: "Fornecedor",
+  category: "Categoria",
+  description: "Descrição",
+  invoiceDate: "Data da nota",
+  dueDate: "Vencimento",
+  paidOn: "Pago em",
+  amount: "Total",
+};
+
+const EXPENSE_CATEGORY_NAMES: Record<string, string> = {
+  food_beverage: "Alimentos e bebidas",
+  cleaning_laundry: "Limpeza e lavanderia",
+  maintenance: "Manutenção",
+  staff: "Pessoal",
+  utilities: "Energia, água e gás",
+  taxes_fees: "Impostos e taxas",
+  other: "Outros",
 };
 
 const MONEY_FIELDS = new Set(["couplePrice", "singlePrice", "halfBoardPrice", "price", "amount"]);
+const DATE_FIELDS = new Set(["startsOn", "endsOn", "invoiceDate", "dueDate", "paidOn", "validFrom", "validUntil", "rateValidFrom", "rateValidUntil"]);
+const isoToBr = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join("/") : iso;
 
 const money = (value: number) => value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -131,6 +158,8 @@ const AMOUNT_PREFIX = "amount:";
 function formatValue(field: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
   if (field.startsWith(AMOUNT_PREFIX) && typeof value === "number") return money(value);
+  if (field === "category" && typeof value === "string") return EXPENSE_CATEGORY_NAMES[value] ?? value;
+  if (DATE_FIELDS.has(field) && typeof value === "string") return isoToBr(value);
   if (field === "billingMode") return value === "package" ? "pacote" : value === "daily" ? "por diária" : String(value);
   if (field === "role" && typeof value === "string") return ROLE_NAMES[value] ?? value;
   if (MONEY_FIELDS.has(field) && typeof value === "number") return money(value);
@@ -186,6 +215,16 @@ export function describeAuditEvent(event: AuditEventDto): string {
       return [String(details.name ?? ""), describeChanges(details.changes)].filter(Boolean).join(" · ");
     case "pricing_rule_changed":
       return [String(details.label ?? ""), describeChanges(details.changes)].filter(Boolean).join(" · ");
+    case "season_created":
+      return `${String(details.name ?? "")} · ${formatValue("startsOn", details.startsOn)} a ${formatValue("endsOn", details.endsOn)}`;
+    case "season_updated":
+      return [String(details.name ?? ""), describeChanges(details.changes)].filter(Boolean).join(" · ");
+    case "expense_created":
+      return [String(details.supplier ?? ""), formatValue("amount", details.amount), `vence ${formatValue("dueDate", details.dueDate)}`, formatValue("category", details.category)].join(" · ");
+    case "expense_updated":
+      return [String(details.supplier ?? ""), describeChanges(details.changes)].filter(Boolean).join(" · ");
+    case "expense_voided":
+      return [String(details.supplier ?? ""), formatValue("amount", details.amount), typeof details.reason === "string" ? `“${details.reason}”` : ""].filter(Boolean).join(" · ");
     default:
       return "";
   }

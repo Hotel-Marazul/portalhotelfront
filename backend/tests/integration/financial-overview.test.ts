@@ -222,3 +222,37 @@ test("despesas: vencida, paga e anulada", async () => {
   assert.equal(audit.rows[0].actor_user_id, users.platform_admin.id);
   assert.deepEqual(audit.rows[0].details, { supplier: "Lançada errada", amount: 300, reason: "Lançada em duplicidade" });
 });
+
+test("resumo: despesas, saldo, categorias e vencimentos", async () => {
+  const season = await (await api("/seasons", "platform_admin", "POST", { name: "Verão 2046/47", startsOn: "2046-12-01", endsOn: "2047-03-01" })).json() as { id: string };
+  const reservation = await reservationFixture("2047-01-05T17:00:00Z", "Confirmada", 12000);
+  await payment(reservation, 10000, "2046-12-01T12:00:00Z");
+
+  const launch = async (body: Record<string, unknown>) =>
+    (await (await api("/expenses", "platform_admin", "POST", { seasonId: season.id, description: "", invoiceDate: null, ...body })).json()) as { id: string };
+  await launch({ supplier: "Mercado", category: "food_beverage", amount: 2000, dueDate: "2046-12-10", paidOn: "2046-12-09" });
+  await launch({ supplier: "Lavanderia", category: "cleaning_laundry", amount: 1500, dueDate: "2046-12-15", paidOn: "2046-12-15" });
+  await launch({ supplier: "Encanador", category: "maintenance", amount: 400, dueDate: "2001-01-01" });
+  await launch({ supplier: "Energia", category: "utilities", amount: 900, dueDate: "2999-02-01" });
+  const voided = await launch({ supplier: "Duplicada", category: "food_beverage", amount: 5000, dueDate: "2999-01-01" });
+  assert.equal((await api(`/expenses/${voided.id}/void`, "platform_admin", "POST", { reason: "Lançada duas vezes" })).status, 200);
+
+  const summary = await (await api(`/finance/summary?seasonId=${season.id}`)).json() as {
+    received: number; balance: number;
+    expenses: { paid: number; open: number; overdue: number; openCount: number; overdueCount: number;
+      byCategory: Array<{ category: string; total: number }>; upcoming: Array<{ supplier: string; overdue: boolean }> };
+  };
+  assert.equal(summary.received, 10000);
+  assert.equal(summary.expenses.paid, 3500);
+  assert.equal(summary.balance, 6500, "R$ 10.000,00 − R$ 3.500,00");
+  assert.equal(summary.expenses.open, 900);
+  assert.equal(summary.expenses.overdue, 400);
+  assert.deepEqual([summary.expenses.openCount, summary.expenses.overdueCount], [1, 1]);
+  assert.deepEqual(summary.expenses.byCategory, [
+    { category: "food_beverage", total: 2000 },
+    { category: "cleaning_laundry", total: 1500 },
+    { category: "utilities", total: 900 },
+    { category: "maintenance", total: 400 }
+  ], "a anulada não entra");
+  assert.deepEqual(summary.expenses.upcoming.map((item) => [item.supplier, item.overdue]), [["Encanador", true], ["Energia", false]]);
+});
