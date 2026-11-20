@@ -46,11 +46,12 @@ test("sessão e resumo financeiro respeitam o papel", async () => {
 
     const receptionistSession = await request("/api/User/me", receptionist);
     assert.equal(receptionistSession.status, 200);
-    assert.deepEqual(await receptionistSession.json(), {
-      id: receptionist.id,
-      email: receptionist.email,
-      role: "receptionist"
-    });
+    const receptionistBody = await receptionistSession.json() as Record<string, unknown>;
+    assert.deepEqual(
+      { id: receptionistBody.id, email: receptionistBody.email, role: receptionistBody.role, mustChangePassword: receptionistBody.mustChangePassword },
+      { id: receptionist.id, email: receptionist.email, role: "receptionist", mustChangePassword: false }
+    );
+    assert.equal(typeof receptionistBody.name, "string");
 
     const adminRevenue = await request("/api/reservations/revenue-summary", admin);
     assert.equal(adminRevenue.status, 200);
