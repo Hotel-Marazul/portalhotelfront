@@ -13,12 +13,14 @@ interface UserRow {
   email: string;
   password_hash: string;
   role: UserRole;
+  active: boolean;
+  session_version: number;
 }
 
 export async function login(email: string, password: string) {
   const users = await query<UserRow>(
     `
-      SELECT id, email, password_hash, role
+      SELECT id, email, password_hash, role, active, session_version
       FROM users
       WHERE LOWER(email) = LOWER($1)
       LIMIT 1
@@ -28,7 +30,8 @@ export async function login(email: string, password: string) {
 
   const user = users[0];
   const validPassword = await bcrypt.compare(password, user?.password_hash ?? DUMMY_PASSWORD_HASH);
-  if (!user || !validPassword) {
+  // Desativado recebe a mesma resposta de senha errada: não revela que a conta existe.
+  if (!user || !validPassword || !user.active) {
     throw new HttpError(401, "Credenciais inválidas.");
   }
 
@@ -36,7 +39,7 @@ export async function login(email: string, password: string) {
     id: user.id,
     email: user.email,
     role: user.role
-  });
+  }, user.session_version);
 
   return {
     flag: true,

@@ -9,7 +9,7 @@
 
 ## 2. Sessão conferida no banco
 
-- [ ] 2.1 Colunas novas em `users`: `active`, `deactivated_at`, `deactivated_by`, `must_change_password`, `session_version` (inteiro) e `last_login_at`.
+- [x] 2.1 Colunas novas em `users`: `active`, `deactivated_at`, `deactivated_by`, `must_change_password`, `session_version` (inteiro) e `last_login_at`.
   - O JWT passa a levar o claim `ver`. `authMiddleware` lê papel e situação do banco a cada requisição e recusa token cujo `ver` seja diferente de `session_version` (token sem `ver` também é recusado).
   - O login recusa usuário desativado com a mensagem genérica.
   - Verificar em `tests/integration/user-administration.test.ts`: token de usuário desativado responde 401, e um perfil trocado no banco vale já na próxima chamada.

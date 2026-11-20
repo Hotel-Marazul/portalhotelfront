@@ -142,12 +142,18 @@ test("autenticação, papéis e origem barram cada rota protegida", async () => 
       assert.equal((await call(route, receptionist)).status, 403, `recepção ${route.method} ${route.path}`);
     }
 
+    // O papel vale do banco: um token que diz admin não promove a recepção.
+    const claimsAdmin = bearer(signAccessToken({ ...loginUser, role: "admin" }));
+    assert.equal((await call({ method: "GET", path: "/reservations/revenue-summary" }, claimsAdmin)).status, 403, "papel do token não vale");
+
     // O Administrador herda tudo do Gerente: nenhuma rota de admin pode responder 403 a ele.
+    await pool.query("UPDATE users SET role = 'platform_admin' WHERE id = $1", [loginUser.id]);
     const platformAdmin = bearer(signAccessToken({ ...loginUser, role: "platform_admin" }));
     for (const route of adminOnlyRoutes(id)) {
       assert.notEqual((await call(route, platformAdmin)).status, 403, `administrador ${route.method} ${route.path}`);
     }
 
+    await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [loginUser.id]);
     const admin = bearer(signAccessToken({ ...loginUser, role: "admin" }));
     assert.equal((await call({ method: "POST", path: "/agent/chat" }, admin)).status, 404, "chat do agente removido");
     assert.equal((await call({ method: "GET", path: "/agent/health" }, admin)).status, 404, "health do agente removido");

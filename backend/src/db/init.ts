@@ -7,6 +7,7 @@ import { migrateSeasonalPricingSchema } from "./seasonal-pricing-schema.js";
 import { migrateRoomInventorySchema } from "./room-inventory-schema.js";
 import { migrateRoomHousekeepingSchema } from "./room-housekeeping-schema.js";
 import { migrateRecordDeactivationSchema } from "./record-deactivation-schema.js";
+import { migrateUserAdministrationSchema } from "./user-administration-schema.js";
 import { migrateManagementGoalsSchema } from "./management-goals-schema.js";
 
 import { migrateWhatsappKnowledgeSchema } from "./whatsapp-knowledge-schema.js";
@@ -722,7 +723,7 @@ async function promoteBootstrapAdmin() {
   try {
     await client.query("BEGIN");
     await client.query("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE");
-    const existing = await client.query("SELECT 1 FROM users WHERE role = 'platform_admin' LIMIT 1");
+    const existing = await client.query("SELECT 1 FROM users WHERE role = 'platform_admin' AND active LIMIT 1");
     if (existing.rowCount === 0) {
       if (env.BOOTSTRAP_ADMIN_EMAIL) {
         const promoted = await client.query(
@@ -850,6 +851,7 @@ export async function initializeDatabase() {
   await migrateWhatsappKnowledgeSchema();
   await migrateLegacyUserRoles();
   await migratePlatformAdminRole();
+  await migrateUserAdministrationSchema();
   await migrateReservationPricingSchema();
   await migrateSeasonalPricingSchema();
   await migrateRatePlansSchema();

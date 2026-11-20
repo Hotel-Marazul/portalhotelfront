@@ -1,6 +1,8 @@
 import { NextFunction, Request, Response } from "express";
 import { env } from "../config/env.js";
-import { verifyAccessToken } from "../utils/jwt.js";
+import { query } from "../db/client.js";
+import type { UserRole } from "../types/auth.js";
+import { verifyAccessToken, type AccessTokenClaims } from "../utils/jwt.js";
 
 function getCookieValue(cookieHeader: string | undefined, cookieName: string): string | null {
   if (!cookieHeader) return null;
@@ -17,7 +19,32 @@ function getCookieValue(cookieHeader: string | undefined, cookieName: string): s
   }
 }
 
-export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface SessionRow {
+  email: string;
+  role: UserRole;
+  active: boolean;
+  session_version: number;
+}
+
+function rejectSession(res: Response): void {
+  res.clearCookie(env.AUTH_COOKIE_NAME, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: env.NODE_ENV === "production",
+    path: "/"
+  });
+  res.status(401).json({ message: "Token inválido ou expirado." });
+}
+
+/**
+ * Confere a assinatura do token e, a cada requisição, a situação do usuário no banco.
+ * Papel e e-mail valem do banco; usuário inexistente, desativado ou com `session_version`
+ * diferente do claim `ver` recebe 401. Falha do banco segue para o errorHandler (500),
+ * sem apagar o cookie de quem estava logado.
+ */
+export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers.authorization;
   const cookieToken = getCookieValue(req.headers.cookie, env.AUTH_COOKIE_NAME);
 
@@ -34,16 +61,34 @@ export function authMiddleware(req: Request, res: Response, next: NextFunction):
     return;
   }
 
+  let claims: AccessTokenClaims;
   try {
-    req.user = verifyAccessToken(token);
-    next();
+    claims = verifyAccessToken(token);
   } catch {
-    res.clearCookie(env.AUTH_COOKIE_NAME, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: env.NODE_ENV === "production",
-      path: "/"
-    });
-    res.status(401).json({ message: "Token inválido ou expirado." });
+    rejectSession(res);
+    return;
   }
+  if (!UUID_PATTERN.test(claims.id)) {
+    rejectSession(res);
+    return;
+  }
+
+  let session: SessionRow | undefined;
+  try {
+    session = (await query<SessionRow>(
+      "SELECT email, role, active, session_version FROM users WHERE id = $1",
+      [claims.id]
+    ))[0];
+  } catch (error) {
+    next(error);
+    return;
+  }
+
+  if (!session || !session.active || session.session_version !== claims.sessionVersion) {
+    rejectSession(res);
+    return;
+  }
+
+  req.user = { id: claims.id, email: session.email, role: session.role };
+  next();
 }

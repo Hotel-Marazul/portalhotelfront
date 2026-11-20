@@ -6,13 +6,24 @@ interface TokenPayload {
   sub?: unknown;
   email?: unknown;
   role?: unknown;
+  ver?: unknown;
 }
 
-export function signAccessToken(user: AuthUser): string {
+/** O que o token afirma. Papel e situação valem do banco: o authMiddleware confere. */
+export interface AccessTokenClaims extends AuthUser {
+  sessionVersion: number;
+}
+
+/**
+ * `sessionVersion` é o `users.session_version` no momento da emissão. O padrão 0 é o
+ * valor inicial da coluna, usado pelos testes; o login sempre passa o valor lido do banco.
+ */
+export function signAccessToken(user: AuthUser, sessionVersion = 0): string {
   const payload: TokenPayload = {
     sub: user.id,
     email: user.email,
-    role: user.role
+    role: user.role,
+    ver: sessionVersion
   };
 
   return jwt.sign(payload, env.JWT_SECRET, {
@@ -21,7 +32,7 @@ export function signAccessToken(user: AuthUser): string {
   });
 }
 
-export function verifyAccessToken(token: string): AuthUser {
+export function verifyAccessToken(token: string): AccessTokenClaims {
   const payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ["HS256"] });
   if (typeof payload !== "object" || payload === null) {
     throw new Error("Invalid token payload.");
@@ -31,7 +42,9 @@ export function verifyAccessToken(token: string): AuthUser {
   if (
     typeof typedPayload.sub !== "string" ||
     typeof typedPayload.email !== "string" ||
-    !isUserRole(typedPayload.role)
+    !isUserRole(typedPayload.role) ||
+    // Token emitido antes do claim `ver` existir: a pessoa entra de novo uma vez.
+    !Number.isInteger(typedPayload.ver)
   ) {
     throw new Error("Invalid token payload.");
   }
@@ -39,6 +52,7 @@ export function verifyAccessToken(token: string): AuthUser {
   return {
     id: typedPayload.sub,
     email: typedPayload.email,
-    role: typedPayload.role
+    role: typedPayload.role,
+    sessionVersion: typedPayload.ver as number
   };
 }
