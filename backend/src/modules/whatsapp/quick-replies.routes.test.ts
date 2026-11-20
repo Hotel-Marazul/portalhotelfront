@@ -30,7 +30,7 @@ test('rotas exigem login/admin e listagem da recepção filtra fatos e inativos 
   pool.query = (async (query: string, args: unknown[]) => {
     if (query.includes('session_version')) {
       const role = roles.get(String(args[0]));
-      return { rows: role ? [{ email: 'x@example.test', role, active: true, session_version: 0 }] : [] };
+      return { rows: role ? [{ email: 'x@example.test', role, name: 'Teste', active: true, must_change_password: false, session_version: 0 }] : [] };
     }
     sql = query; values = args; return { rows: [] };
   }) as typeof pool.query;

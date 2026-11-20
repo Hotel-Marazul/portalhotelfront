@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { LogOut, MoreHorizontal } from "lucide-react";
 import { navItemsFor } from "../../config/navigation";
-import { displayNameFromEmail, initialsFromName, ROLE_LABELS, useCurrentUser } from "../../hooks/useCurrentUser";
+import { displayName, initialsFromName, ROLE_LABELS, useCurrentUser } from "../../hooks/useCurrentUser";
 import { useWhatsappWaiting } from "../../hooks/useWhatsappWaiting";
 import Sheet from "../ui/Sheet";
 import { cx } from "../ui/cx";
@@ -21,7 +21,7 @@ export default function BottomNav() {
   const logout = useLogout();
   const { user } = useCurrentUser();
   const { count: whatsappCount } = useWhatsappWaiting();
-  const name = user ? displayNameFromEmail(user.email) : "";
+  const name = user ? displayName(user) : "";
 
   const items = navItemsFor(user?.role);
   const primary = PRIMARY_KEYS.flatMap((key) => items.filter((item) => item.key === key));

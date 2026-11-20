@@ -25,7 +25,7 @@
 - [x] 4.1 Rotas `GET/POST /api/users`, `PATCH /api/users/:id` e `POST /api/users/:id/deactivate|reactivate`, só para `platform_admin`.
   - As travas (último Administrador e desativar a si mesmo) rodam numa transação com `FOR UPDATE`, e o registro do histórico entra na mesma transação.
   - Verificar: os cenários de cadastro, e-mail repetido, desativação e travas da spec `user-administration` passam em `user-administration.test.ts`.
-- [ ] 4.2 Senha provisória.
+- [x] 4.2 Senha provisória.
   - Backend: `POST /api/users/:id/reset-password`, o bloqueio `password_change_required` e `POST /api/account/password`, que emite um cookie novo.
   - `/User/me` passa a trazer `name` e `mustChangePassword`.
   - Frontend: tela `/trocar-senha`, para onde o layout leva quando a senha é provisória.

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { navItemsFor } from "../../config/navigation";
-import { displayNameFromEmail, initialsFromName, ROLE_LABELS, useCurrentUser } from "../../hooks/useCurrentUser";
+import { displayName, initialsFromName, ROLE_LABELS, useCurrentUser } from "../../hooks/useCurrentUser";
 import { useWhatsappWaiting } from "../../hooks/useWhatsappWaiting";
 import { cx } from "../ui/cx";
 import { isActivePath, NAV_ICONS, useLogout } from "./nav-shared";
@@ -16,7 +16,7 @@ export default function Sidebar() {
   const handleLogout = useLogout();
   const { user } = useCurrentUser();
   const { count: whatsappCount } = useWhatsappWaiting();
-  const name = user ? displayNameFromEmail(user.email) : "";
+  const name = user ? displayName(user) : "";
 
   const isActive = (path: string) => isActivePath(pathname, path);
 

@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import apiClient from "../../services/api";
 import { useCachedFetch } from "../../hooks/useCachedFetch";
-import { displayNameFromEmail, useCurrentUser } from "../../hooks/useCurrentUser";
+import { displayName, useCurrentUser } from "../../hooks/useCurrentUser";
 import { formatHotelDateTime, greetingFor, useHotelNow } from "../../hooks/useHotelNow";
 import type { ReservationDto, ReservationsResponse } from "../../types/reservations";
 import type { QueueResponse } from "../../types/whatsapp";
@@ -120,7 +120,7 @@ export default function TodayPage() {
     }
   }
 
-  const firstName = user ? displayNameFromEmail(user.email).split(" ")[0] : "";
+  const firstName = user ? displayName(user).split(" ")[0] : "";
 
   return (
     <div className="flex flex-col gap-6 px-5 py-6 min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:px-9 min-[900px]:py-7">

@@ -1,6 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useCurrentUser } from "../../hooks/useCurrentUser";
+import { CHANGE_PASSWORD_PATH } from "../../services/api";
 import { AssistantProvider } from "../assistant/AssistantProvider";
 import BottomNav from "./BottomNav";
 import Sidebar from "./Sidebar";
@@ -14,6 +17,13 @@ import WhatsappWatcher from "../whatsapp/WhatsappWatcher";
  * rolam dentro do painel.
  */
 export default function AppShell({ children }: { children: ReactNode }) {
+  const { user } = useCurrentUser();
+  const router = useRouter();
+  // Com senha provisória, nenhuma tela do portal abre antes da troca.
+  useEffect(() => {
+    if (user?.mustChangePassword) router.replace(CHANGE_PASSWORD_PATH);
+  }, [user?.mustChangePassword, router]);
+
   return (
     <CommandBarProvider>
       <AssistantProvider showWidget={false}>

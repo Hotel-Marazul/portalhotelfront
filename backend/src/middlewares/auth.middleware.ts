@@ -23,10 +23,15 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 
 interface SessionRow {
   email: string;
+  name: string;
   role: UserRole;
   active: boolean;
+  must_change_password: boolean;
   session_version: number;
 }
+
+// Com senha provisória, só a consulta da sessão e a troca de senha (o logout fica antes do middleware).
+const ALLOWED_WITH_PROVISIONAL_PASSWORD = new Set(["GET /User/me", "POST /account/password"]);
 
 function rejectSession(res: Response): void {
   res.clearCookie(env.AUTH_COOKIE_NAME, {
@@ -76,7 +81,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
   let session: SessionRow | undefined;
   try {
     session = (await query<SessionRow>(
-      "SELECT email, role, active, session_version FROM users WHERE id = $1",
+      "SELECT email, name, role, active, must_change_password, session_version FROM users WHERE id = $1",
       [claims.id]
     ))[0];
   } catch (error) {
@@ -90,5 +95,11 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
   }
 
   req.user = { id: claims.id, email: session.email, role: session.role };
+  req.account = { name: session.name, mustChangePassword: session.must_change_password };
+
+  if (session.must_change_password && !ALLOWED_WITH_PROVISIONAL_PASSWORD.has(`${req.method} ${req.path}`)) {
+    res.status(403).json({ message: "Troque a senha provisória para continuar.", code: "password_change_required" });
+    return;
+  }
   next();
 }

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
-import apiClient from "../../services/api";
+import apiClient, { CHANGE_PASSWORD_PATH } from "../../services/api";
+import { refreshCurrentUser } from "../../hooks/useCurrentUser";
 import { homePathFor } from "../../config/navigation";
 import { cx } from "../../components/ui/cx";
 
@@ -29,8 +30,9 @@ export default function Login() {
 
       if (flag) {
         // O gerente entra pela Gestão; a recepção, pelo Hoje.
-        const session = await apiClient.get<{ role?: string }>("/api/User/me").catch(() => null);
-        router.replace(homePathFor(session?.data.role));
+        // Senha provisória vai primeiro para a troca.
+        const session = await refreshCurrentUser();
+        router.replace(session.user?.mustChangePassword ? CHANGE_PASSWORD_PATH : homePathFor(session.user?.role));
         return;
       }
       setError(message || "Falha no login.");
@@ -115,7 +117,7 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="m-0 text-[13px] text-fg-3">Esqueceu a senha? Peça para a gerência redefinir.</p>
+        <p className="m-0 text-[13px] text-fg-3">Esqueceu a senha? Peça ao Administrador do portal para redefinir.</p>
       </main>
 
       <span className="text-xs text-fg-3">Hotel Marazul · sistema interno</span>

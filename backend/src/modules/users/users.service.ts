@@ -175,6 +175,9 @@ export async function reactivateUser(actor: AuditActor, id: string): Promise<Pub
 
 /** Senha provisória: obriga a troca no próximo login e derruba as sessões abertas. */
 export async function resetUserPassword(actor: AuditActor, id: string, password: string): Promise<PublicUser> {
+  if (actor.userId === id) {
+    throw new HttpError(409, "Para trocar a própria senha, use Trocar senha.", { code: "own_password" });
+  }
   const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
   return inTransaction(async (client) => {
     const { user } = await lockForChange(client, id);

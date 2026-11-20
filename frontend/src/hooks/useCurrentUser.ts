@@ -8,6 +8,9 @@ export interface CurrentUser {
   id: string;
   email: string;
   role: UserRole;
+  name: string;
+  /** Senha provisória: o portal só libera a troca de senha. */
+  mustChangePassword: boolean;
 }
 
 interface CurrentUserState {
@@ -33,15 +36,30 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
+function fetchCurrentUser(): Promise<CurrentUserState> {
+  return api.get<Partial<CurrentUser>>("/api/User/me")
+    .then((response): CurrentUserState => {
+      const { id, email, role, name, mustChangePassword } = response.data;
+      if (typeof id !== "string" || typeof email !== "string" || !isUserRole(role)) return { user: null, status: "error" };
+      return {
+        user: { id, email, role, name: typeof name === "string" ? name : "", mustChangePassword: mustChangePassword === true },
+        status: "ready",
+      };
+    })
+    .catch((): CurrentUserState => ({ user: null, status: "error" }));
+}
+
 function load() {
   if (state.status === "loading" || state.status === "ready") return;
   emit({ user: null, status: "loading" });
-  api.get<CurrentUser>("/api/User/me")
-    .then((response) => {
-      const { id, email, role } = response.data;
-      emit(isUserRole(role) ? { user: { id, email, role }, status: "ready" } : { user: null, status: "error" });
-    })
-    .catch(() => emit({ user: null, status: "error" }));
+  void fetchCurrentUser().then(emit);
+}
+
+/** Lê a sessão de novo, depois de trocar a senha. */
+export async function refreshCurrentUser(): Promise<CurrentUserState> {
+  const next = await fetchCurrentUser();
+  emit(next);
+  return next;
 }
 
 export function useCurrentUser(): CurrentUserState {
@@ -57,7 +75,12 @@ export function clearCurrentUser() {
 
 export const ROLE_LABELS: Record<UserRole, string> = { platform_admin: "Administrador", admin: "Gerente", receptionist: "Recepção" };
 
-/** O backend não guarda nome; "ana.lima@…" vira "Ana Lima". */
+/** Nome do cadastro; sem ele, "ana.lima@…" vira "Ana Lima". */
+export function displayName(user: Pick<CurrentUser, "name" | "email">): string {
+  return user.name.trim() || displayNameFromEmail(user.email);
+}
+
+/** Sem nome no cadastro, "ana.lima@…" vira "Ana Lima". */
 export function displayNameFromEmail(email: string): string {
   const local = email.split("@")[0] ?? "";
   const words = local.split(/[._-]+/).filter((word) => word && !/^\d+$/.test(word));

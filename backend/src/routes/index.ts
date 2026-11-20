@@ -26,7 +26,13 @@ apiRouter.get("/User/me", (req, res) => {
     res.status(401).json({ message: "Sessão de usuário não encontrada." });
     return;
   }
-  res.json({ id: req.user.id, email: req.user.email, role: req.user.role });
+  res.json({
+    id: req.user.id,
+    email: req.user.email,
+    role: req.user.role,
+    name: req.account?.name ?? "",
+    mustChangePassword: req.account?.mustChangePassword ?? false
+  });
 });
 
 apiRouter.use("/whatsapp", whatsappRouter);

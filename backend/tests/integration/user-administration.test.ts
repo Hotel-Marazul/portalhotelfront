@@ -251,6 +251,60 @@ test("se o histórico falha, a mudança de perfil é desfeita", async () => {
   }
 });
 
+test("senha provisória: só troca de senha até a pessoa escolher uma nova", async () => {
+  const owner = await fixtureUser("platform_admin");
+  await withServer(async (api) => {
+    const base = new URL((await api("/User/me", owner.token)).url).origin + "/api";
+    const login = (email: string, password: string) => fetch(`${base}/User/login`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password })
+    });
+    const withCookie = (path: string, cookie: string, method = "GET", body?: unknown) => fetch(`${base}${path}`, {
+      method, headers: { Cookie: cookie, "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    });
+    const cookieOf = (response: Response) => (response.headers.get("set-cookie") ?? "").split(";")[0];
+
+    const email = `provisoria-${randomUUID()}@example.test`;
+    const createdUser = await (await api("/users", owner.token, "POST", { name: "Ana Recepção", email, role: "receptionist", password: "provisoria-123" })).json() as { id: string };
+    created.push(createdUser.id);
+
+    const first = await login(email, "provisoria-123");
+    assert.equal(first.status, 200);
+    const provisional = cookieOf(first);
+
+    const blocked = await withCookie("/reservations", provisional);
+    assert.equal(blocked.status, 403);
+    assert.equal((await blocked.json() as { code: string }).code, "password_change_required");
+    const me = await (await withCookie("/User/me", provisional)).json() as { name: string; mustChangePassword: boolean };
+    assert.deepEqual([me.name, me.mustChangePassword], ["Ana Recepção", true]);
+
+    assert.equal((await withCookie("/account/password", provisional, "POST", { currentPassword: "errada-errada", newPassword: "nova-senha-segura" })).status, 400, "senha atual errada");
+    assert.equal((await withCookie("/account/password", provisional, "POST", { currentPassword: "provisoria-123", newPassword: "provisoria-123" })).status, 400, "igual à atual");
+    assert.equal((await withCookie("/account/password", provisional, "POST", { currentPassword: "provisoria-123", newPassword: "curta" })).status, 400, "curta");
+
+    const changed = await withCookie("/account/password", provisional, "POST", { currentPassword: "provisoria-123", newPassword: "nova-senha-segura" });
+    assert.equal(changed.status, 200);
+    const renewed = cookieOf(changed);
+    assert.equal((await withCookie("/reservations", provisional)).status, 401, "o cookie da senha provisória cai");
+    assert.equal((await withCookie("/reservations", renewed)).status, 200, "o cookie novo usa o portal");
+    assert.equal((await login(email, "provisoria-123")).status, 401, "a provisória deixa de funcionar");
+    assert.equal((await login(email, "nova-senha-segura")).status, 200);
+
+    // Redefinição pelo Administrador derruba a sessão aberta e volta a exigir a troca.
+    assert.equal((await api(`/users/${createdUser.id}/reset-password`, owner.token, "POST", { password: "outra-provisoria" })).status, 200);
+    assert.equal((await withCookie("/reservations", renewed)).status, 401, "redefinição encerra a sessão");
+    const again = await login(email, "outra-provisoria");
+    assert.equal((await withCookie("/reservations", cookieOf(again))).status, 403);
+
+    assert.equal((await api(`/users/${owner.id}/reset-password`, owner.token, "POST", { password: "minha-provisoria" })).status, 409, "a própria senha vai pela troca");
+
+    const actions = (await pool.query<{ action: string }>(
+      "SELECT action FROM audit_events WHERE target_id = $1", [createdUser.id]
+    )).rows.map((row) => row.action);
+    assert.ok(actions.includes("password_changed"));
+    assert.ok(actions.includes("user_password_reset"));
+  });
+});
+
 test.after(async () => {
   await pool.query("DELETE FROM audit_events WHERE actor_user_id = ANY($1::uuid[])", [created]);
   await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [created]);

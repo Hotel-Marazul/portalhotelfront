@@ -42,7 +42,7 @@ test("sessão e resumo financeiro respeitam o papel", async () => {
 
     const adminSession = await request("/api/User/me", admin);
     assert.equal(adminSession.status, 200);
-    assert.deepEqual(Object.keys(await adminSession.json()).sort(), ["email", "id", "role"]);
+    assert.deepEqual(Object.keys(await adminSession.json()).sort(), ["email", "id", "mustChangePassword", "name", "role"]);
 
     const receptionistSession = await request("/api/User/me", receptionist);
     assert.equal(receptionistSession.status, 200);

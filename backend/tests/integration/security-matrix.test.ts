@@ -60,6 +60,7 @@ function protectedRoutes(id: string): Route[] {
     { method: "POST", path: `/categories/${id}/deactivate` },
     { method: "POST", path: `/categories/${id}/reactivate` },
     { method: "GET", path: "/whatsapp/configuration" },
+    { method: "POST", path: "/account/password" },
     ...platformAdminOnlyRoutes(id)
   ];
 }
@@ -71,7 +72,8 @@ function platformAdminOnlyRoutes(id: string): Route[] {
     { method: "POST", path: "/users" },
     { method: "PATCH", path: `/users/${id}` },
     { method: "POST", path: `/users/${id}/deactivate` },
-    { method: "POST", path: `/users/${id}/reactivate` }
+    { method: "POST", path: `/users/${id}/reactivate` },
+    { method: "POST", path: `/users/${id}/reset-password` }
   ];
 }
 
