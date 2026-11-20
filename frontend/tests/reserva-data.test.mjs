@@ -25,7 +25,8 @@ test('o próximo passo segue a máquina de estados; cancelar e editar só onde o
 });
 
 test('o saldo vem do backend; sem os agregados, nada de zero', () => {
-  assert.deepEqual(financialSummary({ totalPrice: 2240, totalPaid: 1000, balanceDue: 1240 }), { total: 2240, paid: 1000, balance: 1240 });
+  assert.deepEqual(financialSummary({ totalPrice: 2240, totalPaid: 1000, balanceDue: 1240 }), { total: 2240, consumptions: 0, paid: 1000, balance: 1240 });
+  assert.deepEqual(financialSummary({ totalPrice: 500, consumptionsTotal: 14, totalPaid: 500, balanceDue: 14 }), { total: 500, consumptions: 14, paid: 500, balance: 14 });
   assert.equal(financialSummary({ totalPrice: 2240 }), null);
   assert.equal(financialSummary(null), null);
 });

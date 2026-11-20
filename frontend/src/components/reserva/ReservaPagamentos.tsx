@@ -8,6 +8,7 @@ import Button from "../ui/Button";
 import Field from "../ui/Field";
 import Input from "../ui/Input";
 import Segmented from "../ui/Segmented";
+import { cx } from "../ui/cx";
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_STAGE_LABELS,
@@ -26,7 +27,7 @@ export interface PaymentFormState {
 }
 
 interface Props {
-  summary: { total: number; paid: number; balance: number } | null;
+  summary: { total: number; consumptions: number; paid: number; balance: number } | null;
   financialException: ReservationDto["financialException"];
   payments: ReservationPaymentDto[];
   loading: boolean;
@@ -118,8 +119,9 @@ export default function ReservaPagamentos({
   return (
     <div className="flex flex-col gap-4">
       {summary && (
-        <dl className="m-0 grid grid-cols-3 border-y border-rule">
-          <Figure first label="Total" value={formatCurrency(summary.total)} />
+        <dl className={cx("m-0 grid border-y border-rule", summary.consumptions > 0 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3")}>
+          <Figure first label={summary.consumptions > 0 ? "Diárias" : "Total"} value={formatCurrency(summary.total)} />
+          {summary.consumptions > 0 && <Figure label="Consumos" value={formatCurrency(summary.consumptions)} />}
           <Figure label="Pago" value={formatCurrency(summary.paid)} />
           <Figure label="Saldo" value={formatCurrency(summary.balance)} tone={summary.balance > 0 ? "danger" : "accent"} />
         </dl>

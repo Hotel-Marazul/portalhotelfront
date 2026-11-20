@@ -73,11 +73,11 @@ export interface BalanceRow {
   roomNumber: number;
 }
 
-/** Saldo (total menos pagamentos líquidos de estornos) das reservas com saldo positivo. */
+/** Saldo (diárias mais consumos, menos pagamentos líquidos de estornos) das reservas com saldo positivo. */
 export async function balances(reservationIds: string[] | null): Promise<BalanceRow[]> {
   const rows = await query<{ id: string; balance: string; check_out: string; overdue: boolean; client_name: string; room_number: number }>(
     `SELECT r.id,
-            (r.total_price - COALESCE(SUM(p.amount), 0))::text AS balance,
+            (r.total_price + COALESCE(MAX(ct.consumptions_total), 0) - COALESCE(SUM(p.amount), 0))::text AS balance,
             to_char(r.check_out_date AT TIME ZONE $1, 'YYYY-MM-DD') AS check_out,
             r.check_out_date < CURRENT_TIMESTAMP AS overdue,
             c.full_name AS client_name,
@@ -86,10 +86,12 @@ export async function balances(reservationIds: string[] | null): Promise<Balance
      INNER JOIN clients c ON c.id = r.client_id
      INNER JOIN rooms rm ON rm.id = r.room_id
      LEFT JOIN reservation_payments p ON p.reservation_id = r.id
+     -- Uma linha por reserva na view: não multiplica os pagamentos.
+     LEFT JOIN reservation_consumption_totals ct ON ct.reservation_id = r.id
      WHERE r.status = ANY($2::text[])
        AND ($3::uuid[] IS NULL OR r.id = ANY($3::uuid[]))
      GROUP BY r.id, c.full_name, rm.number
-     HAVING r.total_price - COALESCE(SUM(p.amount), 0) > 0
+     HAVING r.total_price + COALESCE(MAX(ct.consumptions_total), 0) - COALESCE(SUM(p.amount), 0) > 0
      ORDER BY r.check_out_date`,
     [HOTEL_TIMEZONE, BLOCKING_RESERVATION_STATUSES, reservationIds]
   );

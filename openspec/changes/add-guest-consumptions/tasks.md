@@ -16,7 +16,7 @@
 
 ## 3. Conta da reserva
 
-- [ ] 3.1 Saldo com consumo em todos os lugares.
+- [x] 3.1 Saldo com consumo em todos os lugares.
   - `getReservationDetailsByIds` ganha `consumptionsTotal`, e `balanceDue`/`financialException` passam a usar a conta. O limite do pagamento, `balances()` da Gestão e o a receber do Financeiro também.
   - Aba Pagamentos: diárias, consumos, pago e saldo.
   - Verificar: o cenário de R$ 500,00 + R$ 14,00 aceita pagar R$ 14,00 e recusa R$ 15,00. A receita da Gestão não muda, e o a receber da Gestão e do Financeiro inclui o consumo. `reservation-payments`, `management-metrics` e `financial-overview` continuam passando.

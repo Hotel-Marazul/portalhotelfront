@@ -30,13 +30,15 @@ async function main() {
     `),
     pool.query(`
       SELECT r.id::text AS reservation_id,
-             r.total_price::numeric AS total_price,
+             (r.total_price + COALESCE(MAX(ct.consumptions_total), 0))::numeric AS total_price,
              COALESCE(SUM(p.amount), 0)::numeric AS total_paid,
-             (COALESCE(SUM(p.amount), 0) - r.total_price)::numeric AS excess
+             (COALESCE(SUM(p.amount), 0) - r.total_price - COALESCE(MAX(ct.consumptions_total), 0))::numeric AS excess
       FROM reservations r
       LEFT JOIN reservation_payments p ON p.reservation_id = r.id
+      -- A conta inclui os consumos: pagamento de consumo não é excesso.
+      LEFT JOIN reservation_consumption_totals ct ON ct.reservation_id = r.id
       GROUP BY r.id, r.total_price
-      HAVING COALESCE(SUM(p.amount), 0) > r.total_price
+      HAVING COALESCE(SUM(p.amount), 0) > r.total_price + COALESCE(MAX(ct.consumptions_total), 0)
       ORDER BY r.id
     `),
     pool.query(`

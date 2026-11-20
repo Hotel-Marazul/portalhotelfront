@@ -66,6 +66,8 @@ export const canEdit = (status: string) => !isClosed(status);
 
 interface FinancialLike {
   totalPrice?: number | null;
+  /** Consumos não cancelados; a conta é diárias + consumos. */
+  consumptionsTotal?: number | null;
   totalPaid?: number | null;
   balanceDue?: number | null;
 }
@@ -76,7 +78,7 @@ interface FinancialLike {
  */
 export function financialSummary(detail: FinancialLike | null | undefined) {
   if (!detail || typeof detail.totalPaid !== "number" || typeof detail.balanceDue !== "number") return null;
-  return { total: detail.totalPrice ?? 0, paid: detail.totalPaid, balance: detail.balanceDue };
+  return { total: detail.totalPrice ?? 0, consumptions: detail.consumptionsTotal ?? 0, paid: detail.totalPaid, balance: detail.balanceDue };
 }
 
 /** Concluir só pede confirmação quando o saldo é conhecido e maior que zero. */

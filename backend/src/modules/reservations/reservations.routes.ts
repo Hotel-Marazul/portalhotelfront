@@ -659,17 +659,32 @@ async function getReservationPaymentsByIds(reservationIds: string[]) {
   return paymentsByReservation;
 }
 
+/** Consumos não cancelados por reserva (view reservation_consumption_totals). */
+async function getConsumptionTotalsByIds(reservationIds: string[]) {
+  const rows = await query<{ reservation_id: string; consumptions_total: string }>(
+    `SELECT reservation_id, consumptions_total::text AS consumptions_total
+     FROM reservation_consumption_totals WHERE reservation_id = ANY($1::uuid[])`,
+    [reservationIds]
+  );
+  return new Map(rows.map((row) => [row.reservation_id, moneyToCents(row.consumptions_total)]));
+}
+
 async function getReservationDetailsByIds(reservationIds: string[]) {
   const reservations = await getReservationsByIds(reservationIds);
   if (reservations.length === 0) {
     return [];
   }
 
-  const paymentsByReservation = await getReservationPaymentsByIds(reservationIds);
+  const [paymentsByReservation, consumptionsByReservation] = await Promise.all([
+    getReservationPaymentsByIds(reservationIds),
+    getConsumptionTotalsByIds(reservationIds)
+  ]);
   return reservations.map((reservation) => {
     const payments = paymentsByReservation.get(reservation.id) ?? [];
     const totalPaidCentsRaw = payments.reduce((sum, payment) => sum + moneyToCents(payment.amount), 0);
-    const totalPriceCents = moneyToCents(reservation.totalPrice);
+    // Conta da reserva: diárias (total_price) mais consumos. totalPrice continua só com as diárias.
+    const consumptionsCents = consumptionsByReservation.get(reservation.id) ?? 0;
+    const totalPriceCents = moneyToCents(reservation.totalPrice) + consumptionsCents;
     const totalPaidCents = Math.max(0, totalPaidCentsRaw);
     const balanceDueCents = Math.max(0, totalPriceCents - totalPaidCentsRaw);
     const financialException = totalPaidCentsRaw > totalPriceCents
@@ -680,6 +695,7 @@ async function getReservationDetailsByIds(reservationIds: string[]) {
     return {
       ...reservation,
       payments,
+      consumptionsTotal: centsToMoney(consumptionsCents),
       totalPaid: centsToMoney(totalPaidCents),
       balanceDue: centsToMoney(balanceDueCents),
       financialException
@@ -1756,7 +1772,12 @@ reservationsRouter.post(
         [req.params.id]
       );
       const totalPaidCents = moneyToCents(sum.rows[0]?.total_paid ?? "0");
-      const balanceDueCents = moneyToCents(reservation.total_price) - totalPaidCents;
+      // A conta inclui os consumos não cancelados: pagar o consumo é um pagamento comum.
+      const consumptions = await client.query<{ total: string }>(
+        `SELECT COALESCE(consumptions_total, 0)::text AS total FROM reservation_consumption_totals WHERE reservation_id = $1`,
+        [req.params.id]
+      );
+      const balanceDueCents = moneyToCents(reservation.total_price) + moneyToCents(consumptions.rows[0]?.total ?? "0") - totalPaidCents;
       if (moneyToCents(req.body.amount) > Math.max(0, balanceDueCents)) {
         throw new HttpError(409, "O pagamento excede o saldo pendente da reserva.", {
           balanceDue: centsToMoney(Math.max(0, balanceDueCents))

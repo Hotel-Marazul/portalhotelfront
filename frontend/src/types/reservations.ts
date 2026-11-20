@@ -103,6 +103,8 @@ export interface ReservationDto {
   guests: ReservationGuestDto[];
   payments?: ReservationPaymentDto[];
   totalPaid?: number;
+  /** Consumos não cancelados (diárias ficam em totalPrice). */
+  consumptionsTotal?: number;
   balanceDue?: number;
   financialException?: {
     type: "overpaid" | "invalid_total";

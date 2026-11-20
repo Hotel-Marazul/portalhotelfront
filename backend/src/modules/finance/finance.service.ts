@@ -17,7 +17,7 @@ async function resolveSeason(seasonId: string | undefined): Promise<Season | nul
 /**
  * Reservas da temporada: check-in (no fuso do hotel) dentro de [início, fim).
  * Recebido: tudo o que foi pago nelas, estornos descontados, em qualquer data,
- * inclusive nas canceladas. A receber: saldo das não canceladas, nunca negativo.
+ * inclusive nas canceladas. A receber: saldo das não canceladas (diárias mais consumos), nunca negativo.
  */
 async function reservationTotals(season: Season) {
   const result = await pool.query<{ received: string; receivable: string; reservations: string }>(
@@ -34,10 +34,11 @@ async function reservationTotals(season: Season) {
        GROUP BY p.reservation_id
      )
      SELECT COALESCE(SUM(paid.paid), 0)::text AS received,
-            COALESCE(SUM(GREATEST(0, sr.total_price - COALESCE(paid.paid, 0))) FILTER (WHERE sr.status <> 'Cancelada'), 0)::text AS receivable,
+            COALESCE(SUM(GREATEST(0, sr.total_price + COALESCE(ct.consumptions_total, 0) - COALESCE(paid.paid, 0))) FILTER (WHERE sr.status <> 'Cancelada'), 0)::text AS receivable,
             COUNT(*) FILTER (WHERE sr.status <> 'Cancelada')::text AS reservations
      FROM season_reservations sr
-     LEFT JOIN paid ON paid.reservation_id = sr.id`,
+     LEFT JOIN paid ON paid.reservation_id = sr.id
+     LEFT JOIN reservation_consumption_totals ct ON ct.reservation_id = sr.id`,
     [season.startsOn, season.endsOn, env.HOTEL_TIMEZONE]
   );
   const row = result.rows[0];

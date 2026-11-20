@@ -174,3 +174,33 @@ test("lançar e cancelar consumo na reserva", async () => {
   assert.deepEqual(events.rows.filter((row) => row.action === "consumption_cancelled").map((row) => row.reason), ["lançado no quarto errado"]);
   assert.equal((await api(`/reservations/${randomUUID()}/consumptions`, "receptionist")).status, 404);
 });
+
+test("conta da reserva: diárias + consumos no saldo, no pagamento, na Gestão e no Financeiro", async () => {
+  const reservationId = await reservationFixture("EmAndamento", 500);
+  const can = await itemByName("Coca-Cola lata 350 ml");
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const pay = (amount: number) => api(`/reservations/${reservationId}/payments`, "receptionist", "POST", { stage: "CheckOut", method: "Pix", amount, idempotencyKey: randomUUID() });
+  const detail = async () => await (await api(`/reservations/${reservationId}`, "receptionist")).json() as { totalPrice: number; consumptionsTotal: number; totalPaid: number; balanceDue: number; financialException: unknown };
+  const management = async () => (await (await api(`/management/period?from=${today}&to=${today}`, "admin")).json() as { kpis: { forecast: number; toReceive: number } }).kpis;
+  const season = await (await api("/seasons", "platform_admin", "POST", { name: "Temporada consumo", startsOn: today.slice(0, 8) + "01", endsOn: new Date(Date.parse(`${today}T00:00:00Z`) + 200 * 86_400_000).toISOString().slice(0, 10) })).json() as { id: string };
+  const receivable = async () => (await (await api(`/finance/summary?seasonId=${season.id}`, "platform_admin")).json() as { receivable: number }).receivable;
+
+  assert.equal((await pay(500)).status, 201);
+  const before = { management: await management(), receivable: await receivable() };
+  assert.equal((await detail()).balanceDue, 0);
+
+  assert.equal((await api(`/reservations/${reservationId}/consumptions`, "receptionist", "POST", { itemId: can.id, quantity: 2, idempotencyKey: randomUUID() })).status, 201);
+  const owing = await detail();
+  assert.deepEqual([owing.totalPrice, owing.consumptionsTotal, owing.totalPaid, owing.balanceDue, owing.financialException], [500, 14, 500, 14, null]);
+
+  const after = await management();
+  assert.equal(after.forecast, before.management.forecast, "a receita da Gestão não inclui consumo");
+  assert.equal(Math.round((after.toReceive - before.management.toReceive) * 100), 1400, "o a receber da Gestão inclui o consumo");
+  assert.equal(Math.round(((await receivable()) - before.receivable) * 100), 1400, "o a receber do Financeiro inclui o consumo");
+  assert.equal((await pool.query<{ total_price: string }>("SELECT total_price::text FROM reservations WHERE id = $1", [reservationId])).rows[0].total_price, "500.00", "total_price não muda");
+
+  assert.equal((await pay(15)).status, 409, "acima da conta");
+  assert.equal((await pay(14)).status, 201, "paga o consumo");
+  const settled = await detail();
+  assert.deepEqual([settled.totalPaid, settled.balanceDue, settled.financialException], [514, 0, null], "pagar o consumo não é excesso");
+});
