@@ -34,4 +34,4 @@
   - `.mente/dominio/reservas-regras-negocio.md`: temporada, recebido da temporada, a receber, despesa, situações e anulação.
   - `.mente/tecnico/arquitetura-decisoes.md`: entrada sobre as tabelas, a sobreposição pelo banco e o recebido pelo check-in.
   - Verificar: `openspec validate add-financial-overview --strict` passa.
-- [ ] 4.2 Rodar `openspec-observe` e depois `openspec-verify`, e gravar `verification.md` aprovado.
+- [x] 4.2 Rodar `openspec-observe` e depois `openspec-verify`, e gravar `verification.md` aprovado.
