@@ -1,6 +1,6 @@
 ## 1. Temporadas
 
-- [ ] 1.1 Cadastrar temporadas e abrir a tela Financeiro.
+- [x] 1.1 Cadastrar temporadas e abrir a tela Financeiro.
   - Banco: tabela `seasons` com fim exclusivo, `EXCLUDE USING gist` contra sobreposição e nome único sem diferenciar caixa.
   - Backend: módulo `finance` com `GET/POST /api/seasons` e `PATCH /api/seasons/:id`, só para `platform_admin`. O conflito responde 409 com o nome da temporada, inclusive o `23P01` de uma corrida. `season_created` e `season_updated` no histórico, na mesma transação.
   - Frontend: item "Financeiro" no menu só para o Administrador, `/financeiro` com o seletor de temporada e o `Sheet` para cadastrar e editar. Os outros perfis voltam para a tela inicial.

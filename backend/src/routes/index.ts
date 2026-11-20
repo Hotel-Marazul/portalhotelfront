@@ -14,6 +14,7 @@ import { authMiddleware } from "../middlewares/auth.middleware.js";
 import { assistantRouter } from "../modules/assistant/assistant.routes.js";
 import { usersRouter } from "../modules/users/users.routes.js";
 import { auditRouter } from "../modules/audit/audit.routes.js";
+import { financeRouter } from "../modules/finance/finance.routes.js";
 
 export const apiRouter = Router();
 
@@ -47,3 +48,4 @@ apiRouter.use(reservationsRouter);
 apiRouter.use(managementRouter);
 apiRouter.use(usersRouter);
 apiRouter.use(auditRouter);
+apiRouter.use(financeRouter);

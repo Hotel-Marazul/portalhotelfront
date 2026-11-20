@@ -12,7 +12,9 @@ export const AUDIT_ACTIONS = [
   "payment_reversed",
   "category_price_changed",
   "pricing_rule_changed",
-  "rate_plan_changed"
+  "rate_plan_changed",
+  "season_created",
+  "season_updated"
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -26,6 +28,7 @@ type PriceValue = number | string | boolean | null;
  * O que `details` aceita, por ação. Nenhum formato tem campo para senha, hash, token ou cookie.
  */
 export type AuditEvent =
+  | FinanceAuditEvent
   | { action: "login_succeeded"; target: { type: "user"; id: string } }
   | { action: "login_failed"; target: { type: "user"; id: string } | null; details: { reason: LoginFailureReason } }
   | { action: "user_created"; target: { type: "user"; id: string }; details: { name: string; email: string; role: UserRole } }
@@ -52,6 +55,16 @@ export type AuditEvent =
   | {
       action: "rate_plan_changed";
       target: { type: "rate_plan"; id: string };
+      details: { name: string; changes: Record<string, Change<PriceValue>> };
+    };
+
+export type SeasonFields = { name: string; startsOn: string; endsOn: string };
+
+export type FinanceAuditEvent =
+  | { action: "season_created"; target: { type: "season"; id: string }; details: SeasonFields }
+  | {
+      action: "season_updated";
+      target: { type: "season"; id: string };
       details: { name: string; changes: Record<string, Change<PriceValue>> };
     };
 

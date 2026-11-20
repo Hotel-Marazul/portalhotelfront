@@ -27,6 +27,7 @@ export interface NavItem {
 // Ordem do menu do desenho. Gestão só para o gerente, no topo.
 export const NAV_ITEMS: NavItem[] = [
   { key: "gestao", path: "/gestao", label: "Gestão", roles: ["admin"] },
+  { key: "financeiro", path: "/financeiro", label: "Financeiro", roles: ["platform_admin"] },
   { key: "dashboard", path: "/dashboard", label: "Hoje" },
   { key: "reservas", path: "/reservas", label: "Agenda" },
   { key: "hospedes", path: "/cliente", label: "Hóspedes" },
@@ -59,5 +60,6 @@ export const APP_ROUTES = {
   categorias: "/categoria",
   whatsapp: "/whatsapp",
   usuarios: "/usuarios",
+  financeiro: "/financeiro",
 } as const;
 

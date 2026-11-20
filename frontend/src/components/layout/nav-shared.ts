@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { BedDouble, CalendarDays, LayoutDashboard, MessageCircle, ShieldCheck, Sun, Tags, Users, type LucideIcon } from "lucide-react";
+import { BedDouble, CalendarDays, LayoutDashboard, MessageCircle, ShieldCheck, Sun, Tags, Users, Wallet, type LucideIcon } from "lucide-react";
 import apiClient from "../../services/api";
 import { clearCurrentUser } from "../../hooks/useCurrentUser";
 import { clearAgentConversationStorage, requestCache } from "../../utils/cache";
@@ -9,6 +9,7 @@ import { clearAgentConversationStorage, requestCache } from "../../utils/cache";
 // Ícone de cada item do menu; a barra lateral e a barra inferior usam os mesmos.
 export const NAV_ICONS: Record<string, LucideIcon> = {
   gestao: LayoutDashboard,
+  financeiro: Wallet,
   dashboard: Sun,
   reservas: CalendarDays,
   hospedes: Users,
