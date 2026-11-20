@@ -17,6 +17,16 @@ export async function migrateUserAdministrationSchema() {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS session_version INTEGER NOT NULL DEFAULT 0;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ NULL;
     `);
+    // E-mail único sem diferenciar caixa. Se um banco antigo já tiver duplicados por caixa,
+    // o índice não é criado e a checagem do cadastro segue valendo sozinha.
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (SELECT 1 FROM users GROUP BY LOWER(email) HAVING COUNT(*) > 1) THEN
+          CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower_key ON users (LOWER(email));
+        END IF;
+      END $$;
+    `);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");

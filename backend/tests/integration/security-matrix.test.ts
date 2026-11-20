@@ -59,7 +59,19 @@ function protectedRoutes(id: string): Route[] {
     { method: "POST", path: `/rooms/${id}/reactivate` },
     { method: "POST", path: `/categories/${id}/deactivate` },
     { method: "POST", path: `/categories/${id}/reactivate` },
-    { method: "GET", path: "/whatsapp/configuration" }
+    { method: "GET", path: "/whatsapp/configuration" },
+    ...platformAdminOnlyRoutes(id)
+  ];
+}
+
+// Só o Administrador. Gerente e recepção recebem 403 antes de qualquer validação ou escrita.
+function platformAdminOnlyRoutes(id: string): Route[] {
+  return [
+    { method: "GET", path: "/users" },
+    { method: "POST", path: "/users" },
+    { method: "PATCH", path: `/users/${id}` },
+    { method: "POST", path: `/users/${id}/deactivate` },
+    { method: "POST", path: `/users/${id}/reactivate` }
   ];
 }
 
@@ -138,7 +150,7 @@ test("autenticação, papéis e origem barram cada rota protegida", async () => 
     }
 
     const receptionist = bearer(signAccessToken(loginUser));
-    for (const route of adminOnlyRoutes(id)) {
+    for (const route of [...adminOnlyRoutes(id), ...platformAdminOnlyRoutes(id)]) {
       assert.equal((await call(route, receptionist)).status, 403, `recepção ${route.method} ${route.path}`);
     }
 
@@ -155,6 +167,9 @@ test("autenticação, papéis e origem barram cada rota protegida", async () => 
 
     await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [loginUser.id]);
     const admin = bearer(signAccessToken({ ...loginUser, role: "admin" }));
+    for (const route of platformAdminOnlyRoutes(id)) {
+      assert.equal((await call(route, admin)).status, 403, `gerente ${route.method} ${route.path}`);
+    }
     assert.equal((await call({ method: "POST", path: "/agent/chat" }, admin)).status, 404, "chat do agente removido");
     assert.equal((await call({ method: "GET", path: "/agent/health" }, admin)).status, 404, "health do agente removido");
 

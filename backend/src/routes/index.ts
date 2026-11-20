@@ -12,6 +12,7 @@ import { whatsappRouter } from "../modules/whatsapp/whatsapp.routes.js";
 import { whatsappWebhookRouter } from "../modules/whatsapp/whatsapp-webhook.routes.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import { assistantRouter } from "../modules/assistant/assistant.routes.js";
+import { usersRouter } from "../modules/users/users.routes.js";
 
 export const apiRouter = Router();
 
@@ -37,3 +38,4 @@ apiRouter.use(pricingRulesRouter);
 apiRouter.use(roomsRouter);
 apiRouter.use(reservationsRouter);
 apiRouter.use(managementRouter);
+apiRouter.use(usersRouter);

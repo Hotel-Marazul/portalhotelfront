@@ -8,6 +8,7 @@ import { createApp } from "../../src/app.js";
 import { env } from "../../src/config/env.js";
 import { pool } from "../../src/db/client.js";
 import { initializeDatabase } from "../../src/db/init.js";
+import { signAccessToken } from "../../src/utils/jwt.js";
 
 test("a sessão é conferida no banco a cada requisição", async () => {
   await initializeDatabase();
@@ -77,6 +78,181 @@ test("a sessão é conferida no banco a cada requisição", async () => {
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await pool.query("DELETE FROM users WHERE id = $1", [id]);
-    await pool.end();
   }
+});
+
+type Role = "platform_admin" | "admin" | "receptionist";
+
+async function withServer(work: (api: (path: string, token: string, method?: string, body?: unknown) => Promise<Response>) => Promise<void>) {
+  const app = createApp();
+  const server = await new Promise<Server>((resolve) => {
+    const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
+  });
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  const endpoint = `http://127.0.0.1:${address.port}/api`;
+  try {
+    await work((path, token, method = "GET", body) => fetch(`${endpoint}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) })
+    }));
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+}
+
+const created: string[] = [];
+async function fixtureUser(role: Role, password = `senha-${randomUUID()}`) {
+  const id = randomUUID();
+  const email = `adm-${id}@example.test`;
+  await pool.query(
+    "INSERT INTO users (id, name, email, password_hash, role) VALUES ($1, 'Fixture', $2, $3, $4)",
+    [id, email, await bcrypt.hash(password, 4), role]
+  );
+  created.push(id);
+  return { id, email, password, role, token: signAccessToken({ id, email, role }) };
+}
+
+/** Deixa só os Administradores pedidos como ativos e devolve como restaurar os outros. */
+async function onlyTheseAdmins(ids: string[]) {
+  const others = await pool.query<{ id: string }>(
+    "UPDATE users SET role = 'admin' WHERE role = 'platform_admin' AND NOT (id = ANY($1::uuid[])) RETURNING id",
+    [ids]
+  );
+  return () => pool.query("UPDATE users SET role = 'platform_admin' WHERE id = ANY($1::uuid[])", [others.rows.map((row) => row.id)]);
+}
+
+test("o Administrador cadastra, altera, desativa e reativa usuários", async () => {
+  const owner = await fixtureUser("platform_admin");
+  const manager = await fixtureUser("admin");
+  const desk = await fixtureUser("receptionist");
+
+  await withServer(async (api) => {
+    for (const actor of [manager, desk]) {
+      assert.equal((await api("/users", actor.token)).status, 403, `${actor.role} não lista usuários`);
+      assert.equal((await api("/users", actor.token, "POST", {})).status, 403, `${actor.role} não cria usuários`);
+    }
+
+    const list = await api("/users", owner.token);
+    assert.equal(list.status, 200);
+    const listed = await list.json() as Array<Record<string, unknown>>;
+    assert.ok(listed.some((user) => user.id === desk.id && user.role === "receptionist" && user.active === true));
+    assert.ok(listed.every((user) => !("passwordHash" in user) && !("password_hash" in user)), "sem hash");
+
+    const email = `Nova-${randomUUID()}@Example.test`;
+    const createdResponse = await api("/users", owner.token, "POST", { name: "Nova Recepção", email, role: "receptionist", password: "provisoria-123" });
+    assert.equal(createdResponse.status, 201);
+    const newUser = await createdResponse.json() as { id: string; mustChangePassword: boolean; role: string };
+    created.push(newUser.id);
+    assert.equal(newUser.role, "receptionist");
+    assert.equal(newUser.mustChangePassword, true);
+    assert.equal(JSON.stringify(newUser).includes("provisoria-123"), false);
+
+    assert.equal((await api("/users", owner.token, "POST", { name: "Curta", email: `c-${randomUUID()}@example.test`, role: "receptionist", password: "curta" })).status, 400);
+    assert.equal((await api("/users", owner.token, "POST", { name: "Velho", email: "x@example.test", role: "manager", password: "provisoria-123" })).status, 400, "manager não é perfil");
+
+    const repeated = await api("/users", owner.token, "POST", { name: "Repetida", email: email.toLowerCase(), role: "admin", password: "provisoria-123" });
+    assert.equal(repeated.status, 409, "e-mail repetido com outra caixa");
+
+    const renamed = await api(`/users/${newUser.id}`, owner.token, "PATCH", { name: "Recepção Noite", role: "admin" });
+    assert.equal(renamed.status, 200);
+    assert.deepEqual(
+      ((await pool.query("SELECT details FROM audit_events WHERE action = 'user_updated' AND target_id = $1", [newUser.id])).rows[0] as { details: unknown }).details,
+      { name: { before: "Nova Recepção", after: "Recepção Noite" }, role: { before: "receptionist", after: "admin" } }
+    );
+
+    // Desativar derruba a sessão aberta e o e-mail passa a dar inactive_duplicate.
+    assert.equal((await api("/User/me", desk.token)).status, 200);
+    assert.equal((await api(`/users/${desk.id}/deactivate`, owner.token, "POST")).status, 200);
+    assert.equal((await api("/User/me", desk.token)).status, 401, "sessão aberta cai");
+    const duplicate = await api("/users", owner.token, "POST", { name: "De novo", email: desk.email.toUpperCase(), role: "receptionist", password: "provisoria-123" });
+    assert.equal(duplicate.status, 409);
+    assert.deepEqual((await duplicate.json() as { details: unknown }).details, { code: "inactive_duplicate", id: desk.id });
+
+    // Reativar: entra com a senha que tinha.
+    assert.equal((await api(`/users/${desk.id}/reactivate`, owner.token, "POST")).status, 200);
+    const relogin = await fetch(new URL("/api/User/login", (await api("/User/me", owner.token)).url), {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: desk.email, password: desk.password })
+    });
+    assert.equal(relogin.status, 200, "volta a entrar com a mesma senha");
+
+    const actions = (await pool.query<{ action: string }>(
+      "SELECT action FROM audit_events WHERE actor_user_id = $1 ORDER BY occurred_at", [owner.id]
+    )).rows.map((row) => row.action);
+    for (const action of ["user_created", "user_updated", "user_deactivated", "user_reactivated"]) {
+      assert.ok(actions.includes(action), `histórico tem ${action}`);
+    }
+  });
+});
+
+test("o perfil trocado vale na próxima chamada", async () => {
+  const owner = await fixtureUser("platform_admin");
+  const manager = await fixtureUser("admin");
+  await withServer(async (api) => {
+    assert.notEqual((await api("/management/metrics", manager.token)).status, 403);
+    assert.equal((await api(`/users/${manager.id}`, owner.token, "PATCH", { role: "receptionist" })).status, 200);
+    assert.equal((await api("/management/metrics", manager.token)).status, 403, "gerente rebaixado perde a Gestão");
+  });
+});
+
+test("o portal nunca fica sem Administrador", async () => {
+  const owner = await fixtureUser("platform_admin");
+  const restore = await onlyTheseAdmins([owner.id]);
+  try {
+    await withServer(async (api) => {
+      const self = await api(`/users/${owner.id}`, owner.token, "PATCH", { role: "admin" });
+      assert.equal(self.status, 409, "último Administrador não se rebaixa");
+      assert.equal((await pool.query("SELECT role FROM users WHERE id = $1", [owner.id])).rows[0].role, "platform_admin");
+
+      assert.equal((await api(`/users/${owner.id}/deactivate`, owner.token, "POST")).status, 409, "não desativa a si mesmo");
+      assert.equal((await pool.query("SELECT active FROM users WHERE id = $1", [owner.id])).rows[0].active, true);
+
+      const partner = await fixtureUser("platform_admin");
+      assert.equal((await api(`/users/${partner.id}`, owner.token, "PATCH", { role: "admin" })).status, 200, "com dois, um rebaixa o outro");
+
+      // Dois Administradores se rebaixando ao mesmo tempo: só um consegue.
+      const second = await fixtureUser("platform_admin");
+      await pool.query("UPDATE users SET role = 'admin' WHERE id = $1", [owner.id]);
+      await pool.query("UPDATE users SET role = 'platform_admin' WHERE id = $1", [partner.id]);
+      const [a, b] = await Promise.all([
+        api(`/users/${partner.id}`, second.token, "PATCH", { role: "admin" }),
+        api(`/users/${second.id}`, partner.token, "PATCH", { role: "admin" })
+      ]);
+      // O perdedor recebe 409 se esperou a trava, ou 403 se chegou depois e já foi rebaixado.
+      const statuses = [a.status, b.status].sort();
+      assert.equal(statuses[0], 200);
+      assert.ok([403, 409].includes(statuses[1]), `perdedor respondeu ${statuses[1]}`);
+      const remaining = await pool.query("SELECT 1 FROM users WHERE role = 'platform_admin' AND active AND id = ANY($1::uuid[])", [[partner.id, second.id]]);
+      assert.equal(remaining.rowCount, 1);
+      await pool.query("UPDATE users SET role = 'platform_admin' WHERE id = $1", [owner.id]);
+    });
+  } finally {
+    await restore();
+  }
+});
+
+test("se o histórico falha, a mudança de perfil é desfeita", async () => {
+  const owner = await fixtureUser("platform_admin");
+  const desk = await fixtureUser("receptionist");
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION audit_events_fail() RETURNS trigger AS $$
+    BEGIN RAISE EXCEPTION 'falha simulada do histórico'; END $$ LANGUAGE plpgsql;
+    CREATE TRIGGER audit_events_fail BEFORE INSERT ON audit_events FOR EACH ROW EXECUTE FUNCTION audit_events_fail();
+  `);
+  try {
+    await withServer(async (api) => {
+      const response = await api(`/users/${desk.id}`, owner.token, "PATCH", { role: "admin" });
+      assert.equal(response.status, 500);
+    });
+    assert.equal((await pool.query("SELECT role FROM users WHERE id = $1", [desk.id])).rows[0].role, "receptionist");
+  } finally {
+    await pool.query("DROP TRIGGER IF EXISTS audit_events_fail ON audit_events; DROP FUNCTION IF EXISTS audit_events_fail();");
+  }
+});
+
+test.after(async () => {
+  await pool.query("DELETE FROM audit_events WHERE actor_user_id = ANY($1::uuid[])", [created]);
+  await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [created]);
+  await pool.end();
 });
