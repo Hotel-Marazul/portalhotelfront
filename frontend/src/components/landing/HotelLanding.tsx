@@ -20,6 +20,7 @@ import styles from "./landing.module.css";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=Hotel+Marazul+Avenida+Aimor%C3%A9+250+Curumim";
 const PHONE_LABEL = "(51) 9 8218-0262";
 const PHONE_HREF = "tel:+5551982180262";
+const LOCATION_MAP = "/hotel/mapa/curumim.jpg";
 
 // "Hoje" vem do navegador: a página é gerada no build e a data do build já passou.
 const noSubscription = () => () => {};
@@ -114,14 +115,29 @@ export default function HotelLanding() {
             <h2 id="contact-title">Um endereço para <em>guardar</em>.</h2>
             <address>Avenida Aimoré, 250<br />Curumim, Capão da Canoa — RS</address>
             <p>A três quadras da praia, na avenida principal de Curumim.</p>
-            <a className={styles.textLink} href={MAP_URL} target="_blank" rel="noopener noreferrer">Abrir no mapa <ArrowUpRight aria-hidden="true" /></a>
+            <dl className={styles.contactFacts}>
+              <div><dt>Check-in</dt><dd>a partir das 14h</dd></div>
+              <div><dt>Check-out</dt><dd>até as 12h</dd></div>
+              <div><dt>Telefone</dt><dd><a href={PHONE_HREF}>{PHONE_LABEL}</a></dd></div>
+              <div><dt>WhatsApp</dt><dd><a href={WHATSAPP_RESERVATION_URL} target="_blank" rel="noopener noreferrer">Conversar com a recepção</a></dd></div>
+            </dl>
           </div>
-          <dl className={styles.contactFacts}>
-            <div><dt>Check-in</dt><dd>a partir das 14h</dd></div>
-            <div><dt>Check-out</dt><dd>até as 12h</dd></div>
-            <div><dt>Telefone</dt><dd><a href={PHONE_HREF}>{PHONE_LABEL}</a></dd></div>
-            <div><dt>WhatsApp</dt><dd><a href={WHATSAPP_RESERVATION_URL} target="_blank" rel="noopener noreferrer">Conversar com a recepção</a></dd></div>
-          </dl>
+          <figure className={styles.mapFigure}>
+            {/* Imagem pronta (scripts/landing-map/render-map.py): o site não carrega mapa de terceiros. */}
+            <a className={styles.map} href={MAP_URL} target="_blank" rel="noopener noreferrer"
+              aria-label="Abrir o Hotel Marazul no Google Maps">
+              <Image src={LOCATION_MAP} fill sizes="(max-width: 860px) 92vw, 50vw"
+                alt="Mapa de Curumim: o Hotel Marazul fica na Avenida Aimoré, a três quadras da praia" />
+              {/* Av. Aimoré do hotel até a areia, nas coordenadas do recorte (900 × 675). */}
+              <svg className={styles.mapRoute} viewBox="0 0 900 675" aria-hidden="true">
+                <path d="M287 316 L586 438" />
+              </svg>
+              <span className={styles.mapDistance} aria-hidden="true">3 quadras até o mar</span>
+              <span className={styles.mapPin} aria-hidden="true"><span>Hotel Marazul</span></span>
+              <span className={styles.mapOpen} aria-hidden="true">Abrir no mapa <ArrowUpRight /></span>
+            </a>
+            <figcaption>Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">colaboradores do OpenStreetMap</a></figcaption>
+          </figure>
         </section>
         <section className={styles.closing} aria-labelledby="closing-title">
           <h2 id="closing-title">Vamos combinar <em>seus dias</em> por aqui?</h2>

@@ -258,20 +258,34 @@
 .reviewList p { font-size: 13px; color: var(--muted); }
 .reviewList strong { color: var(--ink); }
 
-/* 06 Localização */
-.contact { max-width: calc(var(--page-width) + var(--gutter) * 2); margin: auto; padding: 0 var(--gutter) clamp(80px, 9vw, 128px); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(40px, 6vw, 96px); align-items: end; }
+/* 06 Localização: texto e horários à esquerda, mapa à direita. */
+.contact { max-width: calc(var(--page-width) + var(--gutter) * 2); margin: auto; padding: 0 var(--gutter) clamp(80px, 9vw, 128px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(40px, 6vw, 88px); align-items: center; }
 /* A linha de cima atravessa as duas colunas. */
 .contact::before { content: ""; grid-column: 1 / -1; height: 1px; margin-bottom: clamp(16px, 2vw, 24px); background: var(--line); }
 .contactText { display: flex; flex-direction: column; align-items: flex-start; }
 .contactText h2 { margin: 18px 0 24px; }
 .contactText address { font-style: normal; font-size: 20px; line-height: 1.5; }
-.contactText > p:not(.eyebrow) { margin: 6px 0 18px; color: var(--muted); }
-.contactFacts { margin: 0; }
-.contactFacts div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.contactText > p:not(.eyebrow) { margin: 6px 0 0; color: var(--muted); }
+.contactFacts { width: 100%; margin: 32px 0 0; }
+.contactFacts div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .contactFacts div:first-child { border-top: 1px solid var(--line); }
 .contactFacts dt { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.contactFacts dd { font-size: 18px; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.contactFacts dd { font-size: 17px; font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 .contactFacts dd a { border-bottom: 1px solid var(--line-strong); }
+.mapFigure { min-width: 0; }
+.map { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: var(--r); overflow: hidden; background: var(--foam); box-shadow: 0 1px 2px rgba(16, 48, 58, .06), 0 18px 40px rgba(16, 48, 58, .1); }
+.mapRoute { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mapRoute path { fill: none; stroke: var(--sea); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1 11; }
+/* Posições em % do recorte; vêm do script que gera o mapa. */
+.mapPin { position: absolute; left: 31.9%; top: 46.8%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 3px solid var(--paper); border-radius: 50%; background: var(--sea); box-shadow: 0 0 0 6px rgba(23, 107, 128, .22), 0 4px 10px rgba(8, 36, 46, .3); }
+.mapPin span { position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%); padding: 6px 10px; border-radius: var(--r-sm); background: var(--ink); color: var(--paper); font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 6px 16px rgba(8, 36, 46, .25); }
+.mapPin span::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-top-color: var(--ink); }
+.mapDistance { position: absolute; left: 41%; top: 61%; transform: rotate(22deg); padding: 3px 8px; border-radius: var(--r-sm); background: rgba(255, 253, 249, .94); color: var(--sea); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.mapOpen { position: absolute; left: 14px; bottom: 14px; display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--r-sm); background: var(--paper); color: var(--sea); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; box-shadow: 0 4px 12px rgba(16, 48, 58, .12); transition: transform 160ms var(--ease); }
+.mapOpen svg { width: 14px; height: 14px; transition: transform .2s var(--ease); }
+.map:active .mapOpen { transform: scale(.97); }
+.mapFigure figcaption { margin-top: 10px; font-size: 12px; color: var(--muted); }
+.mapFigure figcaption a { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Fecho */
 .closing { padding: clamp(88px, 10vw, 144px) var(--gutter); background: var(--sea-deep); color: var(--paper); text-align: center; }
@@ -337,7 +351,7 @@
 
 /* Toque: resposta imediata em tudo que é botão, sem flash nem atraso. */
 .primaryButton, .headerBooking, .floatingWhatsapp, .expandButton, .carouselControls button, .lightboxBar button,
-.stepper button, .bookingDates, .bookingGuests, .menuButton, .leisureGrid button, .popoverDone {
+.stepper button, .bookingDates, .bookingGuests, .menuButton, .leisureGrid button, .popoverDone, .map {
   touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
 .primaryButton:active, .headerBooking:active, .expandButton:active, .carouselControls button:not(:disabled):active,
@@ -358,6 +372,7 @@
   .carouselControls button:not(:disabled):hover { background: var(--foam); }
   .leisureGrid button:hover img { transform: scale(1.03); }
   .footerGrid a:hover { color: var(--paper); }
+  .map:hover .mapOpen svg { transform: translate(2px, -2px); }
   .floatingWhatsapp:hover { background: #197a50; }
   .lightboxBar button:hover { background: rgba(255, 255, 255, .14); }
 }
@@ -420,6 +435,8 @@
   .roomDetails { grid-template-columns: 1fr; }
   .reviewList blockquote { font-size: 20px; }
   .contactFacts dd { font-size: 16px; }
+  .mapPin span { font-size: 11px; }
+  .mapDistance { font-size: 11px; }
   .closingActions .primaryButton { width: 100%; }
   .footerGrid { grid-template-columns: 1fr; gap: 32px; }
   .footerBase { justify-content: flex-start; }
