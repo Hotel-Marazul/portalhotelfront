@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import HotelLanding from "../components/landing/HotelLanding";
 import { GOOGLE_REVIEWS_URL } from "../components/landing/landing-content";
 
@@ -21,6 +21,9 @@ export const metadata: Metadata = {
     siteName: "Hotel Marazul",
   },
 };
+
+// Barra do navegador no celular na mesma cor de areia do cabeçalho; a landing não tem tema escuro.
+export const viewport: Viewport = { themeColor: "#f7f3ea" };
 
 // Dados para o Google entender a página como hotel (endereço, horários, comodidades).
 const hotelSchema = {

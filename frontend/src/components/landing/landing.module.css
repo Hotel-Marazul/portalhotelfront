@@ -51,7 +51,7 @@
 .menuButton { display: none; }
 
 /* Topo */
-.hero { position: relative; margin: 8px var(--gutter) 0; min-height: min(78vh, 720px); border-radius: calc(var(--radius) + 8px); overflow: hidden; display: flex; align-items: flex-end; color: #fff; }
+.hero { position: relative; margin: 8px var(--gutter) 0; min-height: min(78svh, 720px); border-radius: calc(var(--radius) + 8px); overflow: hidden; display: flex; align-items: flex-end; color: #fff; }
 .heroMedia { position: absolute; inset: 0; background: var(--foam); }
 .heroMedia img { object-position: center 40%; }
 .heroMedia::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8, 36, 46, .62) 0%, rgba(8, 36, 46, 0) 70%), linear-gradient(180deg, rgba(8, 36, 46, 0) 35%, rgba(8, 36, 46, .7) 100%); }
@@ -173,7 +173,11 @@
 .footerBase { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .footerBase a { padding: 10px 0; }
 
-.floatingWhatsapp { position: fixed; right: 20px; bottom: 20px; z-index: 25; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: #1f8a5b; color: #fff !important; box-shadow: 0 8px 24px rgba(16, 48, 58, .28); transition: transform .2s; }
+.floatingWhatsapp { position: fixed; right: 20px; bottom: 20px; z-index: 25; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: #1f8a5b; color: #fff !important; box-shadow: 0 8px 24px rgba(16, 48, 58, .28); }
+/* Escondido continua fora do tab (visibility); aparece em 200ms e some mais rápido. */
+.floatingWhatsapp { opacity: 0; visibility: hidden; transform: translateY(8px) scale(.95); transition: opacity 150ms var(--ease), transform 150ms var(--ease), visibility 0s 150ms, background .2s; }
+.floatingWhatsapp[data-visible="true"] { opacity: 1; visibility: visible; transform: none; transition: opacity 200ms var(--ease), transform 200ms var(--ease), visibility 0s, background .2s; }
+.floatingWhatsapp[data-visible="true"]:active { transform: scale(.97); }
 .floatingWhatsapp svg { width: 28px; height: 28px; }
 
 /* Ampliação de fotos */
@@ -202,7 +206,7 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-.primaryButton:active, .ghostButton:active, .headerBooking:active, .floatingWhatsapp:active,
+.primaryButton:active, .ghostButton:active, .headerBooking:active,
 .roomTabs button:active, .photoArrows button:active, .expandButton:active, .lightboxBar button:active { transform: scale(.97); }
 .expandButton, .photoArrows button, .lightboxBar button, .roomTabs button { transition: background .2s, color .2s, transform 160ms var(--ease); }
 .bento img { transition: transform .9s var(--ease); }
@@ -237,13 +241,13 @@
 @media (max-width: 860px) {
   .header { min-height: 64px; gap: 12px; flex-wrap: wrap; }
   .logo { width: 100px; }
-  .headerBooking { margin-left: auto; }
-  .menuButton { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); }
+  .headerBooking { display: none; }
+  .menuButton { margin-left: auto; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); }
   .menuButton svg { width: 20px; height: 20px; }
   .navigation { display: none; order: 4; width: 100%; margin: 0; flex-direction: column; gap: 0; padding-bottom: 8px; }
   .navigation[data-open="true"] { display: flex; }
   .navigation a { font-size: 17px; color: var(--ink); padding: 12px 0; border-top: 1px solid var(--line); }
-  .hero { min-height: min(72vh, 620px); }
+  .hero { min-height: min(72svh, 620px); }
   .intro { grid-template-columns: 1fr; }
   .sectionHeading { grid-template-columns: 1fr; row-gap: 16px; }
   .sectionHeading > p:last-child { justify-self: start; }
@@ -260,8 +264,6 @@
 }
 @media (max-width: 560px) {
   .landing h2 { font-size: 32px; }
-  .headerBooking span { display: none; }
-  .headerBooking { width: 44px; padding: 0; }
   .hero { margin-top: 4px; border-radius: var(--radius); min-height: 560px; }
   .heroContent { padding: 24px 20px; }
   .hero h1 { font-size: 40px; }

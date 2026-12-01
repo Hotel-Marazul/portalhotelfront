@@ -127,12 +127,13 @@ export const ACCOMMODATIONS: Accommodation[] = [
 ];
 
 // Nota e trechos copiados do Google Maps em 2026-10-29; conferir de tempos em tempos.
+// Sem "há 2 anos": data relativa escrita à mão envelhece sozinha.
 export const GOOGLE_REVIEWS_URL = "https://maps.google.com/?cid=3893630669646209356";
 export const GOOGLE_RATING = { score: "4,3", count: 200 };
 
 export const GUEST_REVIEWS = [
-  { name: "Maria Regina R.", when: "2 anos atrás", text: "Há mais de 20 anos frequento o hotel! A cada ano tem melhorias no sentido de atender às demandas e sugestões dos clientes." },
-  { name: "Camila R.", when: "2 anos atrás", text: "A simpatia desde o primeiro contato é de se admirar, impossível não se sentir acolhido." },
-  { name: "Rafaela A.", when: "2 anos atrás", text: "Terceiro veraneio aqui e continuarei voltando! Equipe proprietária atenciosa, quartos ótimos." },
-  { name: "Brenda", when: "7 meses atrás", text: "Café da manhã é muito bom com muita variedade, a piscina é ótima, sempre bem limpa e organizada." },
+  { name: "Maria Regina R.", text: "Há mais de 20 anos frequento o hotel! A cada ano tem melhorias no sentido de atender às demandas e sugestões dos clientes." },
+  { name: "Camila R.", text: "A simpatia desde o primeiro contato é de se admirar, impossível não se sentir acolhido." },
+  { name: "Rafaela A.", text: "Terceiro veraneio aqui e continuarei voltando! Equipe proprietária atenciosa, quartos ótimos." },
+  { name: "Brenda", text: "Café da manhã é muito bom com muita variedade, a piscina é ótima, sempre bem limpa e organizada." },
 ];

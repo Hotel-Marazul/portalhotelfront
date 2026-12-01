@@ -19,7 +19,7 @@ export default function HotelReviews() {
         {GUEST_REVIEWS.map(review => (
           <li key={review.name}>
             <blockquote>“{review.text}”</blockquote>
-            <p><strong>{review.name}</strong> · {review.when} no Google</p>
+            <p><strong>{review.name}</strong> · avaliação no Google</p>
           </li>
         ))}
       </ul>

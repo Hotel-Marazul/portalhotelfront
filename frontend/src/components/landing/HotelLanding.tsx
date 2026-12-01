@@ -19,10 +19,17 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=Hotel+Marazul+A
 export default function HotelLanding() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  // O botão flutuante só aparece quando o "Consultar datas" da abertura sai da tela: um pedido de ação por vez.
+  const [pastHero, setPastHero] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 24);
+    const update = () => {
+      setScrolled(window.scrollY > 24);
+      const hero = heroRef.current;
+      setPastHero(!!hero && hero.getBoundingClientRect().bottom < 80);
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
@@ -51,7 +58,7 @@ export default function HotelLanding() {
           onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}</button>
       </header>
       <main id="conteudo" tabIndex={-1}>
-        <section className={styles.hero} aria-labelledby="hero-title">
+        <section ref={heroRef} className={styles.hero} aria-labelledby="hero-title">
           <div className={styles.heroMedia}>
             <Image src={HOTEL_IMAGES.pool} alt="Piscina adulto e piscina infantil no pátio do Hotel Marazul"
               fill preload sizes="100vw" />
@@ -124,7 +131,7 @@ export default function HotelLanding() {
         <div className={styles.footerBase}><span>Hotel Marazul · Curumim, RS</span><Link href="/login">Acesso da equipe</Link></div>
       </footer>
       <a className={styles.floatingWhatsapp} href={WHATSAPP_RESERVATION_URL} target="_blank" rel="noopener noreferrer"
-        aria-label="Conversar no WhatsApp"><WhatsappIcon aria-hidden="true" /></a>
+        aria-label="Conversar no WhatsApp" data-visible={pastHero}><WhatsappIcon aria-hidden="true" /></a>
     </div>
   );
 }
