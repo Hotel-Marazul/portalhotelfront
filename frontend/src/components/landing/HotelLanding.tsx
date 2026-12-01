@@ -136,7 +136,8 @@ export default function HotelLanding() {
               <span className={styles.mapPin} aria-hidden="true"><span>Hotel Marazul</span></span>
               <span className={styles.mapOpen} aria-hidden="true">Abrir no mapa <ArrowUpRight /></span>
             </a>
-            <figcaption>Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">colaboradores do OpenStreetMap</a></figcaption>
+            {/* Crédito exigido pela licença do OpenStreetMap: pequeno, no canto, fora do link do mapa. */}
+            <a className={styles.mapCredit} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
           </figure>
         </section>
         <section className={styles.closing} aria-labelledby="closing-title">
