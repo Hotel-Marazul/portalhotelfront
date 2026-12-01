@@ -68,3 +68,7 @@ test("acomodação sem pedido mantém a mensagem de antes", () => {
   assert.equal(textOf(booking.getRoomReservationUrl("Luxo", booking.EMPTY_STAY, TODAY)), before);
   assert.equal(textOf(booking.getRoomReservationUrl("Luxo", stay({ childAges: [null] }), TODAY)), before);
 });
+
+test("criança vai até 11 anos; 12 ou mais conta como adulto", () => {
+  assert.equal(booking.MAX_CHILD_AGE, 11);
+});

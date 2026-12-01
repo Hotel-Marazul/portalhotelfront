@@ -115,7 +115,7 @@ export default function BookingBar({ stay, onChange, today }: Props) {
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Content className={popoverClass} align="start" sideOffset={10} collisionPadding={12}>
-              <Stepper label="Adultos" value={stay.adults} min={1} max={MAX_ADULTS}
+              <Stepper label="Adultos" hint={`${MAX_CHILD_AGE + 1} anos ou mais`} value={stay.adults} min={1} max={MAX_ADULTS}
                 onChange={adults => onChange({ ...stay, adults })} />
               <Stepper label="Crianças" hint={`Até ${MAX_CHILD_AGE} anos`} value={stay.childAges.length} min={0} max={MAX_CHILDREN}
                 onChange={setChildren} />

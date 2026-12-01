@@ -1,11 +1,15 @@
 ## ADDED Requirements
 
 ### Requirement: Pedido de estadia pela barra de datas
-A landing SHALL oferecer, na abertura, uma barra com entrada, saída, adultos e crianças, e SHALL pedir a idade de cada criança. Ao enviar, a barra SHALL abrir `https://wa.me/5551982180262` com uma mensagem que traz as duas datas no formato dd/mm/aaaa, o número de noites, os adultos e as crianças com as idades.
+A landing SHALL oferecer, na abertura, uma barra com entrada, saída, adultos e crianças, e SHALL pedir a idade de cada criança. Criança é quem tem até 11 anos; quem tem 12 ou mais conta como adulto, como na tarifa da temporada. Ao enviar, a barra SHALL abrir `https://wa.me/5551982180262` com uma mensagem que traz as duas datas no formato dd/mm/aaaa, o número de noites, os adultos e as crianças com as idades.
 
 #### Scenario: Família com uma criança
 - **WHEN** o visitante escolhe entrada 10/01/2027, saída 15/01/2027, 2 adultos e 1 criança de 4 anos, e envia
 - **THEN** o WhatsApp abre com "10/01/2027", "15/01/2027", "5 noites", "2 adultos" e "1 criança (4 anos)"
+
+#### Scenario: Idades oferecidas
+- **WHEN** o visitante escolhe a idade de uma criança
+- **THEN** as opções vão de "Menos de 1 ano" a "11 anos", e o campo de adultos indica "12 anos ou mais"
 
 #### Scenario: Criança sem idade
 - **WHEN** o visitante adiciona uma criança e não escolhe a idade

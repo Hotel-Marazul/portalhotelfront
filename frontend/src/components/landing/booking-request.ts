@@ -20,7 +20,8 @@ export const EMPTY_STAY: StayRequest = { checkIn: null, checkOut: null, adults: 
 export const ROOM_COMFORT_LIMIT = 4;
 export const MAX_ADULTS = 10;
 export const MAX_CHILDREN = 8;
-export const MAX_CHILD_AGE = 17;
+// Como na tarifa da temporada: criança vai até 11 anos; com 12 ou mais conta como adulto.
+export const MAX_CHILD_AGE = 11;
 
 export function whatsappUrl(text: string) {
   return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
