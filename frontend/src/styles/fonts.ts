@@ -7,4 +7,4 @@ export const hankenGrotesk = Hanken_Grotesk({ subsets: ["latin"], display: "swap
 export const geistMono = Geist_Mono({ subsets: ["latin"], display: "swap", variable: "--font-geist-mono" });
 
 // Títulos da landing pública; o portal não usa.
-export const fraunces = Fraunces({ subsets: ["latin"], display: "swap", variable: "--font-fraunces", axes: ["opsz"] });
+export const fraunces = Fraunces({ subsets: ["latin"], display: "swap", variable: "--font-fraunces", axes: ["opsz"], style: ["normal", "italic"] });

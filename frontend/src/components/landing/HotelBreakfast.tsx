@@ -1,4 +1,5 @@
 import Image from "next/image";
+import SectionLabel from "./SectionLabel";
 import { HOTEL_IMAGES } from "./landing-content";
 import styles from "./landing.module.css";
 
@@ -6,8 +7,8 @@ export default function HotelBreakfast() {
   return (
     <section id="cafe-da-manha" className={styles.breakfast} aria-labelledby="breakfast-title">
       <div className={styles.breakfastText}>
-        <p className={styles.eyebrow}>Café da manhã</p>
-        <h2 id="breakfast-title">Bom dia, sem olhar o relógio.</h2>
+        <SectionLabel index="04">Café da manhã</SectionLabel>
+        <h2 id="breakfast-title">Bom dia, <em>sem olhar o relógio</em>.</h2>
         <p>Pães, bolos, frutas e frios servidos em buffet no salão do hotel.</p>
         <p className={styles.smallPrint}>Confirme com a recepção o horário e o que está incluído na sua estadia.</p>
       </div>

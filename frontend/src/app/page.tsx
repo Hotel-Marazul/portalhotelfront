@@ -23,7 +23,8 @@ export const metadata: Metadata = {
 };
 
 // Barra do navegador no celular na mesma cor de areia do cabeçalho; a landing não tem tema escuro.
-export const viewport: Viewport = { themeColor: "#f7f3ea" };
+// viewport-fit=cover libera env(safe-area-inset-*): o botão flutuante sobe acima da barrinha do iPhone.
+export const viewport: Viewport = { themeColor: "#f7f3ea", viewportFit: "cover" };
 
 // Dados para o Google entender a página como hotel (endereço, horários, comodidades).
 const hotelSchema = {
