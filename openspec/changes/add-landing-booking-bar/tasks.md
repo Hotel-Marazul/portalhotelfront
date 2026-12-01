@@ -1,6 +1,6 @@
 ## 1. Mensagem
 
-- [ ] 1.1 Criar a montagem do pedido (`booking-request.ts`): validação das datas e das idades, noites, plural de adulto/criança/noite/ano, aviso acima de 4 pessoas e o link `wa.me`; cobrir os cenários da spec em `tests/landing-booking-request.test.mjs`.
+- [x] 1.1 Criar a montagem do pedido (`booking-request.ts`): validação das datas e das idades, noites, plural de adulto/criança/noite/ano, aviso acima de 4 pessoas e o link `wa.me`; cobrir os cenários da spec em `tests/landing-booking-request.test.mjs`.
 
 ## 2. Barra na landing
 

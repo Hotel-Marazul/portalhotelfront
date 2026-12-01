@@ -1,12 +1,10 @@
-export const WHATSAPP_RESERVATION_URL =
-  "https://wa.me/5551982180262?text=" +
-  encodeURIComponent("Olá! Gostaria de planejar uma estadia no Hotel Marazul. Podem me ajudar com as datas e acomodações?");
+import { getRoomReservationUrl, whatsappUrl } from "./booking-request.ts";
 
-export function getRoomReservationUrl(category: string) {
-  return "https://wa.me/5551982180262?text=" + encodeURIComponent(
-    `Olá! Tenho interesse na acomodação ${category} do Hotel Marazul. Podemos conversar sobre datas e valores?`
-  );
-}
+export { getRoomReservationUrl };
+
+export const WHATSAPP_RESERVATION_URL = whatsappUrl(
+  "Olá! Gostaria de planejar uma estadia no Hotel Marazul. Podem me ajudar com as datas e acomodações?",
+);
 
 export type HotelPhoto = { src: string; alt: string; caption?: string };
 
