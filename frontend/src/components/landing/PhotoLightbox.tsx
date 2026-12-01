@@ -41,7 +41,7 @@ export default function PhotoLightbox({ photos, index, onIndexChange, label }: P
       }}>
       {photo && <>
         <div className={styles.lightboxPhoto}>
-          <Image key={photo.src} className={styles.photoTransition} src={photo.src} alt={photo.alt}
+          <Image key={photo.src} src={photo.src} alt={photo.alt}
             fill sizes="100vw" style={{ objectFit: "contain" }} />
         </div>
         <div className={styles.lightboxBar}>

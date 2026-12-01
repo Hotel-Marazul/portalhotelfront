@@ -7,7 +7,6 @@ import { ArrowRight, Clock, MapPin, Menu, X } from "lucide-react";
 import WhatsappIcon from "./WhatsappIcon";
 import HotelLogo from "../layout/HotelLogo";
 import { GOOGLE_RATING, HOTEL_HIGHLIGHTS, HOTEL_IMAGES, LANDING_NAVIGATION, WHATSAPP_RESERVATION_URL } from "./landing-content";
-import { useHotelMotion } from "./useHotelMotion";
 import HotelSpaces from "./HotelSpaces";
 import HotelBreakfast from "./HotelBreakfast";
 import HotelLeisure from "./HotelLeisure";
@@ -20,7 +19,6 @@ const MAP_URL = "https://www.google.com/maps/search/?api=1&query=Hotel+Marazul+A
 export default function HotelLanding() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const rootRef = useHotelMotion(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -36,7 +34,7 @@ export default function HotelLanding() {
   };
 
   return (
-    <div ref={rootRef} className={`${styles.landing} ${fraunces.variable}`}>
+    <div className={`${styles.landing} ${fraunces.variable}`}>
       <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
       <header className={styles.header} data-scrolled={scrolled || menuOpen} onKeyDown={event => {
         if (event.key === "Escape" && menuOpen) closeMenu();
@@ -70,11 +68,11 @@ export default function HotelLanding() {
             </div>
           </div>
         </section>
-        <ul className={styles.highlights} aria-label="Destaques do hotel" data-reveal="stagger">
+        <ul className={styles.highlights} aria-label="Destaques do hotel">
           {HOTEL_HIGHLIGHTS.map(item => <li key={item.title}><strong>{item.title}</strong><span>{item.text}</span></li>)}
         </ul>
         <section className={styles.intro} id="o-hotel" aria-labelledby="intro-title">
-          <div className={styles.introText} data-reveal="rise">
+          <div className={styles.introText}>
             <p className={styles.eyebrow}>O hotel</p>
             <h2 id="intro-title">Um hotel de família, atendido pelos donos.</h2>
             <p>Quem recebe você no Marazul é a família dos donos. Muitos hóspedes voltam todo verão, na mesma época, há muitos anos.</p>
@@ -85,7 +83,7 @@ export default function HotelLanding() {
             </dl>
             <a className={styles.textLink} href="#acomodacoes">Escolha o seu quarto <ArrowRight aria-hidden="true" /></a>
           </div>
-          <figure className={styles.introPhoto} data-reveal="rise" style={{ animationDelay: "120ms" }}>
+          <figure className={styles.introPhoto}>
             <div>
               <Image src={HOTEL_IMAGES.arrival} alt="Fachada e entrada do Hotel Marazul na Avenida Aimoré" fill sizes="(max-width: 860px) 92vw, 52vw" />
             </div>
@@ -96,7 +94,7 @@ export default function HotelLanding() {
         <HotelLeisure />
         <HotelBreakfast />
         <HotelReviews />
-        <section className={styles.contact} id="contato" aria-labelledby="contact-title" data-reveal="stagger">
+        <section className={styles.contact} id="contato" aria-labelledby="contact-title">
           <div className={styles.contactCard}>
             <div>
               <p className={styles.eyebrow}>Localização</p>

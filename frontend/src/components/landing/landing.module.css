@@ -33,15 +33,12 @@
 .smallPrint { font-size: 13px; color: var(--muted); }
 
 /* Botões */
-.primaryButton, .ghostButton, .headerBooking { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 22px; border-radius: 999px; font-weight: 700; font-size: 15px; white-space: nowrap; transition: background .2s, color .2s, transform .2s; }
+.primaryButton, .ghostButton, .headerBooking { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 22px; border-radius: 999px; font-weight: 700; font-size: 15px; white-space: nowrap; transition: background .2s, color .2s, transform 160ms var(--ease); }
 .primaryButton { background: var(--sea); color: #fff !important; border: 1px solid var(--sea); }
-.primaryButton:hover { background: var(--sea-deep); }
 .ghostButton { background: rgba(255, 255, 255, .16); color: #fff !important; border: 1px solid rgba(255, 255, 255, .55); backdrop-filter: blur(6px); }
-.ghostButton:hover { background: rgba(255, 255, 255, .28); }
 .primaryButton svg, .ghostButton svg, .headerBooking svg { width: 18px; height: 18px; flex-shrink: 0; }
 .textLink { display: inline-flex; align-items: center; gap: 8px; padding: 8px 0; font-weight: 700; font-size: 15px; color: var(--sea) !important; border-bottom: 1.5px solid currentColor; }
-.textLink svg { width: 16px; height: 16px; transition: transform .2s; }
-.textLink:hover svg { transform: translateX(3px); }
+.textLink svg { width: 16px; height: 16px; }
 
 /* Cabeçalho */
 .header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 24px; min-height: 72px; padding: 8px var(--gutter); background: rgba(247, 243, 234, .82); backdrop-filter: blur(12px); border-bottom: 1px solid transparent; transition: border-color .2s, background .2s; }
@@ -49,9 +46,7 @@
 .logo { width: 120px; flex-shrink: 0; display: flex; }
 .navigation { display: flex; gap: clamp(14px, 2vw, 30px); margin-left: auto; }
 .navigation a { font-size: 15px; padding: 10px 0; color: var(--muted); white-space: nowrap; transition: color .2s; }
-.navigation a:hover { color: var(--ink); }
 .headerBooking { min-height: 44px; padding: 10px 18px; background: var(--ink); color: var(--paper) !important; font-size: 14px; }
-.headerBooking:hover { background: var(--sea); }
 @media (max-width: 1240px) { .longLabel { display: none; } }
 .menuButton { display: none; }
 
@@ -91,10 +86,9 @@
 /* Acomodações */
 .rooms { padding: clamp(64px, 8vw, 104px) var(--gutter); background: var(--paper); }
 .roomTabs { max-width: var(--page-width); margin: 0 auto 24px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 6px; border-radius: 999px; background: var(--sand); }
-.roomTabs button { display: flex; flex-direction: column; align-items: center; gap: 0; min-height: 56px; padding: 8px 12px; border: none; border-radius: 999px; background: transparent; transition: background .2s, color .2s; }
+.roomTabs button { display: flex; flex-direction: column; align-items: center; gap: 0; min-height: 56px; padding: 8px 12px; border: none; border-radius: 999px; background: transparent; }
 .roomTabs button strong { font-size: 16px; }
 .roomTabs button span { font-size: 12px; color: var(--muted); }
-.roomTabs button:hover:not([aria-pressed="true"]) { background: rgba(255, 255, 255, .7); }
 .roomTabs button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .roomTabs button[aria-pressed="true"] span { color: var(--foam); }
 .roomPanel { max-width: var(--page-width); margin: auto; display: grid; grid-template-columns: 1.65fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: start; }
@@ -106,11 +100,9 @@
 .photoArrows { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 253, 249, .92); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .photoArrows span { min-width: 44px; text-align: center; }
 .photoArrows button { width: 40px; height: 40px; display: grid; place-items: center; border: none; border-radius: 50%; background: transparent; }
-.photoArrows button:hover { background: var(--foam); }
 .photoArrows svg { width: 18px; height: 18px; }
 .thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
 .thumbs button { position: relative; flex: 0 0 auto; width: 88px; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; border: 2px solid transparent; padding: 0; background: var(--foam); opacity: .7; transition: opacity .2s, border-color .2s; }
-.thumbs button:hover { opacity: 1; }
 .thumbs button[aria-pressed="true"] { opacity: 1; border-color: var(--sea); }
 .roomInfo { display: flex; flex-direction: column; align-items: flex-start; padding-top: 8px; }
 .roomInfo h3 { margin-bottom: 14px; }
@@ -128,7 +120,6 @@
 .bento li:nth-child(2) { grid-row: span 2; }
 .bento li:nth-child(n + 5) { grid-column: span 2; }
 .bento button { position: relative; display: block; width: 100%; height: 100%; padding: 0; border: none; border-radius: var(--radius); overflow: hidden; background: var(--foam); text-align: left; }
-.bento button:hover img { transform: scale(1.04); }
 .bento button span { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; padding: 40px 18px 16px; color: #fff; font-size: 14px; background: linear-gradient(180deg, rgba(8, 36, 46, 0), rgba(8, 36, 46, .78)); }
 .bento button strong { font-family: var(--display); font-weight: 500; font-size: 22px; line-height: 1.2; }
 
@@ -179,12 +170,10 @@
 .footerLogo { display: block; width: 140px; margin: 0 auto 16px; }
 .footer nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 28px; }
 .footer nav a { padding: 10px 0; font-size: 14px; color: var(--muted); }
-.footer nav a:hover { color: var(--ink); }
 .footerBase { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 .footerBase a { padding: 10px 0; }
 
 .floatingWhatsapp { position: fixed; right: 20px; bottom: 20px; z-index: 25; width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; background: #1f8a5b; color: #fff !important; box-shadow: 0 8px 24px rgba(16, 48, 58, .28); transition: transform .2s; }
-.floatingWhatsapp:hover { transform: scale(1.06); }
 .floatingWhatsapp svg { width: 28px; height: 28px; }
 
 /* Ampliação de fotos */
@@ -197,40 +186,44 @@
 .lightboxBar p span { font-size: 13px; opacity: .7; font-variant-numeric: tabular-nums; }
 .lightboxBar div { display: flex; gap: 8px; flex-shrink: 0; }
 .lightboxBar button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .35); border-radius: 50%; background: transparent; color: #fff; }
-.lightboxBar button:hover { background: rgba(255, 255, 255, .14); }
 .lightboxBar svg { width: 18px; height: 18px; }
 
 /* Movimento */
-/* Leve e curto: entra subindo uns pixels, uma vez só. */
+/* Só a abertura entra, uma vez por visita. O resto da página já está pronto quando chega na tela. */
 :root:has(.landing) { scroll-behavior: smooth; }
-.landing { --ease: cubic-bezier(.22, .8, .24, 1); }
-.photoTransition { animation: dissolve .45s ease-out; }
-.heroMedia img { animation: heroSettle 2.4s var(--ease) both; }
-.heroContent > * { animation: rise .9s var(--ease) both; }
-.heroContent > :nth-child(2) { animation-delay: .12s; }
-.heroContent > :nth-child(3) { animation-delay: .24s; }
-.heroContent > :nth-child(4) { animation-delay: .36s; }
-.landing[data-motion="ready"] [data-reveal="rise"]:not([data-seen]),
-.landing[data-motion="ready"] [data-reveal="stagger"]:not([data-seen]) > * { opacity: 0; }
-.landing [data-entered="true"][data-reveal="rise"] { animation: rise .8s var(--ease) both; }
-.landing [data-entered="true"][data-reveal="stagger"] > * { animation: rise .8s var(--ease) both; }
-.landing [data-entered="true"][data-reveal="stagger"] > :nth-child(2) { animation-delay: .08s; }
-.landing [data-entered="true"][data-reveal="stagger"] > :nth-child(3) { animation-delay: .16s; }
-.landing [data-entered="true"][data-reveal="stagger"] > :nth-child(4) { animation-delay: .24s; }
-.landing [data-entered="true"][data-reveal="stagger"] > :nth-child(5) { animation-delay: .32s; }
-.landing [data-entered="true"][data-reveal="stagger"] > :nth-child(6) { animation-delay: .4s; }
-.roomPanel { animation: dissolve .5s ease-out; }
-.primaryButton:hover, .headerBooking:hover, .ghostButton:hover { transform: translateY(-1px); }
-.bento button { transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
-.bento button:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(16, 48, 58, .16); }
+.landing { --ease: cubic-bezier(.23, 1, .32, 1); }
+/* Título e subtítulo são um gesto só; os botões vêm logo atrás; a etiqueta de local só aparece. */
+.heroContent > * { animation: rise .6s var(--ease) both; }
+.heroContent > .heroLocation { animation-name: fade; animation-duration: .4s; }
+.heroContent > .heroSubtitle { animation-name: riseShort; animation-delay: 40ms; }
+.heroContent > .heroActions { animation-name: riseShort; animation-delay: 120ms; }
+/* Resposta ao toque em tudo que é botão. */
+.primaryButton, .ghostButton, .headerBooking, .floatingWhatsapp, .roomTabs button, .photoArrows button, .expandButton, .lightboxBar button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.primaryButton:active, .ghostButton:active, .headerBooking:active, .floatingWhatsapp:active,
+.roomTabs button:active, .photoArrows button:active, .expandButton:active, .lightboxBar button:active { transform: scale(.97); }
+.expandButton, .photoArrows button, .lightboxBar button, .roomTabs button { transition: background .2s, color .2s, transform 160ms var(--ease); }
 .bento img { transition: transform .9s var(--ease); }
-.thumbs button { transition: opacity .25s, border-color .25s, transform .25s var(--ease); }
-.thumbs button:hover { transform: translateY(-2px); }
-.floatingWhatsapp { animation: popIn .6s var(--ease) 1.2s both; }
-@keyframes rise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
-@keyframes dissolve { from { opacity: .25; } to { opacity: 1; } }
-@keyframes heroSettle { from { transform: scale(1.07); } to { transform: scale(1); } }
-@keyframes popIn { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+.textLink svg { transition: transform .2s var(--ease); }
+/* Hover só onde existe mouse: no celular ele fica preso depois do toque. */
+@media (hover: hover) and (pointer: fine) {
+  .primaryButton:hover { background: var(--sea-deep); }
+  .ghostButton:hover { background: rgba(255, 255, 255, .28); }
+  .headerBooking:hover { background: var(--sea); }
+  .textLink:hover svg { transform: translateX(3px); }
+  .navigation a:hover, .footer nav a:hover { color: var(--ink); }
+  .roomTabs button:hover:not([aria-pressed="true"]) { background: rgba(255, 255, 255, .7); }
+  .photoArrows button:hover { background: var(--foam); }
+  .thumbs button:hover { opacity: 1; }
+  .bento button:hover img { transform: scale(1.04); }
+  .floatingWhatsapp:hover { background: #197a50; }
+  .lightboxBar button:hover { background: rgba(255, 255, 255, .14); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes riseShort { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
 @media (max-width: 1080px) {
   .navigation { gap: 16px; }

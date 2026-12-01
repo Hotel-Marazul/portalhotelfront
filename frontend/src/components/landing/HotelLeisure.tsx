@@ -11,12 +11,12 @@ export default function HotelLeisure() {
 
   return (
     <section id="lazer" className={styles.leisure} aria-labelledby="leisure-title">
-      <div className={styles.sectionHeading} data-reveal="rise">
+      <div className={styles.sectionHeading}>
         <p className={styles.eyebrow}>Lazer</p>
         <h2 id="leisure-title">Fazer nada. Ou fazer de tudo um pouco.</h2>
         <p>Piscinas, espaço kids, sala de jogos e salas de estar. Dá para passar o dia sem sair do hotel.</p>
       </div>
-      <ul className={styles.bento} data-reveal="stagger">
+      <ul className={styles.bento}>
         {LEISURE_PHOTOS.map((photo, index) => (
           <li key={photo.src}>
             <button type="button" onClick={() => setLightboxIndex(index)} aria-label={`Ampliar: ${photo.title}`}>

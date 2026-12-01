@@ -5,7 +5,7 @@ import styles from "./landing.module.css";
 export default function HotelReviews() {
   return (
     <section id="avaliacoes" className={styles.reviews} aria-labelledby="reviews-title">
-      <div className={styles.sectionHeading} data-reveal="rise">
+      <div className={styles.sectionHeading}>
         <p className={styles.eyebrow}>Avaliações</p>
         <h2 id="reviews-title">Quem vem, volta.</h2>
         <p className={styles.rating}>
@@ -15,7 +15,7 @@ export default function HotelReviews() {
           {GOOGLE_RATING.count} avaliações no Google
         </p>
       </div>
-      <ul className={styles.reviewList} data-reveal="stagger">
+      <ul className={styles.reviewList}>
         {GUEST_REVIEWS.map(review => (
           <li key={review.name}>
             <blockquote>“{review.text}”</blockquote>

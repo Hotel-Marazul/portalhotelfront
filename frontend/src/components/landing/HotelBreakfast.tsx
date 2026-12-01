@@ -5,13 +5,13 @@ import styles from "./landing.module.css";
 export default function HotelBreakfast() {
   return (
     <section id="cafe-da-manha" className={styles.breakfast} aria-labelledby="breakfast-title">
-      <div className={styles.breakfastText} data-reveal="rise">
+      <div className={styles.breakfastText}>
         <p className={styles.eyebrow}>Café da manhã</p>
         <h2 id="breakfast-title">Bom dia, sem olhar o relógio.</h2>
         <p>Pães, bolos, frutas e frios servidos em buffet no salão do hotel.</p>
         <p className={styles.smallPrint}>Confirme com a recepção o horário e o que está incluído na sua estadia.</p>
       </div>
-      <div className={styles.breakfastPhotos} data-reveal="stagger">
+      <div className={styles.breakfastPhotos}>
         <div className={styles.breakfastMain}>
           <Image src={HOTEL_IMAGES.breakfast} alt="Buffet de café da manhã com frutas, pães, bolos e bebidas"
             fill sizes="(max-width: 860px) 92vw, 40vw" />
