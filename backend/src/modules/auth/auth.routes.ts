@@ -6,7 +6,7 @@ import { loginBodySchema } from "./auth.schema.js";
 import { login } from "./auth.service.js";
 import { env } from "../../config/env.js";
 import { query } from "../../db/client.js";
-import { getCookieValue } from "../../middlewares/auth.middleware.js";
+import { requestToken } from "../../middlewares/auth.middleware.js";
 import { verifyAccessToken } from "../../utils/jwt.js";
 
 const loginRateLimit = rateLimit({
@@ -46,7 +46,7 @@ authRouter.post(
 authRouter.post("/User/logout", asyncHandler(async (req, res) => {
   // Apagar o cookie não basta: uma cópia do token valeria até expirar. Aumentar a versão
   // da sessão derruba todas as sessões abertas da conta. Token inválido ou antigo só sai.
-  const token = getCookieValue(req.headers.cookie, env.AUTH_COOKIE_NAME);
+  const token = requestToken(req);
   if (token) {
     let claims: ReturnType<typeof verifyAccessToken> | null = null;
     try { claims = verifyAccessToken(token); } catch { claims = null; }

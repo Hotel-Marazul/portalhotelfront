@@ -84,6 +84,11 @@ test("a sessão é conferida no banco a cada requisição", async () => {
     const after = await pool.query<{ session_version: number }>("SELECT session_version FROM users WHERE id = $1", [id]);
     assert.equal(after.rows[0].session_version, before.rows[0].session_version);
     assert.equal((await fetch(`${endpoint}/User/logout`, { method: "POST" })).status, 200, "sem cookie também responde");
+    // Quem usa a API com Bearer também derruba a sessão ao sair.
+    const bearerToken = decodeURIComponent((await signIn()).split("=")[1]);
+    assert.equal((await fetch(`${endpoint}/User/me`, { headers: { Authorization: `Bearer ${bearerToken}` } })).status, 200);
+    assert.equal((await fetch(`${endpoint}/User/logout`, { method: "POST", headers: { Authorization: `Bearer ${bearerToken}` } })).status, 200);
+    assert.equal((await fetch(`${endpoint}/User/me`, { headers: { Authorization: `Bearer ${bearerToken}` } })).status, 401);
 
     // Usuário que não existe mais.
     const alive = await signIn();

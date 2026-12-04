@@ -4,7 +4,7 @@ import { query } from "../db/client.js";
 import type { UserRole } from "../types/auth.js";
 import { verifyAccessToken, type AccessTokenClaims } from "../utils/jwt.js";
 
-export function getCookieValue(cookieHeader: string | undefined, cookieName: string): string | null {
+function getCookieValue(cookieHeader: string | undefined, cookieName: string): string | null {
   if (!cookieHeader) return null;
 
   const cookies = cookieHeader.split(";").map((part) => part.trim());
@@ -49,17 +49,15 @@ function rejectSession(res: Response): void {
  * diferente do claim `ver` recebe 401. Falha do banco segue para o errorHandler (500),
  * sem apagar o cookie de quem estava logado.
  */
-export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
+/** Token da requisição: cabeçalho Bearer antes do cookie, como o resto da API aceita. */
+export function requestToken(req: Request): string | null {
   const authHeader = req.headers.authorization;
-  const cookieToken = getCookieValue(req.headers.cookie, env.AUTH_COOKIE_NAME);
+  if (authHeader && authHeader.startsWith("Bearer ")) return authHeader.slice("Bearer ".length);
+  return getCookieValue(req.headers.cookie, env.AUTH_COOKIE_NAME);
+}
 
-  let token: string | null = null;
-
-  if (authHeader && authHeader.startsWith("Bearer ")) {
-    token = authHeader.slice("Bearer ".length);
-  } else if (cookieToken) {
-    token = cookieToken;
-  }
+export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
+  const token = requestToken(req);
 
   if (!token) {
     res.status(401).json({ message: "Token não informado." });
