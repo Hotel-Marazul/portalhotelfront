@@ -42,7 +42,8 @@ app.{$DOMAIN} {
 
 	# O webhook do WhatsApp chega pela rede interna (evolution -> backend), nunca por aqui.
 	# Precisa ser um handle antes do @api: um "respond" solto roda depois dos handle e nunca dispara.
-	@webhook path /api/whatsapp/webhook
+	# Com e sem barra no fim: o Express trata as duas como a mesma rota.
+	@webhook path /api/whatsapp/webhook /api/whatsapp/webhook/*
 	handle @webhook {
 		respond 404
 	}
