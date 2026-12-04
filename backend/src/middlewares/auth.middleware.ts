@@ -4,7 +4,7 @@ import { query } from "../db/client.js";
 import type { UserRole } from "../types/auth.js";
 import { verifyAccessToken, type AccessTokenClaims } from "../utils/jwt.js";
 
-function getCookieValue(cookieHeader: string | undefined, cookieName: string): string | null {
+export function getCookieValue(cookieHeader: string | undefined, cookieName: string): string | null {
   if (!cookieHeader) return null;
 
   const cookies = cookieHeader.split(";").map((part) => part.trim());

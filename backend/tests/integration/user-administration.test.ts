@@ -70,8 +70,22 @@ test("a sessão é conferida no banco a cada requisição", async () => {
     assert.equal(blocked.status, 401);
     assert.deepEqual(await blocked.json(), await wrong.json());
 
-    // Usuário que não existe mais.
+    // Sair derruba a sessão também para quem guardou uma cópia do cookie.
     await pool.query("UPDATE users SET active = true WHERE id = $1", [id]);
+    const copied = await signIn();
+    const other = await signIn();
+    const logout = await fetch(`${endpoint}/User/logout`, { method: "POST", headers: { Cookie: copied } });
+    assert.equal(logout.status, 200);
+    assert.equal((await me(copied)).status, 401);
+    assert.equal((await me(other)).status, 401, "as outras sessões da conta também caem");
+    // Sair de novo com o token já derrubado não aumenta a versão outra vez.
+    const before = await pool.query<{ session_version: number }>("SELECT session_version FROM users WHERE id = $1", [id]);
+    assert.equal((await fetch(`${endpoint}/User/logout`, { method: "POST", headers: { Cookie: copied } })).status, 200);
+    const after = await pool.query<{ session_version: number }>("SELECT session_version FROM users WHERE id = $1", [id]);
+    assert.equal(after.rows[0].session_version, before.rows[0].session_version);
+    assert.equal((await fetch(`${endpoint}/User/logout`, { method: "POST" })).status, 200, "sem cookie também responde");
+
+    // Usuário que não existe mais.
     const alive = await signIn();
     await pool.query("DELETE FROM users WHERE id = $1", [id]);
     assert.equal((await me(alive)).status, 401);

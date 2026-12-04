@@ -5,6 +5,9 @@ import { asyncHandler } from "../../utils/async-handler.js";
 import { loginBodySchema } from "./auth.schema.js";
 import { login } from "./auth.service.js";
 import { env } from "../../config/env.js";
+import { query } from "../../db/client.js";
+import { getCookieValue } from "../../middlewares/auth.middleware.js";
+import { verifyAccessToken } from "../../utils/jwt.js";
 
 const loginRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -40,7 +43,18 @@ authRouter.post(
   })
 );
 
-authRouter.post("/User/logout", (_req, res) => {
+authRouter.post("/User/logout", asyncHandler(async (req, res) => {
+  // Apagar o cookie não basta: uma cópia do token valeria até expirar. Aumentar a versão
+  // da sessão derruba todas as sessões abertas da conta. Token inválido ou antigo só sai.
+  const token = getCookieValue(req.headers.cookie, env.AUTH_COOKIE_NAME);
+  if (token) {
+    let claims: ReturnType<typeof verifyAccessToken> | null = null;
+    try { claims = verifyAccessToken(token); } catch { claims = null; }
+    if (claims) {
+      await query("UPDATE users SET session_version = session_version + 1 WHERE id::text = $1 AND session_version = $2", [claims.id, claims.sessionVersion]);
+    }
+  }
+
   res.clearCookie(env.AUTH_COOKIE_NAME, {
     httpOnly: true,
     sameSite: "lax",
@@ -49,4 +63,4 @@ authRouter.post("/User/logout", (_req, res) => {
   });
 
   res.status(200).json({ flag: true, message: "Logout realizado com sucesso." });
-});
+}));
