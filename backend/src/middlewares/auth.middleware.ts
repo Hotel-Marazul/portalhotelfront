@@ -43,19 +43,27 @@ function rejectSession(res: Response): void {
   res.status(401).json({ message: "Token inválido ou expirado." });
 }
 
+function bearerToken(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  return authHeader && authHeader.startsWith("Bearer ") ? authHeader.slice("Bearer ".length) : null;
+}
+
+/** Token da requisição: cabeçalho Bearer antes do cookie, como o resto da API aceita. */
+export function requestToken(req: Request): string | null {
+  return bearerToken(req) ?? getCookieValue(req.headers.cookie, env.AUTH_COOKIE_NAME);
+}
+
+/** Todos os tokens enviados (Bearer e cookie), para o logout revogar qualquer um válido. */
+export function requestTokens(req: Request): string[] {
+  return [bearerToken(req), getCookieValue(req.headers.cookie, env.AUTH_COOKIE_NAME)].filter((token): token is string => Boolean(token));
+}
+
 /**
  * Confere a assinatura do token e, a cada requisição, a situação do usuário no banco.
  * Papel e e-mail valem do banco; usuário inexistente, desativado ou com `session_version`
  * diferente do claim `ver` recebe 401. Falha do banco segue para o errorHandler (500),
  * sem apagar o cookie de quem estava logado.
  */
-/** Token da requisição: cabeçalho Bearer antes do cookie, como o resto da API aceita. */
-export function requestToken(req: Request): string | null {
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith("Bearer ")) return authHeader.slice("Bearer ".length);
-  return getCookieValue(req.headers.cookie, env.AUTH_COOKIE_NAME);
-}
-
 export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
   const token = requestToken(req);
 

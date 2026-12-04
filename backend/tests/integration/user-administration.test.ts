@@ -89,6 +89,11 @@ test("a sessão é conferida no banco a cada requisição", async () => {
     assert.equal((await fetch(`${endpoint}/User/me`, { headers: { Authorization: `Bearer ${bearerToken}` } })).status, 200);
     assert.equal((await fetch(`${endpoint}/User/logout`, { method: "POST", headers: { Authorization: `Bearer ${bearerToken}` } })).status, 200);
     assert.equal((await fetch(`${endpoint}/User/me`, { headers: { Authorization: `Bearer ${bearerToken}` } })).status, 401);
+    // Bearer inválido junto com cookie válido: a sessão do cookie também cai.
+    const mixed = await signIn();
+    const mixedLogout = await fetch(`${endpoint}/User/logout`, { method: "POST", headers: { Authorization: "Bearer invalido", Cookie: mixed } });
+    assert.equal(mixedLogout.status, 200);
+    assert.equal((await me(mixed)).status, 401);
 
     // Usuário que não existe mais.
     const alive = await signIn();
