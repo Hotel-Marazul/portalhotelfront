@@ -34,6 +34,9 @@ command -v ufw >/dev/null || apt-get install -y ufw
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow from "$ADMIN_CIDR" to any port 22 proto tcp comment 'PortalHotel admin approved'
+# Versões antigas deste script abriam o SSH para qualquer IP; a regra nova já está acima.
+ufw delete allow OpenSSH >/dev/null 2>&1 || true
+ufw delete allow 22/tcp >/dev/null 2>&1 || true
 ufw allow 80/tcp
 ufw allow 443/tcp
 ufw allow 443/udp
