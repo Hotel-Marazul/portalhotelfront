@@ -9,6 +9,7 @@ import { normalizePhone } from "../whatsapp/phone.js";
 import { autoLinkContactsForClient } from "../whatsapp/contact-link.service.js";
 import { clientBodySchema, clientIdSchema, clientListQuerySchema, updateClientBodySchema } from "./clients.schema.js";
 import { canManage } from "../../types/auth.js";
+import { buildClientSearch } from "./clients.search.js";
 
 interface ClientRow {
   id: string;
@@ -181,18 +182,6 @@ async function getReservationsByClientIds(clientIds: string[]) {
   return reservationsByClient;
 }
 
-function buildClientSearch(value: unknown): { text: string; cpf: string } {
-  if (typeof value !== "string") return { text: "", cpf: "" };
-
-  const normalized = value.trim().slice(0, 100);
-  const escaped = normalized.replace(/[\\%_]/g, "\\$&");
-  const cpf = normalized.replace(/\D/g, "");
-  return {
-    text: escaped ? `%${escaped}%` : "",
-    cpf: cpf ? `%${cpf}%` : ""
-  };
-}
-
 export const clientsRouter = Router();
 
 clientsRouter.get(
@@ -202,7 +191,7 @@ clientsRouter.get(
     const page = Number(req.query.page);
     const limit = Number(req.query.pageSize ?? req.query.limit ?? 20);
     const offset = (page - 1) * limit;
-    const search = buildClientSearch(req.query.search);
+    const search = buildClientSearch(req.query.search, req.user?.role);
     const searchConditions: string[] = [];
     const filterParams: string[] = [];
     if (search.text) {
@@ -215,7 +204,8 @@ clientsRouter.get(
     }
     if (search.cpf) {
       filterParams.push(search.cpf);
-      searchConditions.push(`regexp_replace(cpf, '\\D', '', 'g') ILIKE $${filterParams.length}`);
+      const operator = search.cpfMatch === "partial" ? "ILIKE" : "=";
+      searchConditions.push(`regexp_replace(cpf, '\\D', '', 'g') ${operator} $${filterParams.length}`);
     }
     const filters = searchConditions.length > 0 ? [`(${searchConditions.join(" OR ")})`] : [];
     if (!showsInactive(req.user?.role, req.query.includeInactive)) filters.push("active");
