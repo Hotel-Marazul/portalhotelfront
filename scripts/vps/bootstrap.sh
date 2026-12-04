@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 # Prepara a VPS de produção uma vez. Pode rodar de novo sem estragar nada.
 # Uso, do seu computador, com a chave já instalada no root:
-#   ssh portalhotel-vps 'bash -s' < scripts/vps/bootstrap.sh
+#   ssh portalhotel-vps "ADMIN_CIDR=<seu IP ou faixa> bash -s" < scripts/vps/bootstrap.sh
 set -euo pipefail
+
+# SSH só a partir deste IP ou faixa (ex.: 177.66.0.0/16). Sem ele o script para,
+# para não abrir a porta 22 para a internet inteira.
+: "${ADMIN_CIDR:?Informe ADMIN_CIDR com o IP ou a faixa de onde você acessa o SSH.}"
 
 APP_DIR=/opt/portalhotel
 ENV_FILE=$APP_DIR/.env.production
@@ -17,16 +21,19 @@ cp -n /etc/ssh/sshd_config /etc/ssh/sshd_config.bak-bootstrap
 for file in /etc/ssh/sshd_config.d/*.conf; do
   [ -f "$file" ] && cp -n "$file" "$file.bak-bootstrap" && sed -i 's/^PasswordAuthentication yes/PasswordAuthentication no/' "$file"
 done
+# A linha padrão do Ubuntu vem comentada, e aí a senha continua valendo. O sshd usa o
+# primeiro valor que lê, e este arquivo é lido antes dos outros de sshd_config.d.
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' > /etc/ssh/sshd_config.d/00-portalhotel.conf
 sed -i 's/^PermitRootLogin yes/PermitRootLogin prohibit-password/' /etc/ssh/sshd_config
 sshd -t
 systemctl reload ssh
 sshd -T | grep -Ei '^(permitrootlogin|passwordauthentication)'
 
-echo "== 2. Firewall: só 22, 80 e 443"
+echo "== 2. Firewall: 22 só de ADMIN_CIDR; 80 e 443 abertos"
 command -v ufw >/dev/null || apt-get install -y ufw
 ufw default deny incoming
 ufw default allow outgoing
-ufw allow OpenSSH
+ufw allow from "$ADMIN_CIDR" to any port 22 proto tcp comment 'PortalHotel admin approved'
 ufw allow 80/tcp
 ufw allow 443/tcp
 ufw allow 443/udp
@@ -95,3 +102,5 @@ ls -l "$ENV_FILE"
 
 echo "== Pronto. Falta registrar o runner com o token do projeto no GitLab:"
 echo "   gitlab-runner register --url https://gitlab.com --token <glrt-...> --executor shell"
+echo "   No GitLab, deixe o runner como Protected (só roda em branch protegida) e travado ao projeto:"
+echo "   o executor shell está no grupo docker, o que equivale a root nesta máquina."
