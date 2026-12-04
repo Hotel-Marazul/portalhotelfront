@@ -46,6 +46,7 @@ test("login is available to visitors and keeps its staff redirect", () => {
 test("signed-in staff land on their own home: managers on Gestão, reception on Hoje", () => {
   const inAnHour = Date.now() / 1000 + 3600;
   assert.equal(middleware(request("/login", token(inAnHour, "admin"))).headers.get("location"), "https://hotel.example/gestao");
+  assert.equal(middleware(request("/login", token(inAnHour, "platform_admin"))).headers.get("location"), "https://hotel.example/gestao");
   assert.equal(middleware(request("/login", token(inAnHour, "receptionist"))).headers.get("location"), "https://hotel.example/dashboard");
 });
 
@@ -53,4 +54,5 @@ test("reception is sent from Gestão to Hoje; managers stay", () => {
   const inAnHour = Date.now() / 1000 + 3600;
   assert.equal(middleware(request("/gestao", token(inAnHour, "receptionist"))).headers.get("location"), "https://hotel.example/dashboard");
   assert.equal(middleware(request("/gestao", token(inAnHour, "admin"))).headers.get("x-middleware-next"), "1");
+  assert.equal(middleware(request("/gestao", token(inAnHour, "platform_admin"))).headers.get("x-middleware-next"), "1");
 });

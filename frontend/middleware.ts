@@ -3,9 +3,14 @@ import { NextRequest, NextResponse } from "next/server";
 const AUTH_COOKIE_NAME = "auth_token";
 const PUBLIC_PATHS = new Set(["/login"]);
 
-// Igual a homePathFor de src/config/navigation.ts: o middleware fica sem imports locais.
+// Igual a canManage e homePathFor de src/config/navigation.ts: o middleware fica sem imports locais.
+// O Administrador (platform_admin) herda tudo do Gerente (admin).
+function canManage(role: string | undefined): boolean {
+  return role === "admin" || role === "platform_admin";
+}
+
 function homePathFor(role: string | undefined): string {
-  return role === "admin" ? "/gestao" : "/dashboard";
+  return canManage(role) ? "/gestao" : "/dashboard";
 }
 
 function parseJwtPayload(token: string): { exp?: number; role?: string } | null {
@@ -54,7 +59,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(homePathFor(role), request.url));
   }
 
-  if (pathname === "/gestao" && role !== "admin") {
+  if (pathname === "/gestao" && !canManage(role)) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
