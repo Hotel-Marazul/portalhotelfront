@@ -2,15 +2,16 @@
 
 ## O que é este projeto
 
-Sistema de gestão hoteleira interno (Next.js 15 + Express/TypeScript + FastAPI Python + PostgreSQL 16). Cobre reservas, clientes, quartos, categorias, dashboard e agente IA conversacional. Deploy via Docker Compose.
+Sistema de gestão hoteleira interno (Next.js 16 + Express/TypeScript + FastAPI Python + PostgreSQL 16). Cobre reservas, clientes, quartos, tarifas, financeiro, gestão, landing pública e WhatsApp com IA (Evolution API). Deploy via Docker Compose.
 
 ## Estrutura
 
 ```
-frontend/          Next.js 15 App Router (porta 3000)
+frontend/          Next.js 16 App Router (porta 3000)
 backend/           Express 4 + TypeScript, ESM (porta 5000)
 agents/            FastAPI + Python 3.12 (porta 5050)
-.planning/         Documentos GSD (PROJECT.md, ROADMAP.md, etc.)
+openspec/          Changes em andamento (changes/), specs vigentes (specs/) e arquivo
+.planning/         Documentos antigos e análises (planos novos vão em openspec/)
 .mente/            Knowledge base Obsidian — domínio + técnico
 ```
 
@@ -49,9 +50,11 @@ Na dúvida entre duas linhas, use a de baixo.
 - Rate limit dedicado em `/User/login` — não confiar apenas no global
 
 ### Testes
-- Zero testes automatizados existem — ao adicionar lógica crítica, adicionar teste Vitest
-- Backend: Vitest + supertest para integração
-- Frontend: Vitest + @testing-library/react
+- Todos usam o runner nativo `node:test` (não há Vitest); lógica crítica nova precisa de teste
+- Backend unitário: `*.test.ts` ao lado do código em `src/`
+- Backend integração: `tests/integration/*.test.ts`, cada arquivo num banco `<DB_NAME>_test` recriado do zero (precisa de Postgres acessível pelas variáveis `DB_*`)
+- Frontend: `tests/*.test.mjs`
+- Agents: pytest em `agents/tests/`; exige `AGENTS_API_KEY` definida (qualquer valor com ≥32 caracteres)
 
 ## Knowledge base
 
@@ -70,11 +73,14 @@ Estrutura do vault:
 # Backend
 cd backend && npm run dev          # dev server
 cd backend && npm run build        # compile TypeScript
+cd backend && npm test             # testes unitários
+cd backend && npm run test:integration:db   # integração (Postgres)
 cd backend && npm run seed         # popular DB
 
 # Frontend
 cd frontend && npm run dev         # dev server
 cd frontend && npm run lint        # ESLint
+cd frontend && npm run test:reservation   # todos os testes do frontend
 
 # Docker
 docker compose up                  # subir todos os serviços
@@ -82,6 +88,7 @@ docker compose up db-marazul       # só o banco
 
 # Agents
 cd agents && python -m uvicorn app.server:app --reload --port 5050
+cd agents && AGENTS_API_KEY=$(printf 'x%.0s' {1..32}) python -m pytest -q
 ```
 
 ## Contexto de desenvolvimento
