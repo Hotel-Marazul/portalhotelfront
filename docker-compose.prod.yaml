@@ -118,7 +118,9 @@ services:
       WHATSAPP_AI_REASONING_EFFORT: ${WHATSAPP_AI_REASONING_EFFORT-}
 
   evolution:
-    image: evoapicloud/evolution-api:v2.3.7
+    # Evolution v2.3.8 com Baileys 7.0.2; ver docker/evolution/Dockerfile.
+    build: ./docker/evolution
+    image: portalhotel-evolution:2.3.8-baileys-7.0.2
     <<: *restart
     profiles: ["whatsapp"]
     environment:

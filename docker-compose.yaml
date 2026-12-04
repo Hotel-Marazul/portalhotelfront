@@ -90,7 +90,9 @@ services:
       - default
 
   evolution-marazul:
-    image: evoapicloud/evolution-api:v2.3.7
+    # Evolution v2.3.8 com Baileys 7.0.2; ver docker/evolution/Dockerfile.
+    build: ./docker/evolution
+    image: portalhotel-evolution:2.3.8-baileys-7.0.2
     container_name: evolution-marazul
     ports:
       - "127.0.0.1:${EVOLUTION_HOST_PORT:-8080}:8080"
