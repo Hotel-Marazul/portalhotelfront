@@ -19,7 +19,8 @@ export interface CsvCategory {
 
 function cell(value: string | number | null): string {
   if (value === null) return "";
-  const text = typeof value === "number" ? value.toFixed(2).replace(".", ",") : value;
+  // Texto que começa com = + - @ (ou tab/CR) vira fórmula no Excel; o apóstrofo deixa como texto.
+  const text = typeof value === "number" ? value.toFixed(2).replace(".", ",") : value.replace(/^[=+\-@\t\r]/, "'$&");
   return /[;"\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
