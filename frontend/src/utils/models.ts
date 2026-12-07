@@ -56,6 +56,8 @@ export interface Category {
   name: string;
   price: number;
   singlePrice: number | null;
+  /** Solteiro com meia pensão; vazio cobra a meia pensão de casal. */
+  singleHalfBoardPrice?: number | null;
   couplePrice: number;
   roomsCount?: number;
   /** Falso quando o gerente desativou a categoria. */

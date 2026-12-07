@@ -32,6 +32,15 @@ export default function HospedesAdicionais({ status, rules, onCreate, onEdit }: 
       {status === "ready" && rules.length === 0 && <p className="m-0 text-[13px] text-fg-3">Nenhuma regra cadastrada.</p>}
       {status === "ready" && rules.length > 0 && (
         <table className="w-full border-collapse">
+          <thead>
+            <tr>
+              <th scope="col" className="pb-1 text-left text-xs font-medium text-fg-3">Idade</th>
+              <th scope="col" className="pb-1 text-left text-xs font-medium text-fg-3">Cobrança</th>
+              <th scope="col" className="pb-1 text-right text-xs font-medium text-fg-3">Só café</th>
+              <th scope="col" className="pb-1 pl-4 text-right text-xs font-medium text-fg-3">Meia pensão</th>
+              {onEdit && <th scope="col" className="pb-1"><span className="sr-only">Ações</span></th>}
+            </tr>
+          </thead>
           <tbody>
             {sortRules(rules).map((rule) => {
               const line = describeRule(rule);
@@ -39,7 +48,8 @@ export default function HospedesAdicionais({ status, rules, onCreate, onEdit }: 
                 <tr key={rule.id} className="border-t border-rule">
                   <th scope="row" className="w-[34%] py-2.5 text-left font-medium">{line.age}</th>
                   <td className="py-2.5 text-fg-2">{line.basis}</td>
-                  <td className={cx("py-2.5 text-right font-mono", line.free ? "text-accent" : "text-fg")}>{line.value}</td>
+                  <td className={cx("py-2.5 text-right font-mono", line.value === "grátis" ? "text-accent" : "text-fg")}>{line.value}</td>
+                  <td className={cx("py-2.5 pl-4 text-right font-mono", line.halfBoardValue === "grátis" ? "text-accent" : "text-fg")}>{line.halfBoardValue}</td>
                   {onEdit && (
                     <td className="w-0 py-2.5 pl-4 text-right whitespace-nowrap">
                       <button type="button" onClick={() => onEdit(rule)} aria-label={`Editar ${rule.name}`} className={linkClass}>

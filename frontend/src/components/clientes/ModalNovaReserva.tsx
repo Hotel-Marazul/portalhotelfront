@@ -412,7 +412,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
             {deferDetails ? (
               <p className="m-0 rounded-control bg-bg px-3 py-2 text-[13px] text-fg-3">A reserva bloqueia o quarto nas datas, sem registrar quantidade de pessoas ou valor.</p>
             ) : (
-              <PartyEditor companions={companions} onChange={setCompanions} pricingRules={pricingRules} rulesError={rulesError}
+              <PartyEditor companions={companions} onChange={setCompanions} pricingRules={pricingRules} mealPlan={mealPlan} rulesError={rulesError}
                 showRules={Boolean(quote.error) && companions.length > INCLUDED_COMPANIONS} disabled={loading} />
             )}
           </section>

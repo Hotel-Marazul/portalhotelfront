@@ -112,7 +112,8 @@ const FIELD_LABELS: Record<string, string> = {
   name: "Nome",
   role: "Perfil",
   couplePrice: "Casal",
-  singlePrice: "Individual",
+  singlePrice: "Solteiro · só café",
+  singleHalfBoardPrice: "Solteiro · meia pensão",
   halfBoardPrice: "Meia pensão",
   rateValidFrom: "Validade de",
   rateValidUntil: "Validade até",
@@ -148,7 +149,7 @@ const EXPENSE_CATEGORY_NAMES: Record<string, string> = {
   other: "Outros",
 };
 
-const MONEY_FIELDS = new Set(["couplePrice", "singlePrice", "halfBoardPrice", "price", "amount", "unitPrice"]);
+const MONEY_FIELDS = new Set(["couplePrice", "singlePrice", "singleHalfBoardPrice", "halfBoardPrice", "price", "amount", "unitPrice"]);
 const DATE_FIELDS = new Set(["startsOn", "endsOn", "invoiceDate", "dueDate", "paidOn", "validFrom", "validUntil", "rateValidFrom", "rateValidUntil"]);
 const isoToBr = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.split("-").reverse().join("/") : iso;
 

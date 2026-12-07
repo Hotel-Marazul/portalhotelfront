@@ -39,3 +39,12 @@ test("id da rota precisa ser UUID", () => {
   assert.equal(pricingRuleIdParamSchema.safeParse({ id: "x" }).success, false);
   assert.equal(pricingRuleIdParamSchema.safeParse({ id: "7d0c7f1e-2a4b-4c8d-9e0f-1a2b3c4d5e6f" }).success, true);
 });
+
+test("valor com meia pensão é opcional: vazio vira null, nunca zero, e negativo é recusado", () => {
+  assert.equal(pricingRuleBodySchema.parse(valid).halfBoardPrice, undefined);
+  assert.equal(pricingRuleBodySchema.parse({ ...valid, halfBoardPrice: null }).halfBoardPrice, null);
+  assert.equal(pricingRuleBodySchema.parse({ ...valid, halfBoardPrice: "" }).halfBoardPrice, null);
+  assert.equal(pricingRuleBodySchema.parse({ ...valid, halfBoardPrice: "150" }).halfBoardPrice, 150);
+  assert.equal(pricingRuleBodySchema.parse({ ...valid, halfBoardPrice: 0 }).halfBoardPrice, 0);
+  assert.equal(pricingRuleBodySchema.safeParse({ ...valid, halfBoardPrice: -1 }).success, false);
+});

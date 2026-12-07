@@ -20,6 +20,7 @@ interface CategoryRow {
   single_price: string | null;
   couple_price: string | null;
   half_board_price: string | null;
+  single_half_board_price: string | null;
   rate_valid_from: string | null;
   rate_valid_until: string | null;
   tariff_catalog_code: string | null;
@@ -56,13 +57,13 @@ export async function buildConversationFacts(conversationId: string, reading: Re
     [conversationId]
   );
   const categories = await query<CategoryRow>(
-    `SELECT id, name, price::text, single_price::text, couple_price::text, half_board_price::text, rate_valid_from::text, rate_valid_until::text, tariff_catalog_code FROM categories WHERE active ORDER BY name`
+    `SELECT id, name, price::text, single_price::text, couple_price::text, half_board_price::text, single_half_board_price::text, rate_valid_from::text, rate_valid_until::text, tariff_catalog_code FROM categories WHERE active ORDER BY name`
   );
   const booking = bookingDecisions(reading.requests ?? [], categories);
   const selectedCategories = booking.category ? categories.filter((category) => category.id === booking.category!.id) : categories;
   const rulesRows = await query<{
-    id: string; description: string; min_age: number; max_age: number; price: string; billing_basis: "per_stay" | "per_daily"; catalog_code: string | null;
-  }>("SELECT id, description, min_age, max_age, price::text, billing_basis, catalog_code FROM pricing_rules ORDER BY catalog_code NULLS LAST, min_age");
+    id: string; description: string; min_age: number; max_age: number; price: string; half_board_price: string | null; billing_basis: "per_stay" | "per_daily"; catalog_code: string | null;
+  }>("SELECT id, description, min_age, max_age, price::text, half_board_price::text, billing_basis, catalog_code FROM pricing_rules ORDER BY catalog_code NULLS LAST, min_age");
   const rules: PricingRule[] = rulesRows.map((rule) => ({
     id: rule.id,
     name: rule.description,
@@ -70,6 +71,7 @@ export async function buildConversationFacts(conversationId: string, reading: Re
     minAge: rule.min_age,
     maxAge: rule.max_age,
     price: Number(rule.price),
+    halfBoardPrice: rule.half_board_price == null ? null : Number(rule.half_board_price),
     billingBasis: rule.billing_basis
   }));
   const operational = await query<{ count: number }>(
@@ -102,6 +104,7 @@ export async function buildConversationFacts(conversationId: string, reading: Re
             mealPlan,
             ratePlan, categoryId: category.id,
             halfBoardPrice: category.half_board_price == null ? null : Number(category.half_board_price),
+            singleHalfBoardPrice: category.single_half_board_price == null ? null : Number(category.single_half_board_price),
             rateValidFrom: category.rate_valid_from,
             rateValidUntil: category.rate_valid_until,
             singlePrice: category.single_price ? Number(category.single_price) : null,

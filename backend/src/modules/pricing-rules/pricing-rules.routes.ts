@@ -16,6 +16,7 @@ interface PricingRuleRow {
   min_age: number;
   max_age: number;
   price: string;
+  half_board_price: string | null;
   catalog_code: string | null;
   billing_basis: "per_daily" | "per_stay";
 }
@@ -28,6 +29,7 @@ function mapPricingRule(row: PricingRuleRow) {
     minAge: row.min_age,
     maxAge: row.max_age,
     price: Number(row.price),
+    halfBoardPrice: row.half_board_price == null ? null : Number(row.half_board_price),
     billingBasis: row.billing_basis,
     catalogCode: row.catalog_code
   };
@@ -40,7 +42,7 @@ pricingRulesRouter.get(
   asyncHandler(async (_req, res) => {
     const rows = await query<PricingRuleRow>(
       `
-        SELECT id, name, description, min_age, max_age, price::text AS price, billing_basis, catalog_code
+        SELECT id, name, description, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis, catalog_code
         FROM pricing_rules
         ORDER BY catalog_code NULLS LAST, min_age ASC
       `
@@ -54,7 +56,7 @@ pricingRulesRouter.get(
   asyncHandler(async (_req, res) => {
     const rows = await query<PricingRuleRow>(
       `
-        SELECT id, name, description, min_age, max_age, price::text AS price, billing_basis, catalog_code
+        SELECT id, name, description, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis, catalog_code
         FROM pricing_rules
         ORDER BY catalog_code NULLS LAST, min_age ASC
       `
@@ -65,15 +67,17 @@ pricingRulesRouter.get(
 
 
 const DUPLICATE_NAME_MESSAGE = "Já existe uma regra com esse nome.";
-const RETURNING = "RETURNING id, name, description, min_age, max_age, price::text AS price, billing_basis, catalog_code";
+const RETURNING = "RETURNING id, name, description, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis, catalog_code";
 
 function isUniqueViolation(error: unknown) {
   return typeof error === "object" && error !== null && (error as { code?: string }).code === "23505";
 }
 
 /** Campos da regra que entram no histórico (a descrição fica de fora). */
-function rulePriceFields(rule: { name: string; minAge: number; maxAge: number; price: number | string; billingBasis: string }) {
-  return { name: rule.name, minAge: rule.minAge, maxAge: rule.maxAge, price: rule.price, billingBasis: rule.billingBasis };
+function rulePriceFields(rule: {
+  name: string; minAge: number; maxAge: number; price: number | string; halfBoardPrice: number | string | null; billingBasis: string;
+}) {
+  return { name: rule.name, minAge: rule.minAge, maxAge: rule.maxAge, price: rule.price, halfBoardPrice: rule.halfBoardPrice, billingBasis: rule.billingBasis };
 }
 
 // Criar e editar regra: só gerente. As reservas já criadas guardam o próprio total
@@ -108,15 +112,15 @@ pricingRulesRouter.post(
       if (catalogCode) await assertNoAgeOverlap(client, catalogCode, null, body);
 
       const rows = await client.query<PricingRuleRow>(
-        `INSERT INTO pricing_rules (id, name, description, min_age, max_age, price, billing_basis, catalog_code)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `INSERT INTO pricing_rules (id, name, description, min_age, max_age, price, billing_basis, catalog_code, half_board_price)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ${RETURNING}`,
-        [randomUUID(), body.name, body.description, body.minAge, body.maxAge, body.price, body.billingBasis, catalogCode]
+        [randomUUID(), body.name, body.description, body.minAge, body.maxAge, body.price, body.billingBasis, catalogCode, body.halfBoardPrice ?? null]
       );
       await recordAudit(client, auditActor(req), {
         action: "pricing_rule_changed",
         target: { type: "pricing_rule", id: rows.rows[0].id },
-        details: { label: body.name, changes: diffFields(null, rulePriceFields(body)) }
+        details: { label: body.name, changes: diffFields(null, rulePriceFields({ ...body, halfBoardPrice: body.halfBoardPrice ?? null })) }
       });
 
       await client.query("COMMIT");
@@ -171,9 +175,11 @@ pricingRulesRouter.put(
       transactionStarted = true;
 
       const existing = await client.query<{
-        id: string; catalog_code: string | null; name: string; min_age: number; max_age: number; price: string; billing_basis: string;
+        id: string; catalog_code: string | null; name: string; min_age: number; max_age: number; price: string;
+        half_board_price: string | null; billing_basis: string;
       }>(
-        `SELECT id, catalog_code, name, min_age, max_age, price::text AS price, billing_basis FROM pricing_rules WHERE id = $1 FOR UPDATE`,
+        `SELECT id, catalog_code, name, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis
+         FROM pricing_rules WHERE id = $1 FOR UPDATE`,
         [req.params.id]
       );
       if (existing.rowCount === 0) {
@@ -190,18 +196,25 @@ pricingRulesRouter.put(
 
       const catalogCode = existing.rows[0].catalog_code;
       if (catalogCode) await assertNoAgeOverlap(client, catalogCode, req.params.id, body);
+      // Cliente antigo não manda o valor com meia pensão: mantém o atual. null limpa.
+      const halfBoardPrice = body.halfBoardPrice !== undefined
+        ? body.halfBoardPrice
+        : existing.rows[0].half_board_price == null ? null : Number(existing.rows[0].half_board_price);
 
       const updated = await client.query<PricingRuleRow>(
         `UPDATE pricing_rules
-         SET name = $1, description = $2, min_age = $3, max_age = $4, price = $5, billing_basis = $6
+         SET name = $1, description = $2, min_age = $3, max_age = $4, price = $5, billing_basis = $6, half_board_price = $8
          WHERE id = $7
          ${RETURNING}`,
-        [body.name, body.description, body.minAge, body.maxAge, body.price, body.billingBasis, req.params.id]
+        [body.name, body.description, body.minAge, body.maxAge, body.price, body.billingBasis, req.params.id, halfBoardPrice]
       );
       const previous = existing.rows[0];
       const changes = diffFields(
-        rulePriceFields({ name: previous.name, minAge: previous.min_age, maxAge: previous.max_age, price: previous.price, billingBasis: previous.billing_basis }),
-        rulePriceFields(body)
+        rulePriceFields({
+          name: previous.name, minAge: previous.min_age, maxAge: previous.max_age, price: previous.price,
+          halfBoardPrice: previous.half_board_price, billingBasis: previous.billing_basis
+        }),
+        rulePriceFields({ ...body, halfBoardPrice })
       );
       if (Object.keys(changes).length > 0) {
         await recordAudit(client, auditActor(req), {

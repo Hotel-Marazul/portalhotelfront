@@ -27,11 +27,12 @@ interface FormState {
   couplePrice: string;
   halfBoardPrice: string;
   singlePrice: string;
+  singleHalfBoardPrice: string;
   rateValidFrom: string;
   rateValidUntil: string;
 }
 
-const EMPTY: FormState = { name: "", couplePrice: "", halfBoardPrice: "", singlePrice: "", rateValidFrom: "", rateValidUntil: "" };
+const EMPTY: FormState = { name: "", couplePrice: "", halfBoardPrice: "", singlePrice: "", singleHalfBoardPrice: "", rateValidFrom: "", rateValidUntil: "" };
 
 function formFrom(category: Category | null): FormState {
   if (!category) return EMPTY;
@@ -40,6 +41,7 @@ function formFrom(category: Category | null): FormState {
     couplePrice: moneyInput(couplePriceOf(category)),
     halfBoardPrice: moneyInput(category.halfBoardPrice),
     singlePrice: moneyInput(category.singlePrice),
+    singleHalfBoardPrice: moneyInput(category.singleHalfBoardPrice),
     rateValidFrom: category.rateValidFrom ?? "",
     rateValidUntil: category.rateValidUntil ?? "",
   };
@@ -67,8 +69,9 @@ export default function CategoriaSheet({ open, onOpenChange, category, onSaved }
     const couplePrice = parseMoney(form.couplePrice);
     const halfBoardPrice = parseMoney(form.halfBoardPrice);
     const singlePrice = parseMoney(form.singlePrice);
+    const singleHalfBoardPrice = parseMoney(form.singleHalfBoardPrice);
     const optionalOk = (value: number | null) => value === null || value > 0;
-    if (!form.name.trim() || couplePrice === null || !(couplePrice > 0) || !optionalOk(halfBoardPrice) || !optionalOk(singlePrice)) {
+    if (!form.name.trim() || couplePrice === null || !(couplePrice > 0) || !optionalOk(halfBoardPrice) || !optionalOk(singlePrice) || !optionalOk(singleHalfBoardPrice)) {
       toast.warning(INVALID);
       return;
     }
@@ -78,6 +81,7 @@ export default function CategoriaSheet({ open, onOpenChange, category, onSaved }
       price: couplePrice,
       couplePrice,
       singlePrice,
+      singleHalfBoardPrice,
       halfBoardPrice,
       rateValidFrom: form.rateValidFrom || null,
       rateValidUntil: form.rateValidUntil || null,
@@ -151,8 +155,11 @@ export default function CategoriaSheet({ open, onOpenChange, category, onSaved }
           <Field label="Casal · meia pensão" hint="Opcional.">
             <Input value={form.halfBoardPrice} onChange={set("halfBoardPrice")} inputMode="decimal" placeholder="Ex.: 583,00" className="font-mono" />
           </Field>
-          <Field label="Tarifa de solteiro" hint="Deixe vazio quando a categoria não tiver diária individual." className="sm:col-span-2">
-            <Input value={form.singlePrice} onChange={set("singlePrice")} inputMode="decimal" placeholder="Ex.: 180,00" className="font-mono sm:max-w-[calc(50%-8px)]" />
+          <Field label="Solteiro · só café" hint="Opcional. Vazio: paga o casal.">
+            <Input value={form.singlePrice} onChange={set("singlePrice")} inputMode="decimal" placeholder="Ex.: 258,00" className="font-mono" />
+          </Field>
+          <Field label="Solteiro · meia pensão" hint="Opcional. Vazio: paga o casal.">
+            <Input value={form.singleHalfBoardPrice} onChange={set("singleHalfBoardPrice")} inputMode="decimal" placeholder="Ex.: 318,00" className="font-mono" />
           </Field>
           <Field label="Validade · primeira entrada" hint="Vazio: sem restrição.">
             <Input type="date" value={form.rateValidFrom} onChange={set("rateValidFrom")} className="font-mono" />

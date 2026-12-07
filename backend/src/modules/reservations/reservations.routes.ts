@@ -84,6 +84,7 @@ interface GuestRow {
   rule_name: string | null;
   rule_description: string | null;
   rule_price: string | null;
+  rule_half_board_price: string | null;
 }
 
 interface PricingRuleRow {
@@ -95,6 +96,7 @@ interface PricingRuleRow {
   min_age: number;
   max_age: number;
   price: string;
+  half_board_price: string | null;
 }
 
 interface RoomForReservationRow {
@@ -102,6 +104,7 @@ interface RoomForReservationRow {
   bookable?: boolean;
   tariff_catalog_code: string | null;
   half_board_price: string | null;
+  single_half_board_price: string | null;
   rate_valid_from: string | null;
   rate_valid_until: string | null;
   id: string;
@@ -285,6 +288,7 @@ function mapPricingRules(rows: PricingRuleRow[]): PricingRule[] {
     minAge: row.min_age,
     maxAge: row.max_age,
     price: Number(row.price),
+    halfBoardPrice: row.half_board_price == null ? null : Number(row.half_board_price),
     billingBasis: row.billing_basis
   }));
 }
@@ -310,6 +314,7 @@ function calculateReservationPricingOrHttpError(params: {
       couplePrice: params.room.couple_price === null ? null : Number(params.room.couple_price),
       legacyDailyPrice: Number(params.room.daily_price),
       halfBoardPrice: params.room.half_board_price == null ? null : Number(params.room.half_board_price),
+      singleHalfBoardPrice: params.room.single_half_board_price == null ? null : Number(params.room.single_half_board_price),
       rateValidFrom: params.room.rate_valid_from,
       rateValidUntil: params.room.rate_valid_until,
       mealPlan: params.mealPlan,
@@ -521,7 +526,10 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
             id: guest.rule_id,
             name: guest.rule_name ?? "",
             description: guest.rule_description ?? "",
-            price: guest.rule_price ? Number(guest.rule_price) : 0
+            // Valor da regra no regime da reserva: meia pensão usa o próprio valor quando cadastrado.
+            price: Number(
+              (reservation.pricing_snapshot?.mealPlan === "half_board" ? guest.rule_half_board_price ?? guest.rule_price : guest.rule_price) ?? 0
+            )
           }
         : undefined
     }))
@@ -597,7 +605,8 @@ async function getReservationsByIds(reservationIds?: string[]) {
         pr.id AS rule_id,
         pr.name AS rule_name,
         pr.description AS rule_description,
-        pr.price::text AS rule_price
+        pr.price::text AS rule_price,
+            pr.half_board_price::text AS rule_half_board_price
       FROM reservation_guests g
       LEFT JOIN pricing_rules pr ON pr.id = g.pricing_rule_id
       WHERE g.reservation_id = ANY($1::uuid[])
@@ -837,7 +846,7 @@ reservationsRouter.post(
       query<RoomForReservationRow>(
         `SELECT rm.id, rm.category_id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
                 c.single_price::text AS single_price, c.couple_price::text AS couple_price,
-                c.half_board_price::text AS half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
+                c.half_board_price::text AS half_board_price, c.single_half_board_price::text AS single_half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
                 rm.active AND c.active AS bookable
          FROM rooms rm
          INNER JOIN categories c ON c.id = rm.category_id
@@ -882,7 +891,7 @@ reservationsRouter.post(
     }));
     const ruleIds = Array.from(new Set(guests.map((guest) => guest.pricingRuleId).filter((id): id is string => Boolean(id))));
     const pricingRuleRows = await query<PricingRuleRow>(
-      `SELECT id, name, description, min_age, max_age, price::text AS price, billing_basis, catalog_code
+      `SELECT id, name, description, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis, catalog_code
        FROM pricing_rules WHERE id = ANY($1::uuid[]) OR catalog_code = $2`,
       [ruleIds, room.tariff_catalog_code]
     );
@@ -1051,7 +1060,8 @@ export async function listReservationsRead(rawQuery: unknown) {
             pr.id AS rule_id,
             pr.name AS rule_name,
             pr.description AS rule_description,
-            pr.price::text AS rule_price
+            pr.price::text AS rule_price,
+            pr.half_board_price::text AS rule_half_board_price
           FROM reservation_guests g
           LEFT JOIN pricing_rules pr ON pr.id = g.pricing_rule_id
           WHERE g.reservation_id = ANY($1::uuid[])
@@ -1140,7 +1150,7 @@ reservationsRouter.post(
       const roomRows = await client.query<RoomForReservationRow>(
         `SELECT rm.id, rm.category_id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
                 c.single_price::text AS single_price, c.couple_price::text AS couple_price,
-                c.half_board_price::text AS half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
+                c.half_board_price::text AS half_board_price, c.single_half_board_price::text AS single_half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
                 rm.active AND c.active AS bookable
          FROM rooms rm
          INNER JOIN categories c ON c.id = rm.category_id
@@ -1206,7 +1216,7 @@ reservationsRouter.post(
         )
       );
       const priceRuleRows = await client.query<PricingRuleRow>(
-        `SELECT id, name, description, min_age, max_age, price::text AS price, billing_basis, catalog_code
+        `SELECT id, name, description, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis, catalog_code
          FROM pricing_rules
          WHERE id = ANY($1::uuid[]) OR catalog_code = $2`,
         [pricingRuleIds, room.tariff_catalog_code]
@@ -1346,7 +1356,7 @@ reservationsRouter.put(
       const roomRows = await client.query<RoomForReservationRow>(
         `SELECT rm.id, rm.category_id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
                 c.single_price::text AS single_price, c.couple_price::text AS couple_price,
-                c.half_board_price::text AS half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
+                c.half_board_price::text AS half_board_price, c.single_half_board_price::text AS single_half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
                 rm.active AND c.active AS bookable
          FROM rooms rm
          INNER JOIN categories c ON c.id = rm.category_id
@@ -1427,7 +1437,7 @@ reservationsRouter.put(
         )
       );
       const priceRuleRows = await client.query<PricingRuleRow>(
-        `SELECT id, name, description, min_age, max_age, price::text AS price, billing_basis, catalog_code
+        `SELECT id, name, description, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis, catalog_code
          FROM pricing_rules
          WHERE id = ANY($1::uuid[]) OR catalog_code = $2`,
         [pricingRuleIds, room.tariff_catalog_code]

@@ -9,7 +9,13 @@ export const pricingRuleBodySchema = z.object({
   description: z.string().trim().max(500).default(""),
   minAge: ageSchema,
   maxAge: ageSchema,
+  /** Valor com café. */
   price: z.coerce.number().finite().min(0, "O valor não pode ser negativo.").max(1_000_000),
+  /** Valor com meia pensão; null usa o valor com café. Texto vazio vira null, nunca zero. */
+  halfBoardPrice: z.preprocess(
+    (value) => (value === "" ? null : value),
+    z.coerce.number().finite().min(0, "O valor não pode ser negativo.").max(1_000_000).nullable().optional()
+  ),
   billingBasis: z.enum(["per_daily", "per_stay"])
 }).superRefine((data, context) => {
   if (data.maxAge < data.minAge) {

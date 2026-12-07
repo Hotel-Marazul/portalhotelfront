@@ -92,10 +92,13 @@ export default function RegraSheet({ open, onOpenChange, rule, onSaved }: RegraS
         <Field label="Idade máxima" required error={errors.maxAge} hint={errors.maxAge ? undefined : "Use 120 para “ou mais”."}>
           <Input value={form.maxAge} onChange={set("maxAge")} inputMode="numeric" placeholder="Ex.: 11" className="font-mono" />
         </Field>
-        <Field label="Valor" required error={errors.price} hint={errors.price ? undefined : "0 para gratuidade."}>
-          <Input value={form.price} onChange={set("price")} inputMode="decimal" placeholder="Ex.: 120,00" className="font-mono" />
+        <Field label="Valor com café" required error={errors.price} hint={errors.price ? undefined : "0 para gratuidade."}>
+          <Input value={form.price} onChange={set("price")} inputMode="decimal" placeholder="Ex.: 80,00" className="font-mono" />
         </Field>
-        <Field label="Cobrança" required error={errors.billingBasis}>
+        <Field label="Valor com meia pensão" error={errors.halfBoardPrice} hint={errors.halfBoardPrice ? undefined : "Opcional. Vazio: igual ao café."}>
+          <Input value={form.halfBoardPrice} onChange={set("halfBoardPrice")} inputMode="decimal" placeholder="Ex.: 100,00" className="font-mono" />
+        </Field>
+        <Field label="Cobrança" required error={errors.billingBasis} className="sm:col-span-2">
           <Select value={form.billingBasis} onChange={set("billingBasis")}>
             <option value="per_daily">Por diária</option>
             <option value="per_stay">Uma vez por hospedagem</option>

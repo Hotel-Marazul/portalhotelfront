@@ -11,6 +11,8 @@ export interface RuleFormState {
   minAge: string;
   maxAge: string;
   price: string;
+  /** Vazio: a meia pensão cobra o mesmo valor do café. */
+  halfBoardPrice: string;
   billingBasis: BillingBasis;
 }
 
@@ -21,12 +23,14 @@ export interface RuleBody {
   minAge: number;
   maxAge: number;
   price: number;
+  /** null: usa o valor com café. Nunca "" (o backend leria zero). */
+  halfBoardPrice: number | null;
   billingBasis: BillingBasis;
 }
 
 export type RuleFormErrors = Partial<Record<keyof RuleFormState, string>>;
 
-export const EMPTY_RULE_FORM: RuleFormState = { name: "", description: "", minAge: "", maxAge: "", price: "", billingBasis: "per_daily" };
+export const EMPTY_RULE_FORM: RuleFormState = { name: "", description: "", minAge: "", maxAge: "", price: "", halfBoardPrice: "", billingBasis: "per_daily" };
 
 export function ruleFormFrom(rule: PricingRuleDto | null): RuleFormState {
   if (!rule) return EMPTY_RULE_FORM;
@@ -36,6 +40,7 @@ export function ruleFormFrom(rule: PricingRuleDto | null): RuleFormState {
     minAge: String(rule.minAge),
     maxAge: String(rule.maxAge),
     price: moneyInput(rule.price),
+    halfBoardPrice: moneyInput(rule.halfBoardPrice),
     billingBasis: rule.billingBasis ?? "per_daily",
   };
 }
@@ -62,6 +67,8 @@ export function validateRuleForm(form: RuleFormState): { ok: true; body: RuleBod
 
   const price = parseMoney(form.price);
   if (price === null || Number.isNaN(price)) errors.price = "Informe o valor; use 0 para gratuidade.";
+  const halfBoardPrice = parseMoney(form.halfBoardPrice);
+  if (Number.isNaN(halfBoardPrice)) errors.halfBoardPrice = "Valor inválido; deixe vazio para usar o valor com café.";
 
   if (form.billingBasis !== "per_daily" && form.billingBasis !== "per_stay") errors.billingBasis = "Escolha a cobrança.";
 
@@ -74,6 +81,7 @@ export function validateRuleForm(form: RuleFormState): { ok: true; body: RuleBod
       minAge: minAge as number,
       maxAge: maxAge as number,
       price: price as number,
+      halfBoardPrice,
       billingBasis: form.billingBasis,
     },
   };

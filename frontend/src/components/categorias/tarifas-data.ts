@@ -12,6 +12,8 @@ export interface CategoryLike {
   price: number;
   couplePrice?: number | null;
   halfBoardPrice?: number | null;
+  singlePrice?: number | null;
+  singleHalfBoardPrice?: number | null;
   rateValidFrom?: string | null;
   rateValidUntil?: string | null;
 }
@@ -28,7 +30,10 @@ export interface RoomLike {
 export interface PricingRuleLike {
   minAge: number;
   maxAge: number;
+  /** Valor com café. */
   price: number;
+  /** Valor com meia pensão; vazio usa o valor com café. */
+  halfBoardPrice?: number | null;
   billingBasis?: "per_daily" | "per_stay";
 }
 
@@ -134,13 +139,22 @@ export function formatAgeRange(rule: PricingRuleLike): string {
   return `${rule.minAge} a ${rule.maxAge} anos`;
 }
 
-/** Linha da regra: "3 a 5 anos · Uma vez por hospedagem · R$ 100". */
-export function describeRule(rule: PricingRuleLike): { age: string; basis: string; value: string; free: boolean } {
-  const free = rule.price <= 0;
+/** Valor da regra no regime escolhido: meia pensão sem valor próprio usa o valor com café. */
+export function rulePriceFor(rule: Pick<PricingRuleLike, "price" | "halfBoardPrice">, mealPlan: "breakfast" | "half_board"): number {
+  return mealPlan === "half_board" ? rule.halfBoardPrice ?? rule.price : rule.price;
+}
+
+/** Linha da regra: "3 a 5 anos · Por diária · R$ 30 (café) · R$ 50 (meia pensão)". */
+export function describeRule(rule: PricingRuleLike): { age: string; basis: string; value: string; halfBoardValue: string; free: boolean } {
+  const breakfast = rulePriceFor(rule, "breakfast");
+  const halfBoard = rulePriceFor(rule, "half_board");
+  const free = breakfast <= 0 && halfBoard <= 0;
+  const label = (value: number) => (value <= 0 ? "grátis" : formatRate(value));
   return {
     age: formatAgeRange(rule),
     basis: free ? "Sem cobrança" : rule.billingBasis === "per_stay" ? "Uma vez por hospedagem" : "Por diária",
-    value: free ? "grátis" : formatRate(rule.price),
+    value: label(breakfast),
+    halfBoardValue: label(halfBoard),
     free,
   };
 }

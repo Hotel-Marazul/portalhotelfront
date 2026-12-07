@@ -8,6 +8,7 @@ export const categoryBodySchema = z.object({
   // tariff during the expand phase of the migration.
   price: positiveMoneySchema.optional(),
   singlePrice: positiveMoneySchema.nullable().optional(),
+  singleHalfBoardPrice: positiveMoneySchema.nullable().optional(),
   halfBoardPrice: positiveMoneySchema.nullable().optional(),
   rateValidFrom: z.string().date().nullable().optional(),
   rateValidUntil: z.string().date().nullable().optional(),

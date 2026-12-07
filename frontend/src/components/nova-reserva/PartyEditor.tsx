@@ -7,6 +7,7 @@ import Field from "../ui/Field";
 import Input from "../ui/Input";
 import Select from "../ui/Select";
 import { formatCurrency } from "../../utils/format";
+import { rulePriceFor } from "../categorias/tarifas-data";
 import {
   companionDefaultName,
   INCLUDED_COMPANIONS,
@@ -21,7 +22,10 @@ export interface AgeRule {
   description?: string;
   minAge?: number;
   maxAge?: number;
+  /** Valor com café. */
   price: number;
+  /** Valor com meia pensão; vazio usa o valor com café. */
+  halfBoardPrice?: number | null;
   billingBasis?: "per_daily" | "per_stay";
 }
 
@@ -29,6 +33,8 @@ interface PartyEditorProps {
   companions: Companion[];
   onChange: (companions: Companion[]) => void;
   pricingRules: AgeRule[];
+  /** Regime escolhido na reserva: o valor mostrado de cada regra segue ele. */
+  mealPlan?: "breakfast" | "half_board";
   rulesError?: string | null;
   // Abre os nomes e regras quando a cotação falha: fora da temporada, o adicional pago precisa de regra.
   showRules?: boolean;
@@ -38,7 +44,7 @@ interface PartyEditorProps {
 const stepButton = "grid size-8 place-items-center text-fg-2 hover:text-fg disabled:opacity-40";
 
 // Adultos (o cliente conta como o primeiro) e crianças com idade; nomes e regras ficam recolhidos.
-export default function PartyEditor({ companions, onChange, pricingRules, rulesError, showRules = false, disabled }: PartyEditorProps) {
+export default function PartyEditor({ companions, onChange, pricingRules, mealPlan = "breakfast", rulesError, showRules = false, disabled }: PartyEditorProps) {
   const [childAge, setChildAge] = useState("");
   const [detailsOpen, setDetailsOpen] = useState(false);
   const adults = 1 + companions.filter((c) => c.kind === "adult").length;
@@ -140,7 +146,7 @@ export default function PartyEditor({ companions, onChange, pricingRules, rulesE
                         <option value="">Automática na temporada</option>
                         {rules.map((rule) => (
                           <option key={rule.id} value={rule.id}>
-                            {rule.description || rule.name} · {formatCurrency(rule.price)}{rule.billingBasis === "per_stay" ? " por hospedagem" : " por diária"}
+                            {rule.description || rule.name} · {formatCurrency(rulePriceFor(rule, mealPlan))}{rule.billingBasis === "per_stay" ? " por hospedagem" : " por diária"}
                           </option>
                         ))}
                       </Select>

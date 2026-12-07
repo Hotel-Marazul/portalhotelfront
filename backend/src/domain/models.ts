@@ -16,6 +16,7 @@ export interface Category {
   name: string;
   price: number;
   singlePrice: number | null;
+  singleHalfBoardPrice?: number | null;
   couplePrice: number;
 }
 
@@ -45,7 +46,10 @@ export interface PricingRule {
   description: string;
   minAge: number;
   maxAge: number;
+  /** Valor com café. */
   price: number;
+  /** Valor com meia pensão; vazio usa `price`. */
+  halfBoardPrice?: number | null;
   billingBasis?: "per_daily" | "per_stay";
 }
 

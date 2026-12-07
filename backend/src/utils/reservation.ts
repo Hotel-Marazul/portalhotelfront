@@ -167,6 +167,8 @@ export interface ReservationPricingInput {
   singlePrice: number | null | undefined;
   couplePrice: number | null | undefined;
   halfBoardPrice?: number | null;
+  /** Meia pensão de solteiro; vazio usa a meia pensão de casal. */
+  singleHalfBoardPrice?: number | null;
   mealPlan?: "breakfast" | "half_board";
   /** Só informativos: desde 2026-10-27 a reserva vale em qualquer data, com a diária atual da categoria. */
   rateValidFrom?: string | null;
@@ -270,7 +272,9 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
   const included = includedCompanionIndex(input.guests);
   const rateType: ReservationRateType = included === -1 ? "single" : "couple";
   const catalogDailyRate = input.mealPlan === "half_board"
-    ? input.halfBoardPrice ?? null
+    ? rateType === "single"
+      ? input.singleHalfBoardPrice ?? input.halfBoardPrice ?? null
+      : input.halfBoardPrice ?? null
     : rateType === "single"
       ? input.singlePrice ?? input.couplePrice ?? input.legacyDailyPrice ?? null
       : input.couplePrice ?? input.legacyDailyPrice ?? null;
@@ -299,7 +303,9 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
     const paid = index !== included;
     const rule = validateGuestPricingRule(guest, input.pricingRules, paid);
     if (paid && rule) {
-      const amount = ensureMoney(rule.price, "O preço da regra de idade", true);
+      // `price` é o valor com café; com meia pensão vale `halfBoardPrice` quando cadastrado.
+      const rulePrice = input.mealPlan === "half_board" ? rule.halfBoardPrice ?? rule.price : rule.price;
+      const amount = ensureMoney(rulePrice, "O preço da regra de idade", true);
       if (rule.billingBasis === "per_stay") additionalStayTotal += amount;
       else additionalDailyTotal += amount;
     }

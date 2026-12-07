@@ -100,6 +100,7 @@ roomsRouter.get(
               couplePrice: room.couple_price == null ? null : Number(room.couple_price),
               legacyDailyPrice: Number(room.daily_price),
               halfBoardPrice: room.half_board_price == null ? null : Number(room.half_board_price),
+              singleHalfBoardPrice: room.single_half_board_price == null ? null : Number(room.single_half_board_price),
               rateValidFrom: room.rate_valid_from, rateValidUntil: room.rate_valid_until, mealPlan
             });
             pricingQuotes[mealPlan] = { totalPrice: pricing.totalPrice, nights: pricing.nights };

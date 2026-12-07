@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  HOTEL_STAY_RULES, bookableUnitCount, categoryUnits, describeRule, formatCapacity, formatRate, formatUnitNumbers,
+  HOTEL_STAY_RULES, bookableUnitCount, categoryUnits, describeRule, rulePriceFor, formatCapacity, formatRate, formatUnitNumbers,
   moneyInput, outOfSeasonNotice, parseMoney, periodLabel, seasonName, seasonStatus, sortCategories, validityBand, validityPeriods,
 } from '../src/components/categorias/tarifas-data.ts';
 
@@ -48,9 +48,16 @@ test('units list the numbers and capacity exceptions of each category', () => {
 
 test('additional guest rules read as age, billing basis and value', () => {
   assert.deepEqual(describeRule({ minAge: 3, maxAge: 5, price: 100, billingBasis: 'per_stay' }),
-    { age: '3 a 5 anos', basis: 'Uma vez por hospedagem', value: 'R$ 100', free: false });
+    { age: '3 a 5 anos', basis: 'Uma vez por hospedagem', value: 'R$ 100', halfBoardValue: 'R$ 100', free: false });
   assert.deepEqual(describeRule({ minAge: 0, maxAge: 2, price: 0, billingBasis: 'per_daily' }),
-    { age: '0 a 2 anos', basis: 'Sem cobrança', value: 'grátis', free: true });
+    { age: '0 a 2 anos', basis: 'Sem cobrança', value: 'grátis', halfBoardValue: 'grátis', free: true });
+  assert.deepEqual(describeRule({ minAge: 3, maxAge: 5, price: 30, halfBoardPrice: 50, billingBasis: 'per_daily' }),
+    { age: '3 a 5 anos', basis: 'Por diária', value: 'R$ 30', halfBoardValue: 'R$ 50', free: false });
+  const halfBoardOnly = describeRule({ minAge: 3, maxAge: 5, price: 0, halfBoardPrice: 20 });
+  assert.deepEqual([halfBoardOnly.free, halfBoardOnly.value, halfBoardOnly.halfBoardValue, halfBoardOnly.basis], [false, 'grátis', 'R$ 20', 'Por diária']);
+  assert.equal(rulePriceFor({ minAge: 6, maxAge: 11, price: 80, halfBoardPrice: null }, 'half_board'), 80);
+  assert.equal(rulePriceFor({ minAge: 6, maxAge: 11, price: 80, halfBoardPrice: 100 }, 'half_board'), 100);
+  assert.equal(rulePriceFor({ minAge: 6, maxAge: 11, price: 80, halfBoardPrice: 100 }, 'breakfast'), 80);
   assert.equal(describeRule({ minAge: 12, maxAge: 120, price: 200, billingBasis: 'per_daily' }).age, '12 anos ou mais');
   assert.equal(describeRule({ minAge: 6, maxAge: 11, price: 120 }).basis, 'Por diária');
 });
