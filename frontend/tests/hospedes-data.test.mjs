@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { currentStayLabel, guestSituation, initials, pageRangeLabel, splitStays, stayPeople, stayTotals, vehicleLabel } from '../src/components/hospedes/hospedes-data.ts';
+import { currentStayLabel, guestSituation, initials, pageRangeLabel, splitStays, stayPeople, stayTotals, vehicleLabel, addressLabel } from '../src/components/hospedes/hospedes-data.ts';
 
 const today = '2026-10-27';
 const stay = (id, status, checkInDate, checkOutDate, totalPrice = 100, roomNumber = 101, guests = 0) => ({
@@ -75,6 +75,9 @@ test('small formatters', () => {
   assert.equal(initials('  '), '?');
   assert.equal(vehicleLabel({ automovel: 'Compass', placa: 'RLK-4E21' }), 'Compass · RLK-4E21');
   assert.equal(vehicleLabel({ automovel: '', placa: '' }), '—');
+  assert.equal(addressLabel({ address: 'Rua das Flores, 10', city: 'Curitiba', state: 'PR' }), 'Rua das Flores, 10 · Curitiba/PR');
+  assert.equal(addressLabel({ address: '', city: 'Curitiba', state: '' }), 'Curitiba');
+  assert.equal(addressLabel({}), '—');
   assert.equal(stayPeople(stay('a', 'Confirmada', today, '2026-10-30', 0, 101, 2)), 3);
   assert.equal(pageRangeLabel(1, 20, 1284), '1–20 de 1.284');
   assert.equal(pageRangeLabel(65, 20, 1284), '1.281–1.284 de 1.284');

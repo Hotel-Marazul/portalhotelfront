@@ -10,12 +10,20 @@ export interface ClientFormData {
   fone: string;
   automovel: string;
   placa: string;
+  /** Rua, número e bairro, texto livre. */
+  address: string;
+  city: string;
+  /** UF: vazia ou duas letras. */
+  state: string;
+  profession: string;
 }
 
 export type ClientFormMode = "adicionar" | "editar";
 export type ClientFormErrors = Partial<Record<keyof ClientFormData, string>>;
 
-export const emptyClientForm: ClientFormData = { fullName: "", cpf: "", email: "", fone: "", automovel: "", placa: "" };
+export const emptyClientForm: ClientFormData = {
+  fullName: "", cpf: "", email: "", fone: "", automovel: "", placa: "", address: "", city: "", state: "", profession: "",
+};
 
 /** CPF (000.000.000-00) ou CNPJ (00.000.000/0000-00) enquanto se digita. CPF mascarado pelo backend fica como veio. */
 export function formatDocument(value: string): string {
@@ -48,6 +56,8 @@ export function validateClientForm(form: ClientFormData, mode: ClientFormMode = 
   if (!keepsStoredCpf(form.cpf, mode) && cpf && !validateCPF(cpf)) errors.cpf = "CPF inválido.";
   const email = form.email.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "E-mail inválido.";
+  const state = form.state.trim();
+  if (state && !/^[A-Za-z]{2}$/.test(state)) errors.state = "UF deve ter duas letras.";
   return errors;
 }
 
@@ -58,6 +68,10 @@ export function clientPayload(form: ClientFormData, mode: ClientFormMode = "adic
     fullName: fields.fullName.trim(),
     fone: fields.fone.trim(),
     email: fields.email.trim(),
+    address: fields.address.trim(),
+    city: fields.city.trim(),
+    state: fields.state.trim().toUpperCase(),
+    profession: fields.profession.trim(),
     ...(keepsStoredCpf(cpf, mode) ? {} : { cpf: cpf.replace(/\D/g, "") }),
   };
 }

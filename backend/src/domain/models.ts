@@ -38,6 +38,10 @@ export interface Client {
   fone: string;
   automovel: string;
   placa: string;
+  address: string;
+  city: string;
+  state: string;
+  profession: string;
 }
 
 export interface PricingRule {

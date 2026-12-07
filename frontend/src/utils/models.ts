@@ -26,6 +26,10 @@ export interface Client {
   automovel: string;
   placa: string;
   fone: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  profession?: string;
   /** Falso quando o gerente desativou o hóspede. */
   active?: boolean;
 }

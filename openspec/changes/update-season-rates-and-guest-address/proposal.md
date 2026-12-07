@@ -10,7 +10,7 @@ O hotel trouxe a folha "Valores temporada 2026/2027" (foto do caderno, 07/12/202
 - **Solteiro com meia pensão**: campo novo na categoria. Simples 240/300 e Standard 258/318 (café/meia pensão). Luxo e Super Luxo seguem sem preço de solteiro: o solteiro paga o de casal.
 - **Tarifa especial "Natal e Ano Novo"**: diária de 20/12/2026 até saída em 02/01/2027, escolhida pela recepção na reserva. Casal: Super Luxo 528/638, Luxo 495/605, Standard 473/583, Simples 440/550. Solteiro: os mesmos valores do preço padrão.
 - **Adicional por regime de alimentação**: cada faixa de idade tem valor com café e com meia pensão, sempre por diária. 0–2 grátis; 3–5 30/50; 6–11 80/100; 12+ 120/150.
-- **Endereço do hóspede**: Endereço (texto livre), Cidade e UF, opcionais, na ficha do hóspede e na nova reserva.
+- **Endereço e profissão do hóspede**: Endereço (texto livre), Cidade e UF, opcionais, na ficha do hóspede e na nova reserva; Profissão, opcional, na ficha do hóspede.
 
 ## Capabilities
 

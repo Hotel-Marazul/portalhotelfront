@@ -219,6 +219,10 @@ async function createTables() {
 async function createWhatsappTables() {
   await pool.query(`
     ALTER TABLE clients ADD COLUMN IF NOT EXISTS fone_e164 TEXT NULL;
+    ALTER TABLE clients ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '';
+    ALTER TABLE clients ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT '';
+    ALTER TABLE clients ADD COLUMN IF NOT EXISTS state TEXT NOT NULL DEFAULT '';
+    ALTER TABLE clients ADD COLUMN IF NOT EXISTS profession TEXT NOT NULL DEFAULT '';
     CREATE INDEX IF NOT EXISTS idx_clients_fone_e164 ON clients (fone_e164);
   `);
 

@@ -32,6 +32,10 @@ export interface GuestClient {
   fone: string;
   automovel: string;
   placa: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  profession?: string;
   reservations?: GuestStay[];
 }
 
@@ -110,6 +114,12 @@ export function initials(name: string): string {
 
 export function vehicleLabel(client: Pick<GuestClient, "automovel" | "placa">): string {
   return [client.automovel?.trim(), client.placa?.trim()].filter(Boolean).join(" · ") || "—";
+}
+
+/** "Rua das Flores, 10 · Curitiba/PR"; sem nada cadastrado, "—". */
+export function addressLabel(client: Pick<GuestClient, "address" | "city" | "state">): string {
+  const place = [client.city?.trim(), client.state?.trim()].filter(Boolean).join("/");
+  return [client.address?.trim(), place].filter(Boolean).join(" · ") || "—";
 }
 
 /** "1–20 de 1.284" no rodapé da lista. */

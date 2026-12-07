@@ -8,7 +8,7 @@ interface ClientFieldsProps {
   value: ClientFormData;
   onChange: (field: keyof ClientFormData, value: string) => void;
   errors?: ClientFormErrors;
-  // Automóvel e placa ficam para o cadastro completo; na nova reserva, o check-in completa.
+  // Profissão, automóvel e placa ficam para o cadastro completo; na nova reserva, o check-in completa.
   withVehicle?: boolean;
   disabled?: boolean;
 }
@@ -34,16 +34,38 @@ export default function ClientFields({ value, onChange, errors = {}, withVehicle
         <Input name="email" type="email" autoComplete="email" placeholder="opcional" value={value.email} disabled={disabled}
           onChange={(event) => onChange("email", event.target.value)} />
       </Field>
+      <Field label="Endereço">
+        <Input name="address" autoComplete="street-address" placeholder="Rua, número, bairro" maxLength={200}
+          value={value.address} disabled={disabled}
+          onChange={(event) => onChange("address", event.target.value)} />
+      </Field>
+      <div className="grid grid-cols-[minmax(0,1fr)_64px] gap-3">
+        <Field label="Cidade">
+          <Input name="city" autoComplete="address-level2" maxLength={100} value={value.city} disabled={disabled}
+            onChange={(event) => onChange("city", event.target.value)} />
+        </Field>
+        <Field label="UF" error={errors.state}>
+          <Input name="state" autoComplete="address-level1" maxLength={2} className="[&_input]:font-mono [&_input]:uppercase"
+            value={value.state} disabled={disabled}
+            onChange={(event) => onChange("state", event.target.value.toUpperCase())} />
+        </Field>
+      </div>
       {withVehicle && (
         <>
-          <Field label="Automóvel">
-            <Input name="automovel" value={value.automovel} disabled={disabled}
-              onChange={(event) => onChange("automovel", event.target.value)} />
+          <Field label="Profissão">
+            <Input name="profession" autoComplete="organization-title" maxLength={100} value={value.profession} disabled={disabled}
+              onChange={(event) => onChange("profession", event.target.value)} />
           </Field>
-          <Field label="Placa">
-            <Input name="placa" className="[&_input]:font-mono [&_input]:uppercase" value={value.placa} disabled={disabled}
-              onChange={(event) => onChange("placa", event.target.value)} />
-          </Field>
+          <div className="grid grid-cols-[minmax(0,1fr)_104px] gap-3">
+            <Field label="Automóvel">
+              <Input name="automovel" value={value.automovel} disabled={disabled}
+                onChange={(event) => onChange("automovel", event.target.value)} />
+            </Field>
+            <Field label="Placa">
+              <Input name="placa" className="[&_input]:font-mono [&_input]:uppercase" value={value.placa} disabled={disabled}
+                onChange={(event) => onChange("placa", event.target.value)} />
+            </Field>
+          </div>
         </>
       )}
     </div>

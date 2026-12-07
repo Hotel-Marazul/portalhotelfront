@@ -32,3 +32,36 @@ test("edição permite completar cadastro ou manter CPF omitido", () => {
   assert.equal(updateClientBodySchema.safeParse({ ...minimum, cpf: "", email: "" }).success, true);
   assert.equal(updateClientBodySchema.safeParse({ ...minimum, cpf: "11144477735", email: "maria@example.test" }).success, true);
 });
+
+test("endereço, cidade e UF são opcionais e a UF sai em maiúsculas", () => {
+  const client = clientBodySchema.parse({ ...minimum, address: " Rua das Flores, 10 ", city: "Curitiba", state: "pr", profession: " Professora " });
+  assert.equal(client.address, "Rua das Flores, 10");
+  assert.equal(client.city, "Curitiba");
+  assert.equal(client.state, "PR");
+  assert.equal(client.profession, "Professora");
+  const empty = clientBodySchema.parse({ ...minimum, address: "", city: "", state: "" });
+  assert.deepEqual([empty.address, empty.city, empty.state], ["", "", ""]);
+  const omitted = clientBodySchema.parse(minimum);
+  assert.deepEqual([omitted.address, omitted.city, omitted.state, omitted.profession], ["", "", "", ""]);
+});
+
+test("UF com mais de duas letras é recusada com mensagem clara", () => {
+  for (const state of ["Paraná", "P", "P1", "PRR"]) {
+    const result = clientBodySchema.safeParse({ ...minimum, state });
+    assert.equal(result.success, false, state);
+    assert.deepEqual(result.error?.flatten().fieldErrors.state, ["UF deve ter duas letras."]);
+  }
+  assert.equal(clientBodySchema.safeParse({ ...minimum, address: "x".repeat(201) }).success, false);
+  assert.equal(clientBodySchema.safeParse({ ...minimum, city: "x".repeat(101) }).success, false);
+  assert.equal(clientBodySchema.safeParse({ ...minimum, profession: "x".repeat(101) }).success, false);
+});
+
+test("edição sem endereço não apaga o endereço salvo", () => {
+  const partial = updateClientBodySchema.parse(minimum);
+  assert.equal(partial.address, undefined);
+  assert.equal(partial.city, undefined);
+  assert.equal(partial.state, undefined);
+  assert.equal(partial.profession, undefined);
+  assert.equal(updateClientBodySchema.parse({ ...minimum, state: "sc" }).state, "SC");
+  assert.equal(updateClientBodySchema.safeParse({ ...minimum, state: "Paraná" }).success, false);
+});

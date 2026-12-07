@@ -82,6 +82,7 @@ export const AUDIT_ACTION_LABELS = {
   expense_updated: "Despesa alterada",
   expense_voided: "Despesa anulada",
   consumption_item_changed: "Item de consumo alterado",
+  client_updated: "Hóspede alterado",
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_ACTION_LABELS;
@@ -137,6 +138,15 @@ const FIELD_LABELS: Record<string, string> = {
   paidOn: "Pago em",
   amount: "Total",
   unitPrice: "Preço",
+  fullName: "Nome",
+  email: "E-mail",
+  fone: "Telefone",
+  automovel: "Automóvel",
+  placa: "Placa",
+  address: "Endereço",
+  city: "Cidade",
+  state: "UF",
+  profession: "Profissão",
 };
 
 const EXPENSE_CATEGORY_NAMES: Record<string, string> = {
@@ -222,6 +232,7 @@ export function describeAuditEvent(event: AuditEventDto): string {
       return `${String(details.name ?? "")} · ${formatValue("startsOn", details.startsOn)} a ${formatValue("endsOn", details.endsOn)}`;
     case "consumption_item_changed":
     case "season_updated":
+    case "client_updated":
       return [String(details.name ?? ""), describeChanges(details.changes)].filter(Boolean).join(" · ");
     case "expense_created":
       return [String(details.supplier ?? ""), formatValue("amount", details.amount), `vence ${formatValue("dueDate", details.dueDate)}`, formatValue("category", details.category)].join(" · ");

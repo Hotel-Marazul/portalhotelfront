@@ -59,6 +59,16 @@ test('payload: CPF em dígitos na criação; na edição, vazio ou mascarado nã
   assert.equal(formatDocument('***.***.***-25'), '***.***.***-25');
 });
 
+test('endereço: opcional, aparado, UF em maiúsculas e com duas letras', () => {
+  const form = { ...emptyClientForm, fullName: 'Ana Souza', fone: '41999990000', address: ' Rua das Flores, 10 ', city: ' Curitiba ', state: ' pr ', profession: ' Professora ' };
+  assert.deepEqual(validateClientForm(form), {});
+  const payload = clientPayload(form);
+  assert.deepEqual([payload.address, payload.city, payload.state, payload.profession], ['Rua das Flores, 10', 'Curitiba', 'PR', 'Professora']);
+  assert.equal(emptyClientForm.profession, '');
+  assert.deepEqual([clientPayload({ ...form, address: '', city: '', state: '' }).state], ['']);
+  assert.equal(validateClientForm({ ...form, state: 'Paraná' }).state, 'UF deve ter duas letras.');
+});
+
 test('ajuste manual exige motivo quando há diária ou desconto', () => {
   const none = { dailyRateOverride: '', discountAmount: '', priceOverrideReason: '' };
   assert.equal(hasPriceAdjustment(none), false);

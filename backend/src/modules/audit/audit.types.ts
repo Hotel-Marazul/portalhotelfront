@@ -18,7 +18,8 @@ export const AUDIT_ACTIONS = [
   "expense_created",
   "expense_updated",
   "expense_voided",
-  "consumption_item_changed"
+  "consumption_item_changed",
+  "client_updated"
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -36,6 +37,11 @@ export type AuditEvent =
   | {
       action: "consumption_item_changed";
       target: { type: "consumption_item"; id: string };
+      details: { name: string; changes: Record<string, Change<PriceValue>> };
+    }
+  | {
+      action: "client_updated";
+      target: { type: "client"; id: string };
       details: { name: string; changes: Record<string, Change<PriceValue>> };
     }
   | { action: "login_succeeded"; target: { type: "user"; id: string } }

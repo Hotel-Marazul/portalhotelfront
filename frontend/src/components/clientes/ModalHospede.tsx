@@ -25,6 +25,10 @@ export interface HospedeInitialValues {
   fone?: string;
   automovel?: string;
   placa?: string;
+  address?: string;
+  city?: string;
+  state?: string;
+  profession?: string;
 }
 
 export interface HospedeSuccessClient {
@@ -78,6 +82,10 @@ export default function ModaAdicionarlHospede({
             fone: data.fone || "",
             automovel: data.automovel || "",
             placa: data.placa || "",
+            address: data.address || "",
+            city: data.city || "",
+            state: data.state || "",
+            profession: data.profession || "",
           });
         })
         .catch((error) => {
@@ -94,9 +102,13 @@ export default function ModaAdicionarlHospede({
         fone: initialValues?.fone ?? "",
         automovel: initialValues?.automovel ?? "",
         placa: initialValues?.placa ?? "",
+        address: initialValues?.address ?? "",
+        city: initialValues?.city ?? "",
+        state: initialValues?.state ?? "",
+        profession: initialValues?.profession ?? "",
       });
     }
-  }, [open, mode, hospedeId, initialValues?.fullName, initialValues?.cpf, initialValues?.email, initialValues?.fone, initialValues?.automovel, initialValues?.placa]);
+  }, [open, mode, hospedeId, initialValues?.fullName, initialValues?.cpf, initialValues?.email, initialValues?.fone, initialValues?.automovel, initialValues?.placa, initialValues?.address, initialValues?.city, initialValues?.state, initialValues?.profession]);
 
   const handleChange = (field: keyof ClientFormData, value: string) => {
     setFormData((previous) => ({ ...previous, [field]: value }));

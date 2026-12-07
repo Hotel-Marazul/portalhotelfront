@@ -12,7 +12,7 @@ import Button from "../ui/Button";
 import ConfirmDialog from "../ui/ConfirmDialog";
 import { ReservationStatusChip } from "../ui/StatusChip";
 import { toast } from "../ui/Toast";
-import { currentStayLabel, initials, roomLabel, splitStays, stayPeople, stayTotals, vehicleLabel, type GuestClient, type GuestStay } from "./hospedes-data";
+import { addressLabel, currentStayLabel, initials, roomLabel, splitStays, stayPeople, stayTotals, vehicleLabel, type GuestClient, type GuestStay } from "./hospedes-data";
 import { canManage } from "../../config/navigation";
 
 interface GuestProfileProps {
@@ -141,6 +141,8 @@ export default function GuestProfile({ client, today, onEdit, onNewReservation, 
           <dt className="text-fg-3">Telefone</dt><dd className="m-0 font-mono">{client.fone || "—"}</dd>
           <dt className="text-fg-3">E-mail</dt><dd className="m-0 truncate" title={client.email || undefined}>{client.email || "—"}</dd>
           <dt className="text-fg-3">CPF</dt><dd className="m-0 font-mono">{formatCPF(client.cpf)}</dd>
+          <dt className="text-fg-3">Endereço</dt><dd className="m-0 truncate" title={addressLabel(client)}>{addressLabel(client)}</dd>
+          <dt className="text-fg-3">Profissão</dt><dd className="m-0 truncate" title={client.profession || undefined}>{client.profession?.trim() || "—"}</dd>
           <dt className="text-fg-3">Veículo</dt><dd className="m-0">{vehicleLabel(client)}</dd>
         </dl>
       </section>

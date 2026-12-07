@@ -10,6 +10,7 @@ import { autoLinkContactsForClient } from "../whatsapp/contact-link.service.js";
 import { clientBodySchema, clientIdSchema, clientListQuerySchema, updateClientBodySchema } from "./clients.schema.js";
 import { canManage } from "../../types/auth.js";
 import { buildClientSearch } from "./clients.search.js";
+import { auditActor, diffFields, recordAudit } from "../audit/audit.service.js";
 
 interface ClientRow {
   id: string;
@@ -19,6 +20,10 @@ interface ClientRow {
   fone: string;
   automovel: string;
   placa: string;
+  address: string;
+  city: string;
+  state: string;
+  profession: string;
   active: boolean;
 }
 
@@ -67,6 +72,44 @@ interface ReservationSummaryDto {
   }>;
 }
 
+interface AuditedClientRow {
+  full_name: string;
+  email: string;
+  fone: string;
+  automovel: string;
+  placa: string;
+  address: string;
+  city: string;
+  state: string;
+  profession: string;
+}
+
+type AuditedClientFields = {
+  fullName: string;
+  email: string;
+  fone: string;
+  automovel: string;
+  placa: string;
+  address: string;
+  city: string;
+  state: string;
+  profession: string;
+};
+
+function auditedFields(row: AuditedClientRow): AuditedClientFields {
+  return {
+    fullName: row.full_name,
+    email: row.email,
+    fone: row.fone,
+    automovel: row.automovel,
+    placa: row.placa,
+    address: row.address,
+    city: row.city,
+    state: row.state,
+    profession: row.profession
+  };
+}
+
 function normalizeCpf(cpf: string): string {
   return cpf.replace(/\D/g, "");
 }
@@ -85,6 +128,10 @@ function mapClient(row: ClientRow, reservations?: ReservationSummaryDto[], inclu
     fone: row.fone,
     automovel: row.automovel,
     placa: row.placa,
+    address: row.address,
+    city: row.city,
+    state: row.state,
+    profession: row.profession,
     active: row.active,
     reservations: reservations ?? []
   };
@@ -215,7 +262,7 @@ clientsRouter.get(
 
     const [rows, countResult] = await Promise.all([
       query<ClientRow>(
-        `SELECT id, full_name, cpf, email, fone, automovel, placa, active
+        `SELECT id, full_name, cpf, email, fone, automovel, placa, address, city, state, profession, active
          FROM clients
          ${whereClause}
          ORDER BY full_name ASC, id ASC
@@ -248,7 +295,7 @@ clientsRouter.get(
   asyncHandler(async (req, res) => {
     const rows = await query<ClientRow>(
       `
-        SELECT id, full_name, cpf, email, fone, automovel, placa, active
+        SELECT id, full_name, cpf, email, fone, automovel, placa, address, city, state, profession, active
         FROM clients
         WHERE id = $1
         LIMIT 1
@@ -278,7 +325,11 @@ clientsRouter.post(
       email: req.body.email,
       fone: req.body.fone,
       automovel: req.body.automovel ?? "",
-      placa: req.body.placa ?? ""
+      placa: req.body.placa ?? "",
+      address: req.body.address ?? "",
+      city: req.body.city ?? "",
+      state: req.body.state ?? "",
+      profession: req.body.profession ?? ""
     };
     const foneE164 = normalizePhone(client.fone);
     const db = await pool.connect();
@@ -298,10 +349,13 @@ clientsRouter.post(
 
       await db.query(
         `
-          INSERT INTO clients (id, full_name, cpf, email, fone, fone_e164, automovel, placa)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+          INSERT INTO clients (id, full_name, cpf, email, fone, fone_e164, automovel, placa, address, city, state, profession)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
         `,
-        [client.id, client.fullName, client.cpf || null, client.email, client.fone, foneE164, client.automovel, client.placa]
+        [
+          client.id, client.fullName, client.cpf || null, client.email, client.fone, foneE164,
+          client.automovel, client.placa, client.address, client.city, client.state, client.profession
+        ]
       );
       await autoLinkContactsForClient(db, client.id, foneE164);
       await db.query("COMMIT");
@@ -322,17 +376,20 @@ clientsRouter.put(
   asyncHandler(async (req, res) => {
     const db = await pool.connect();
     let cpf: string | null = null;
+    let saved: AuditedClientFields | null = null;
     const foneE164 = normalizePhone(req.body.fone);
 
     try {
       await db.query("BEGIN");
-      const existing = await db.query<{ id: string; cpf: string | null }>(
-        `SELECT id, cpf FROM clients WHERE id = $1 LIMIT 1`,
+      const existing = await db.query<{ id: string; cpf: string | null } & AuditedClientRow>(
+        `SELECT id, cpf, full_name, email, fone, automovel, placa, address, city, state, profession
+         FROM clients WHERE id = $1 LIMIT 1 FOR UPDATE`,
         [req.params.id]
       );
       if (existing.rows.length === 0) {
         throw new HttpError(404, "Cliente não encontrado.");
       }
+      const before = auditedFields(existing.rows[0]);
 
       cpf = req.body.cpf ? normalizeCpf(req.body.cpf) : existing.rows[0].cpf;
       if (req.body.cpf) {
@@ -353,7 +410,9 @@ clientsRouter.put(
       await db.query(
         `
           UPDATE clients
-          SET full_name = $1, cpf = $2, email = $3, fone = $4, fone_e164 = $5, automovel = $6, placa = $7
+          SET full_name = $1, cpf = $2, email = $3, fone = $4, fone_e164 = $5, automovel = $6, placa = $7,
+              address = COALESCE($9, address), city = COALESCE($10, city), state = COALESCE($11, state),
+              profession = COALESCE($12, profession)
           WHERE id = $8
         `,
         [
@@ -364,9 +423,33 @@ clientsRouter.put(
           foneE164,
           req.body.automovel ?? "",
           req.body.placa ?? "",
-          req.params.id
+          req.params.id,
+          req.body.address ?? null,
+          req.body.city ?? null,
+          req.body.state ?? null,
+          req.body.profession ?? null
         ]
       );
+      saved = {
+        fullName: req.body.fullName,
+        email: req.body.email,
+        fone: req.body.fone,
+        automovel: req.body.automovel ?? "",
+        placa: req.body.placa ?? "",
+        address: req.body.address ?? before.address,
+        city: req.body.city ?? before.city,
+        state: req.body.state ?? before.state,
+        profession: req.body.profession ?? before.profession
+      };
+      // CPF fica fora do histórico: é dado sensível e o histórico guarda só o necessário.
+      const changes = diffFields(before, saved);
+      if (Object.keys(changes).length > 0) {
+        await recordAudit(db, auditActor(req), {
+          action: "client_updated",
+          target: { type: "client", id: req.params.id },
+          details: { name: req.body.fullName, changes }
+        });
+      }
       await autoLinkContactsForClient(db, req.params.id, foneE164);
       await db.query("COMMIT");
     } catch (error) {
@@ -378,12 +461,8 @@ clientsRouter.put(
 
     res.json({
       id: req.params.id,
-      fullName: req.body.fullName,
-      cpf: canManage(req.user?.role) ? cpf ?? "" : maskCpf(cpf),
-      email: req.body.email,
-      fone: req.body.fone,
-      automovel: req.body.automovel ?? "",
-      placa: req.body.placa ?? ""
+      ...saved,
+      cpf: canManage(req.user?.role) ? cpf ?? "" : maskCpf(cpf)
     });
   })
 );
