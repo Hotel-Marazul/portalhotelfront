@@ -241,7 +241,12 @@ export default function HospedesScreen() {
                           </span>
                         </td>
                         <td className="py-2 text-right font-mono text-[13px]">{totals.stays}</td>
-                        <td className="py-2 pl-3 text-right font-mono text-[13px] whitespace-nowrap">{formatCurrency(totals.total)}</td>
+                        <td className="py-2 pl-3 text-right font-mono text-[13px] whitespace-nowrap">
+                          {formatCurrency(totals.total)}
+                          {totals.reserved > 0 && (
+                            <span className="block text-xs text-fg-3">+ {formatCurrency(totals.reserved)} reservado</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}

@@ -68,13 +68,20 @@ export function splitStays(reservations: GuestStay[] | undefined, today: string)
   return { current, upcoming, history };
 }
 
-/** Estadias, noites e total contam só o que já aconteceu ou está acontecendo. */
+/**
+ * Estadias, noites e total contam só o que já aconteceu ou está acontecendo.
+ * `reserved` soma as reservas em aberto que ainda não começaram (canceladas ficam de fora).
+ */
 export function stayTotals(reservations: GuestStay[] | undefined) {
-  const lived = (reservations ?? []).filter((stay) => isDone(stay.status) || isStaying(stay.status));
+  const all = reservations ?? [];
+  const lived = all.filter((stay) => isDone(stay.status) || isStaying(stay.status));
+  const booked = all.filter((stay) => isOpen(stay.status) && !isStaying(stay.status));
+  const sum = (stays: GuestStay[]) => stays.reduce((total, stay) => total + (Number(stay.totalPrice) || 0), 0);
   return {
     stays: lived.length,
-    nights: lived.reduce((sum, stay) => sum + calculateNights(dateOnly(stay.checkInDate), dateOnly(stay.checkOutDate)), 0),
-    total: lived.reduce((sum, stay) => sum + (Number(stay.totalPrice) || 0), 0),
+    nights: lived.reduce((total, stay) => total + calculateNights(dateOnly(stay.checkInDate), dateOnly(stay.checkOutDate)), 0),
+    total: sum(lived),
+    reserved: sum(booked),
   };
 }
 

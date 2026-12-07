@@ -50,7 +50,7 @@ test('totals count only stays done or in progress', () => {
     stay('c', 'Cancelada', '2026-02-01', '2026-02-05', 500),
     stay('d', 'Confirmada', '2026-11-02', '2026-11-06', 700),
   ]);
-  assert.deepEqual(totals, { stays: 2, nights: 8, total: 2140.5 });
+  assert.deepEqual(totals, { stays: 2, nights: 8, total: 2140.5, reserved: 700 });
 });
 
 test('situation of the day for the list', () => {
