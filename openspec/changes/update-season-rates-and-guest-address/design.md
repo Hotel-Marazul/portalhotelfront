@@ -15,13 +15,16 @@ Coluna `categories.single_half_board_price NUMERIC(10,2) NULL CHECK (> 0)`. Meia
 Coluna `pricing_rules.half_board_price NUMERIC(10,2) NULL CHECK (>= 0)`. `price` passa a ser o valor com café. Com meia pensão o cálculo usa `half_board_price ?? price`. Vazio mantém o comportamento atual. Vale também em tarifa especial, porque a regra de idade é a mesma.
 
 ### 3. Natal e Ano Novo como tarifa especial
-Plano `daily` "Natal e Ano Novo 2026/2027", de 2026-12-20 a 2027-01-02 (saída), mínimo 1 noite. Preço de solteiro cadastrado explicitamente (Simples/Standard com os valores de solteiro; Luxo/Super Luxo com o valor de casal), porque plano sem combinação recusa a cotação.
+Plano `daily` "Natal e Ano Novo 2026/2027", sem período, mínimo 1 noite. Preço de solteiro cadastrado explicitamente (Simples/Standard com os valores de solteiro; Luxo/Super Luxo com o valor de casal), porque plano sem combinação recusa a cotação.
 
 ### 4. Aplicação dos valores
 Script `backend/src/db/activate-season-2026-27-rates.ts`, numa transação com lock consultivo: atualiza as 4 categorias (e `rooms.daily_price`), as 4 regras de idade (valores, meia pensão, `per_daily`), cria o plano se não existir e grava auditoria. Guarda os valores anteriores no payload do catálogo de temporada, como o script de verão. Rodado uma vez em produção depois da publicação.
 
 ### 5. Endereço do hóspede
 Colunas `clients.address TEXT NOT NULL DEFAULT ''`, `city TEXT NOT NULL DEFAULT ''`, `state TEXT NOT NULL DEFAULT ''` (UF: vazio ou 2 letras maiúsculas, validado no zod). Opcionais em criação e edição, incluídos na auditoria de alteração.
+
+### 6. Diária especial sem período
+`rate_plans.valid_from/valid_until` passam a aceitar NULL. Constraint `rate_plans_dates_by_mode`: diária sem datas, pacote com as duas. A migração de inicialização zera as datas das diárias existentes. O cálculo central só confere datas no pacote. `facts.service.ts` cota apenas pacotes, para a IA não oferecer preço de feriado fora de época. A tela de cadastro esconde as datas na diária.
 
 ## Impacto
 
@@ -36,6 +39,7 @@ Colunas `clients.address TEXT NOT NULL DEFAULT ''`, `city TEXT NOT NULL DEFAULT 
 | Contrato de API | Aditivo: `singleHalfBoardPrice`, `halfBoardPrice` na regra, `address/city/state` | Cliente antigo sem os campos | Todos opcionais |
 | Produção | Script de valores rodado uma vez | Valores errados no ar | Script guarda os valores anteriores; backup do banco antes |
 | Rollback | Reverter o código e rodar o script anterior (`activate-summer-tariffs`) | Plano especial continua cadastrado | Desativar o plano em Tarifas |
+| Tarifas especiais sem período | Sim: `rate_plans` com datas nulas na diária | A recepção aplicar preço de feriado fora de época; código antigo exige datas (NOT NULL) | A escolha é explícita na reserva e fica no snapshot; para reverter, cadastrar as datas de novo antes de voltar o código |
 
 ## Risks / Trade-offs
 

@@ -2,8 +2,9 @@ export interface RatePlan {
   id: string;
   name: string;
   billingMode: 'daily' | 'package';
-  validFrom: string;
-  validUntil: string;
+  /** Só o pacote tem datas; a diária especial vale em qualquer data. */
+  validFrom: string | null;
+  validUntil: string | null;
   minimumNights: number;
   active: boolean;
   version: number;

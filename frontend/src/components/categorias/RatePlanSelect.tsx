@@ -4,12 +4,10 @@ import type { RatePlan } from '../../types/rate-plans';
 import Field from '../ui/Field';
 import Select from '../ui/Select';
 import Button from '../ui/Button';
-const dayMonth = (date: string) => `${date.slice(8,10)}/${date.slice(5,7)}`;
-/** Texto da tarifa bloqueada: em que datas ela pode ser escolhida. */
-export function periodLabel(p: Pick<RatePlan,'billingMode'|'validFrom'|'validUntil'>) {
-  return p.billingMode==='package'
-    ? `pacote só com entrada ${dayMonth(p.validFrom)} e saída ${dayMonth(p.validUntil)}`
-    : `vale para entrada a partir de ${dayMonth(p.validFrom)} e saída até ${dayMonth(p.validUntil)}`;
+const dayMonth = (date: string | null) => date ? `${date.slice(8,10)}/${date.slice(5,7)}` : '—';
+/** Texto do pacote bloqueado: as únicas datas em que ele pode ser escolhido. */
+export function periodLabel(p: Pick<RatePlan,'validFrom'|'validUntil'>) {
+  return `pacote só com entrada ${dayMonth(p.validFrom)} e saída ${dayMonth(p.validUntil)}`;
 }
 export type RatePlanSelection = { id: string; version: number; name?: string } | null;
 export default function RatePlanSelect({ value, onChange, checkIn, checkOut, mealPlan, categoryId, disabled }: {
@@ -18,14 +16,14 @@ export default function RatePlanSelect({ value, onChange, checkIn, checkOut, mea
 }) {
   const plans = useCachedFetch<RatePlan[]>('/api/rate-plans', { cacheKey: 'reservation:rate-plans' });
   const offered = (plans.data ?? []).filter(p => p.active && p.rates.some(r => r.mealPlan===mealPlan && (!categoryId || r.categoryId===categoryId)));
-  const fitsDates = (p: RatePlan) => !checkIn || !checkOut ||
-    (p.billingMode==='package' ? checkIn===p.validFrom && checkOut===p.validUntil : checkIn>=p.validFrom && checkOut<=p.validUntil);
+  // Diária especial vale em qualquer data (a recepção decide). Só o pacote tem entrada e saída fixas.
+  const fitsDates = (p: RatePlan) => p.billingMode!=='package' || !checkIn || !checkOut || (checkIn===p.validFrom && checkOut===p.validUntil);
   const options = offered.filter(fitsDates);
-  // Fora do período a tarifa continua visível, bloqueada, para a recepção saber que ela existe.
+  // Pacote fora das datas continua visível, bloqueado, para a recepção saber que ele existe.
   const outside = offered.filter(p => !fitsDates(p));
   const selected = value ? `${value.id}:${value.version}` : '';
   const hasSelected = options.some(p=>`${p.id}:${p.version}`===selected);
-  return <Field label="Tarifa da reserva" hint="Escolha a tarifa padrão, uma diária especial ou um pacote compatível com as datas.">
+  return <Field label="Tarifa da reserva" hint="Escolha a tarifa padrão ou uma tarifa especial. A diária especial vale em qualquer data; o pacote, só nas datas dele.">
     <Select value={selected} disabled={disabled || plans.loading} onChange={e=>{
       const plan=options.find(p=>`${p.id}:${p.version}`===e.target.value);
       onChange(plan ? { id:plan.id,version:plan.version,name:plan.name } : null);

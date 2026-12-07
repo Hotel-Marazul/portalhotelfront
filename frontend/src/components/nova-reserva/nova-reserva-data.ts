@@ -147,6 +147,42 @@ export interface RoomGroup {
   rooms: AvailableRoom[];
 }
 
+/** Acompanhante com esta idade ou mais completa a diária de casal (igual ao backend). */
+export const COUPLE_MIN_AGE = 12;
+
+/** Preços da categoria usados para mostrar a diária ao lado dos quartos. */
+export interface CategoryRates {
+  id: string;
+  name: string;
+  couplePrice?: number | null;
+  price?: number | null;
+  singlePrice?: number | null;
+  halfBoardPrice?: number | null;
+  singleHalfBoardPrice?: number | null;
+}
+export interface PlanRate { categoryId: string; mealPlan: "breakfast" | "half_board"; occupancy: "single" | "couple"; amount: number }
+
+/**
+ * Diária mostrada ao lado dos quartos, pela mesma escolha do backend: tarifa especial
+ * escolhida (ou padrão), alimentação e ocupação. Solteiro sem preço próprio paga o casal.
+ * O valor cobrado continua vindo da cotação do backend.
+ */
+export function groupDailyRate(
+  category: CategoryRates | undefined,
+  options: { mealPlan: "breakfast" | "half_board"; single: boolean; planRates?: PlanRate[] | null },
+): { amount: number | null; occupancy: "single" | "couple" } {
+  const occupancy = options.single ? "single" : "couple";
+  if (!category) return { amount: null, occupancy };
+  if (options.planRates) {
+    const rate = options.planRates.find((r) => r.categoryId === category.id && r.mealPlan === options.mealPlan && r.occupancy === occupancy);
+    return { amount: rate?.amount ?? null, occupancy };
+  }
+  const couple = options.mealPlan === "half_board" ? category.halfBoardPrice ?? null : category.couplePrice ?? category.price ?? null;
+  if (!options.single) return { amount: couple, occupancy };
+  const single = options.mealPlan === "half_board" ? category.singleHalfBoardPrice : category.singlePrice;
+  return { amount: single ?? couple, occupancy };
+}
+
 export const roomLabel = (room: AvailableRoom) => room.displayNumber ?? String(room.number);
 
 /**

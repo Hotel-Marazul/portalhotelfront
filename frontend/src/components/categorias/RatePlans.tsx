@@ -30,7 +30,7 @@ export default function RatePlans({ categories, canEdit }: { categories: Categor
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   function show(plan: RatePlan | null) {
-    setEditing(plan); setForm(plan ? { ...plan } : empty());
+    setEditing(plan); setForm(plan ? { name: plan.name, billingMode: plan.billingMode, validFrom: plan.validFrom ?? '', validUntil: plan.validUntil ?? '', minimumNights: plan.minimumNights, active: plan.active } : empty());
     setValues(Object.fromEntries((plan?.rates ?? []).map(r => [key(r.categoryId,r.mealPlan,r.occupancy), String(r.amount)])));
     setError(null); setOpen(true);
   }
@@ -43,7 +43,8 @@ export default function RatePlans({ categories, canEdit }: { categories: Categor
     if (!rates.length || rates.some(r => !Number.isFinite(r.amount) || r.amount <= 0)) { setError('Preencha ao menos um valor válido.'); return; }
     setSaving(true);
     try {
-      const body = { name: form.name, billingMode: form.billingMode, validFrom: form.validFrom, validUntil: form.validUntil,
+      const isPackage = form.billingMode === 'package';
+      const body = { name: form.name, billingMode: form.billingMode, validFrom: isPackage ? form.validFrom : null, validUntil: isPackage ? form.validUntil : null,
         minimumNights: form.billingMode === 'package' ? 1 : form.minimumNights, active: form.active, rates,
         ...(editing ? { version: editing.version } : {}) };
       if (editing) await api.put(`/api/rate-plans/${editing.id}`,body);
@@ -63,26 +64,26 @@ export default function RatePlans({ categories, canEdit }: { categories: Categor
     {plans.data?.length === 0 && <p className="m-0 py-3 text-[13px] text-fg-3">Nenhuma tarifa especial cadastrada. Comece com uma diária especial ou um pacote com preço fechado.</p>}
     {plans.data?.map(plan => <article key={plan.id} className="flex items-start justify-between gap-3 border-t border-rule pt-3">
       <div className="min-w-0"><h3 className="m-0 text-sm font-medium">{plan.name} {!plan.active && <span className="text-fg-3">· Desativada</span>}</h3>
-        <p className="my-1 text-xs text-fg-2">{plan.billingMode === 'package' ? 'Pacote fechado' : 'Diária especial'} · {dateLabel(plan.validFrom)} a {dateLabel(plan.validUntil)}</p>
+        <p className="my-1 text-xs text-fg-2">{plan.billingMode === 'package' && plan.validFrom && plan.validUntil ? `Pacote fechado · ${dateLabel(plan.validFrom)} a ${dateLabel(plan.validUntil)}` : 'Diária especial · a recepção escolhe na reserva'}</p>
         {plan.minimumNights > 1 && <p className="my-1 text-xs text-fg-3">Mínimo de {plan.minimumNights} noites</p>}
         <p className="m-0 text-xs text-fg-3">{plan.rates.length} valores · a partir de {formatCurrency(Math.min(...plan.rates.map(r=>r.amount)))}{plan.billingMode === 'daily' ? ' / noite' : ' pelo pacote'}</p>
       </div>
       {canEdit && <Button size="sm" variant="ghost" aria-label={`Editar ${plan.name}`} onClick={()=>show(plan)}>Editar</Button>}
     </article>)}
     {canEdit && <Sheet open={open} onOpenChange={v=>{if(!saving)setOpen(v);}} size="lg" title={editing ? 'Editar tarifa' : 'Nova tarifa especial ou pacote'}
-      description="Escolha o período e cadastre os valores por categoria e alimentação."
+      description="Cadastre os valores por categoria e alimentação. Só o pacote tem datas."
       footer={<><Button variant="outline" disabled={saving} onClick={()=>setOpen(false)}>Cancelar</Button><Button type="submit" form="rate-plan-form" variant="primary" disabled={saving}>{saving?'Salvando…':'Salvar tarifa'}</Button></>}>
       <form id="rate-plan-form" onSubmit={save} className="flex flex-col gap-5">
         <fieldset disabled={saving} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Nome da tarifa" required><Input value={form.name} maxLength={100} minLength={2} placeholder="Ex.: Ano Novo 2027" onChange={e=>setForm({...form,name:e.target.value})} /></Field>
             <Field label="Forma de cobrança"><Select value={form.billingMode} onChange={e=>setForm({...form,billingMode:e.target.value as RatePlan['billingMode']})}><option value="daily">Diária especial</option><option value="package">Pacote fechado</option></Select></Field>
-            <Field label={form.billingMode==='package'?'Entrada do pacote':'Válida a partir de'} required><Input type="date" value={form.validFrom} onChange={e=>setForm({...form,validFrom:e.target.value})}/></Field>
-            <Field label={form.billingMode==='package'?'Saída do pacote':'Última saída permitida'} required><Input type="date" min={form.validFrom || undefined} value={form.validUntil} onChange={e=>setForm({...form,validUntil:e.target.value})}/></Field>
+            {form.billingMode==='package' && <Field label="Entrada do pacote" required><Input type="date" value={form.validFrom} onChange={e=>setForm({...form,validFrom:e.target.value})}/></Field>}
+            {form.billingMode==='package' && <Field label="Saída do pacote" required><Input type="date" min={form.validFrom || undefined} value={form.validUntil} onChange={e=>setForm({...form,validUntil:e.target.value})}/></Field>}
             {form.billingMode==='daily' && <Field label="Mínimo de noites"><Input type="number" min={1} max={365} value={form.minimumNights} onChange={e=>setForm({...form,minimumNights:Number(e.target.value)})}/></Field>}
             {editing && <Field label="Situação"><Select value={String(form.active)} onChange={e=>setForm({...form,active:e.target.value==='true'})}><option value="true">Ativa</option><option value="false">Desativada</option></Select></Field>}
           </div>
-          <div className="rounded-block bg-bg p-3 text-[13px] text-fg-2">{form.billingMode==='package'?'Informe o valor total para o período exato do pacote.':'Informe o valor por noite. Toda a hospedagem deve estar dentro do período.'} Adicionais por idade continuam seguindo as regras cadastradas.</div>
+          <div className="rounded-block bg-bg p-3 text-[13px] text-fg-2">{form.billingMode==='package'?'Informe o valor total para o período exato do pacote.':'Informe o valor por noite. Não há período: a recepção escolhe esta tarifa na reserva quando for o caso.'} Adicionais por idade continuam seguindo as regras cadastradas.</div>
           <div><h3 className="m-0 text-sm font-semibold">{form.billingMode==='package'?'Preço fechado por acomodação':'Valor da diária por acomodação'}</h3><p className="mt-1 text-xs text-fg-3">Deixe em branco as opções que não serão oferecidas nesta tarifa.</p></div>
           {categories.filter(c=>c.active!==false).map(category=><section key={category.id} className="flex flex-col gap-3 border-t border-rule pt-3">
             <h4 className="m-0 text-sm font-semibold">{category.name}</h4>

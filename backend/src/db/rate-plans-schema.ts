@@ -16,5 +16,13 @@ export async function migrateRatePlansSchema() {
     occupancy TEXT NOT NULL CHECK (occupancy IN ('single','couple')),
     amount NUMERIC(12,2) NOT NULL CHECK (amount > 0 AND amount <= 1000000),
     PRIMARY KEY (plan_id,category_id,meal_plan,occupancy)
+  );
+  -- Desde 2026-12-07 a diária especial vale em qualquer data (a recepção escolhe); só o pacote tem entrada e saída.
+  ALTER TABLE rate_plans ALTER COLUMN valid_from DROP NOT NULL, ALTER COLUMN valid_until DROP NOT NULL;
+  UPDATE rate_plans SET valid_from = NULL, valid_until = NULL WHERE billing_mode = 'daily' AND valid_from IS NOT NULL;
+  ALTER TABLE rate_plans DROP CONSTRAINT IF EXISTS rate_plans_dates_by_mode;
+  ALTER TABLE rate_plans ADD CONSTRAINT rate_plans_dates_by_mode CHECK (
+    (billing_mode = 'daily' AND valid_from IS NULL AND valid_until IS NULL)
+    OR (billing_mode = 'package' AND valid_from IS NOT NULL AND valid_until IS NOT NULL)
   );`);
 }

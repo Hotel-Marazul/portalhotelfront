@@ -94,7 +94,8 @@ export async function buildConversationFacts(conversationId: string, reading: Re
         const categoryRules = rules.filter((_, index) => rulesRows[index].catalog_code === category.tariff_catalog_code);
         const guests = pricingGuests(reading, categoryRules);
         for (const mealPlan of booking.mealPlan ? [booking.mealPlan] : ["breakfast", "half_board"] as const) {
-        for (const ratePlan of [undefined, ...ratePlans.filter(p=>p.active)]) {
+        // Diárias especiais não têm período: só a recepção escolhe quando aplicá-las, então a IA não as cota.
+        for (const ratePlan of [undefined, ...ratePlans.filter(p=>p.active && p.billingMode === "package")]) {
         try {
           const pricing = calculateReservationPricing({
             checkInDate: reading.checkIn,

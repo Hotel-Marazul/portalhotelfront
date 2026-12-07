@@ -38,12 +38,24 @@ Cada faixa de idade SHALL ter valor com café e valor opcional com meia pensão.
 
 ### Requirement: Tarifa de Natal e Ano Novo selecionável
 
-O catálogo de produção SHALL ter a tarifa especial diária "Natal e Ano Novo 2026/2027", de 20/12/2026 com saída até 02/01/2027, com preço para casal e solteiro em café e meia pensão nas quatro categorias.
+O catálogo de produção SHALL ter a tarifa especial diária "Natal e Ano Novo 2026/2027", sem período, com preço para casal e solteiro em café e meia pensão nas quatro categorias. A recepção MUST poder escolhê-la em qualquer data.
 
 #### Scenario: Casal no Natal
 - **WHEN** um casal reserva o Simples com meia pensão de 24/12 a 26/12 na tarifa Natal e Ano Novo (R$ 550)
 - **THEN** o total é R$ 1.100
 
-#### Scenario: Fora do período
-- **WHEN** a recepção escolhe a tarifa Natal e Ano Novo para uma saída em 03/01/2027
-- **THEN** a reserva é recusada com a explicação de validade, sem trocar para o preço padrão
+#### Scenario: Recepção aplica a tarifa em outra data
+- **WHEN** a recepção escolhe a tarifa Natal e Ano Novo para 10/01 a 12/01 no Simples com café, casal
+- **THEN** o total é R$ 880
+
+### Requirement: Diária especial sem período
+
+Uma tarifa especial `daily` SHALL não ter data de início nem de fim e MUST valer em qualquer data escolhida pela recepção. Um pacote `package` MUST continuar exigindo entrada e saída e só valer nessas datas. A cotação do WhatsApp MUST NOT oferecer diárias especiais.
+
+#### Scenario: Pacote fora das datas
+- **WHEN** a recepção escolhe datas diferentes das do pacote
+- **THEN** o pacote aparece bloqueado com as datas em que vale e o backend recusa a reserva
+
+#### Scenario: Diária especial no WhatsApp
+- **WHEN** a IA monta os fatos de preço de uma conversa
+- **THEN** só a tarifa padrão e os pacotes compatíveis entram, sem diárias especiais

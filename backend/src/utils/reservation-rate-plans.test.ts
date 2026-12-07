@@ -5,7 +5,7 @@ import { calculateReservationPricing, type ReservationPricingInput } from "./res
 
 const plan: RatePlan = {
   id: "plan", version: 1, name: "Ano Novo", billingMode: "daily", active: true,
-  validFrom: "2026-12-31", validUntil: "2027-01-05", minimumNights: 2,
+  validFrom: null, validUntil: null, minimumNights: 2,
   rates: [{ categoryId: "category", mealPlan: "breakfast", occupancy: "single", amount: 500 }]
 };
 const input: ReservationPricingInput = {
@@ -24,7 +24,7 @@ test("diária especial cobra o valor por noite e preserva a versão no snapshot"
 
 test("pacote cobra o preço fechado uma vez e adicionais conforme a regra", () => {
   const pricing = calculateReservationPricing({ ...input,
-    ratePlan: { ...plan, billingMode: "package" },
+    ratePlan: { ...plan, billingMode: "package", validFrom: "2026-12-31", validUntil: "2027-01-05" },
     guests: [{ id: "child", reservationId: "", name: "Criança", age: 8, pricingRuleId: "child" }],
     pricingRules: [{ id: "child", name: "Criança", description: "", minAge: 6, maxAge: 11, price: 50 }]
   });
@@ -33,8 +33,12 @@ test("pacote cobra o preço fechado uma vez e adicionais conforme a regra", () =
   assert.equal(pricing.totalPrice, 750);
 });
 
-test("tarifa especial exige datas válidas, estadia mínima, categoria e regime cadastrados", () => {
-  assert.throws(() => calculateReservationPricing({ ...input, checkInDate: "2026-12-30" }), /validade/i);
+test("diária especial vale em qualquer data: a recepção escolhe quando usar", () => {
+  const pricing = calculateReservationPricing({ ...input, checkInDate: "2027-03-10", checkOutDate: "2027-03-12" });
+  assert.equal(pricing.totalPrice, 1000);
+});
+
+test("tarifa especial exige estadia mínima, categoria e regime cadastrados", () => {
   assert.throws(() => calculateReservationPricing({ ...input, checkOutDate: "2027-01-01" }), /pelo menos 2/i);
   assert.throws(() => calculateReservationPricing({ ...input, categoryId: "other" }), /não há valor/i);
   assert.throws(() => calculateReservationPricing({ ...input, mealPlan: "half_board" }), /não há valor/i);
@@ -44,6 +48,6 @@ test("tarifa especial exige datas válidas, estadia mínima, categoria e regime 
 
 test("pacote fechado rejeita períodos diferentes do cadastrado", () => {
   assert.throws(() => calculateReservationPricing({ ...input, checkOutDate: "2027-01-04",
-    ratePlan: { ...plan, billingMode: "package" }
+    ratePlan: { ...plan, billingMode: "package", validFrom: "2026-12-31", validUntil: "2027-01-05" }
   }), /exige as datas/i);
 });

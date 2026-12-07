@@ -25,14 +25,13 @@ export const SEASON_2026_27 = {
     { category: "Standard", couple: { breakfast: 430, halfBoard: 530 }, single: { breakfast: 258, halfBoard: 318 }, holidayCouple: { breakfast: 473, halfBoard: 583 } },
     { category: "Simples", couple: { breakfast: 400, halfBoard: 500 }, single: { breakfast: 240, halfBoard: 300 }, holidayCouple: { breakfast: 440, halfBoard: 550 } }
   ] satisfies SeasonCategoryRates[],
-  /** Todos por diária; 0 a 2 anos não paga. */
+  /** Todos por diária; 0 a 2 anos não paga. A tarifa de Natal e Ano Novo não tem período: a recepção escolhe. */
   additionalGuests: [
     { minAge: 0, maxAge: 2, breakfast: 0, halfBoard: 0 },
     { minAge: 3, maxAge: 5, breakfast: 30, halfBoard: 50 },
     { minAge: 6, maxAge: 11, breakfast: 80, halfBoard: 100 },
     { minAge: 12, maxAge: 120, breakfast: 120, halfBoard: 150 }
   ],
-  holiday: { validFrom: "2026-12-20", validUntil: "2027-01-02" }
 } as const;
 
 /** Preços da tarifa especial: casal pela tabela de feriado; solteiro igual ao preço padrão, ou casal quando não houver. */
@@ -94,14 +93,14 @@ export async function applySeason202627Rates(client: PoolClient) {
   if (existing.rows.length === 0) {
     await client.query(
       `INSERT INTO rate_plans (id, name, billing_mode, valid_from, valid_until, minimum_nights, active)
-       VALUES ($1, $2, 'daily', $3, $4, 1, TRUE)`,
-      [planId, HOLIDAY_PLAN_NAME, SEASON_2026_27.holiday.validFrom, SEASON_2026_27.holiday.validUntil]
+       VALUES ($1, $2, 'daily', NULL, NULL, 1, TRUE)`,
+      [planId, HOLIDAY_PLAN_NAME]
     );
   } else {
     await client.query(
-      `UPDATE rate_plans SET billing_mode = 'daily', valid_from = $2, valid_until = $3, minimum_nights = 1,
+      `UPDATE rate_plans SET billing_mode = 'daily', valid_from = NULL, valid_until = NULL, minimum_nights = 1,
          active = TRUE, version = version + 1, updated_at = NOW() WHERE id = $1`,
-      [planId, SEASON_2026_27.holiday.validFrom, SEASON_2026_27.holiday.validUntil]
+      [planId]
     );
     await client.query("DELETE FROM rate_plan_prices WHERE plan_id = $1", [planId]);
   }

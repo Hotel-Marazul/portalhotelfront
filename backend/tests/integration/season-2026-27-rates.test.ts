@@ -89,8 +89,10 @@ test("temporada 2026/2027: script aplica valores da folha e a tarifa Natal e Ano
     assert.equal(await total("Standard", "2027-01-10", "2027-01-13", [partner, { name: "Criança", age: 4 }], "breakfast"), 1380);
     assert.equal(await total("Standard", "2027-01-10", "2027-01-13", [partner, { name: "Criança", age: 4 }], "half_board"), 1740);
     assert.equal(await total("Super Luxo", "2027-01-10", "2027-01-11", [partner, { name: "Bebê", age: 1 }], "breakfast"), 480);
-    const outside = await quote("Simples", "2026-12-31", "2027-01-03", [partner], "breakfast", true);
-    assert.equal(outside.status, 400, JSON.stringify(outside.body));
+    // Sem período: a recepção pode aplicar a tarifa de Natal e Ano Novo em qualquer data.
+    assert.equal(await total("Simples", "2027-01-10", "2027-01-12", [partner], "breakfast", true), 880);
+    const plan = (await pool.query("SELECT valid_from, valid_until FROM rate_plans WHERE id = $1", [plans[0].id])).rows[0];
+    assert.deepEqual([plan.valid_from, plan.valid_until], [null, null]);
   } finally {
     server.close();
     await pool.end();

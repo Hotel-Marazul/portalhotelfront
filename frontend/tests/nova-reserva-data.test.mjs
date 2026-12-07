@@ -88,3 +88,15 @@ test('check-out antes ou no dia do check-in é erro', () => {
   assert.equal(periodError('2026-12-20', '2026-12-25'), null);
   assert.equal(periodError(null, '2026-12-25'), null);
 });
+
+test('diária ao lado dos quartos segue tarifa, alimentação e ocupação', async () => {
+  const { groupDailyRate } = await import('../src/components/nova-reserva/nova-reserva-data.ts');
+  const standard = { id: 'std', name: 'Standard', couplePrice: 430, halfBoardPrice: 530, singlePrice: 258, singleHalfBoardPrice: 318 };
+  const luxo = { id: 'lux', name: 'Luxo', couplePrice: 450, halfBoardPrice: 550, singlePrice: null, singleHalfBoardPrice: null };
+  assert.deepEqual(groupDailyRate(standard, { mealPlan: 'breakfast', single: false }), { amount: 430, occupancy: 'couple' });
+  assert.deepEqual(groupDailyRate(standard, { mealPlan: 'half_board', single: true }), { amount: 318, occupancy: 'single' });
+  assert.deepEqual(groupDailyRate(luxo, { mealPlan: 'half_board', single: true }), { amount: 550, occupancy: 'single' });
+  const planRates = [{ categoryId: 'std', mealPlan: 'half_board', occupancy: 'couple', amount: 583 }];
+  assert.deepEqual(groupDailyRate(standard, { mealPlan: 'half_board', single: false, planRates }), { amount: 583, occupancy: 'couple' });
+  assert.deepEqual(groupDailyRate(luxo, { mealPlan: 'half_board', single: false, planRates }), { amount: null, occupancy: 'couple' });
+});

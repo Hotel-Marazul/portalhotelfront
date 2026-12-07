@@ -12,7 +12,7 @@ interface TabelaTarifasProps {
 /** Linha miúda com a diária de solteiro, quando a categoria tem uma. Sem ela, o solteiro paga o casal. */
 function SingleRate({ value }: { value: number | null | undefined }) {
   if (value == null) return null;
-  return <span className="block font-sans text-xs text-fg-3">solteiro <span className="font-mono">{formatRate(value)}</span></span>;
+  return <span className="block whitespace-nowrap font-sans text-xs text-fg-3">solteiro <span className="font-mono">{formatRate(value)}</span></span>;
 }
 
 const thClass = "sticky top-0 z-[1] bg-surface py-2 text-left text-xs font-medium text-fg-3";

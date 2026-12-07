@@ -15,12 +15,14 @@ interface RoomPickerProps {
   onRetry: () => void;
   checkedAt: Date | null;
   disabled?: boolean;
+  /** Diária da tarifa, alimentação e ocupação escolhidas; sem ela, mostra a diária de casal da categoria. */
+  priceFor?: (group: RoomGroup) => { amount: number | null; occupancy: "single" | "couple" };
 }
 
 const timeFormat = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 // Quartos livres agrupados por categoria, com a diária de casal da categoria.
-export default function RoomPicker({ groups, excludedMessage, selectedId, onSelect, status, error, onRetry, checkedAt, disabled }: RoomPickerProps) {
+export default function RoomPicker({ groups, excludedMessage, selectedId, onSelect, status, error, onRetry, checkedAt, disabled, priceFor }: RoomPickerProps) {
   if (status === "idle") return <p className="m-0 text-[13px] text-fg-3">Informe entrada e saída para ver os quartos livres.</p>;
   if (status === "loading") {
     return (
@@ -76,7 +78,11 @@ export default function RoomPicker({ groups, excludedMessage, selectedId, onSele
                 })}
               </span>
               <span className="col-start-2 row-start-1 text-right text-[13px] text-fg-2 sm:col-start-3">
-                {group.couplePrice !== null ? <><span className="font-mono text-fg">{formatCurrency(group.couplePrice)}</span> casal</> : null}
+                {(() => {
+                  const rate = priceFor ? priceFor(group) : { amount: group.couplePrice, occupancy: "couple" as const };
+                  if (rate.amount === null) return priceFor ? <span className="text-fg-3">sem valor nesta tarifa</span> : null;
+                  return <><span className="font-mono text-fg">{formatCurrency(rate.amount)}</span> {rate.occupancy === "single" ? "solteiro" : "casal"}</>;
+                })()}
               </span>
             </div>
           ))}

@@ -29,7 +29,9 @@ ratePlansRouter.get('/rate-plans', asyncHandler(async (_req, res) => { res.json(
 for (const method of ['post','put'] as const) {
   ratePlansRouter[method](method === 'post' ? '/rate-plans' : '/rate-plans/:id', requireRole('admin'),
     validate({ body: ratePlanSchema, ...(method === 'put' ? { params: ratePlanIdSchema } : {}) }), asyncHandler(async (req,res) => {
-      const body = ratePlanSchema.parse(req.body);
+      const parsed = ratePlanSchema.parse(req.body);
+      const daily = parsed.billingMode === 'daily';
+      const body = { ...parsed, validFrom: daily ? null : parsed.validFrom ?? null, validUntil: daily ? null : parsed.validUntil ?? null };
       const id = method === 'post' ? randomUUID() : String(req.params.id);
       const db = await pool.connect();
       try {

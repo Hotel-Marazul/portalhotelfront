@@ -184,7 +184,7 @@ export interface ReservationPricingResult {
   rateType: ReservationRateType;
   dailyRate: number | null;
   baseTotal?: number;
-  ratePlan?: { id: string; version: number; name: string; billingMode: "daily" | "package"; validFrom: string; validUntil: string; categoryId: string; amount: number };
+  ratePlan?: { id: string; version: number; name: string; billingMode: "daily" | "package"; validFrom: string | null; validUntil: string | null; categoryId: string; amount: number };
   priceSource: ReservationPriceSource;
   nights: number;
   additionalDailyTotal: number;
@@ -286,8 +286,9 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
     if (!planRate) throw new Error("Não há valor cadastrado para esta categoria, alimentação e ocupação.");
     const start = formatHotelDate(normalizeReservationDateInput(input.checkInDate, "checkIn")!);
     const end = formatHotelDate(normalizeReservationDateInput(input.checkOutDate, "checkOut")!);
-    if (plan.billingMode === "package" ? start !== plan.validFrom || end !== plan.validUntil : start < plan.validFrom || end > plan.validUntil) {
-      throw new Error(plan.billingMode === "package" ? "O pacote exige as datas de entrada e saída cadastradas." : "A hospedagem deve estar dentro da validade da tarifa especial.");
+    // A diária especial vale em qualquer data: a recepção decide quando usar. Só o pacote tem datas fixas.
+    if (plan.billingMode === "package" && (start !== plan.validFrom || end !== plan.validUntil)) {
+      throw new Error("O pacote exige as datas de entrada e saída cadastradas.");
     }
     if (nights < plan.minimumNights) throw new Error(`Esta tarifa exige pelo menos ${plan.minimumNights} noites.`);
   }

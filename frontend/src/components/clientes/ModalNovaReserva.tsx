@@ -1,6 +1,8 @@
 "use client";
 
 import RatePlanSelect, { type RatePlanSelection } from "../categorias/RatePlanSelect";
+import { useCachedFetch } from "../../hooks/useCachedFetch";
+import type { RatePlan } from "../../types/rate-plans";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Loader2, Sparkles } from "lucide-react";
 import apiClient from "../../services/api";
@@ -30,6 +32,9 @@ import {
   buildGuests,
   excludedRoomsMessage,
   groupRooms,
+  groupDailyRate,
+  COUPLE_MIN_AGE,
+  type CategoryRates,
   hasPriceAdjustment,
   parsePriceAdjustment,
   peopleSummary,
@@ -107,6 +112,8 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
   const [pricingRules, setPricingRules] = useState<AgeRule[]>([]);
   const [rulesError, setRulesError] = useState<string | null>(null);
   const [categoryNames, setCategoryNames] = useState<Record<string, string>>({});
+  const [categoryRates, setCategoryRates] = useState<Record<string, CategoryRates>>({});
+  const ratePlans = useCachedFetch<RatePlan[]>("/api/rate-plans", { cacheKey: "reservation:rate-plans" });
 
   // Lista exibida: todos os quartos livres nas datas; a capacidade é separada aqui, para dizer quem ficou de fora.
   const [availableRooms, setAvailableRooms] = useState<AvailableRoom[]>([]);
@@ -153,9 +160,12 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     apiClient.get<AgeRule[]>("/api/pricing-rules")
       .then(({ data }) => { if (!cancelled) setPricingRules(Array.isArray(data) ? data : []); })
       .catch((error) => { if (!cancelled) setRulesError(apiErrorMessage(error, "Não foi possível carregar as regras de idade.")); });
-    apiClient.get<Array<{ id: string; name: string }>>("/api/categories")
+    apiClient.get<CategoryRates[]>("/api/categories")
       .then(({ data }) => {
-        if (!cancelled && Array.isArray(data)) setCategoryNames(Object.fromEntries(data.map((category) => [category.id, category.name])));
+        if (!cancelled && Array.isArray(data)) {
+          setCategoryNames(Object.fromEntries(data.map((category) => [category.id, category.name])));
+          setCategoryRates(Object.fromEntries(data.map((category) => [category.id, category])));
+        }
       })
       // Sem as categorias, o grupo usa o tipo do quarto.
       .catch(() => undefined);
@@ -436,6 +446,11 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
               onRetry={() => setAvailabilityRetryNonce((value) => value + 1)}
               checkedAt={availabilityCheckedAt}
               disabled={loading}
+              priceFor={(group) => groupDailyRate(categoryRates[group.key], {
+                mealPlan,
+                single: !companions.some((companion) => companion.age >= COUPLE_MIN_AGE),
+                planRates: ratePlan ? ratePlans.data?.find((plan) => plan.id === ratePlan.id)?.rates ?? [] : null,
+              })}
             />
           </section>
 

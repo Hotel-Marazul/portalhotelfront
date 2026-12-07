@@ -137,7 +137,7 @@ test("regra sem valor de meia pensão usa o valor com café", () => {
 test("tarifa especial com meia pensão cobra o adicional de meia pensão da regra", () => {
   const ratePlan = {
     id: "natal", version: 1, name: "Natal e Ano Novo", billingMode: "daily" as const, active: true,
-    validFrom: "2026-12-20", validUntil: "2027-01-02", minimumNights: 1,
+    validFrom: null, validUntil: null, minimumNights: 1,
     rates: [{ categoryId: "standard", mealPlan: "half_board" as const, occupancy: "couple" as const, amount: 583 }]
   };
   const pricing = calculateReservationPricing(season("standard", {

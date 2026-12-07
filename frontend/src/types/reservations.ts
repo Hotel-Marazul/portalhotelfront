@@ -49,7 +49,7 @@ export interface ReservationPricingDto {
   rateType: "single" | "couple";
   dailyRate: number | null;
   baseTotal?: number;
-  ratePlan?: { id: string; version: number; name: string; billingMode: "daily" | "package"; validFrom: string; validUntil: string; categoryId: string; amount: number };
+  ratePlan?: { id: string; version: number; name: string; billingMode: "daily" | "package"; validFrom: string | null; validUntil: string | null; categoryId: string; amount: number };
   priceSource: "catalog" | "manual";
   nights: number;
   additionalDailyTotal: number;
