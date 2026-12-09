@@ -210,6 +210,7 @@ const AUDIT_ACTIONS: Record<string, string> = {
   payment_reversed: "Pagamento estornado",
   consumption_added: "Consumo lançado",
   consumption_cancelled: "Consumo cancelado",
+  notes_updated: "Observações alteradas",
 };
 
 const AUDIT_ACTORS: Record<string, string> = {
