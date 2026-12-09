@@ -108,6 +108,7 @@ async function createTables() {
       idempotency_key UUID NULL,
       idempotency_fingerprint TEXT NULL,
       details_pending BOOLEAN NOT NULL DEFAULT FALSE,
+      notes TEXT NOT NULL DEFAULT '',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
@@ -540,6 +541,7 @@ async function migrateReservationPricingSchema() {
       ADD COLUMN IF NOT EXISTS idempotency_key UUID NULL,
       ADD COLUMN IF NOT EXISTS idempotency_fingerprint TEXT NULL,
       ADD COLUMN IF NOT EXISTS details_pending BOOLEAN NOT NULL DEFAULT FALSE,
+      ADD COLUMN IF NOT EXISTS notes TEXT NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   `);
 

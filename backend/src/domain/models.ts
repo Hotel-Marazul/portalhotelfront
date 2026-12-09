@@ -94,6 +94,7 @@ export interface Reservation {
     occurredAt: string | null;
   };
   totalPrice: number;
+  notes?: string;
   pricing?: {
     rateType: "single" | "couple";
     dailyRate: number;

@@ -37,6 +37,9 @@ const civilDateSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Use a data no formato AAAA-MM-DD.")
   .refine((value) => normalizeReservationDateInput(value, "checkIn") !== null, "Data inválida.");
 
+// Observações livres da reserva (pedido do hóspede, combinados). Não entram no preço.
+const reservationNotesValueSchema = z.string().trim().max(1000, "Use no máximo 1000 caracteres nas observações.");
+
 const reservationBodySchema = z.object({
   roomId: uuidSchema,
   ratePlanId: uuidSchema.nullable().optional(),
@@ -53,6 +56,7 @@ const reservationBodySchema = z.object({
   discountAmount: moneySchema.optional(),
   priceOverrideReason: z.string().trim().min(3).max(500).optional(),
   clearDailyRateOverride: z.boolean().optional().default(false),
+  notes: reservationNotesValueSchema.optional(),
   idempotencyKey: uuidSchema,
   correlationId: uuidSchema.optional()
 });
@@ -85,7 +89,7 @@ function validatePricingAdjustment(
 }
 
 export const reservationQuoteSchema = reservationBodySchema
-  .omit({ status: true, statusReason: true, idempotencyKey: true, correlationId: true, deferDetails: true })
+  .omit({ status: true, statusReason: true, idempotencyKey: true, correlationId: true, deferDetails: true, notes: true })
   .extend({ reservationId: uuidSchema.optional() })
   .superRefine(validatePricingAdjustment);
 
@@ -117,13 +121,17 @@ export const createReservationSchema = reservationBodySchema.superRefine((data, 
 });
 
 export const updateReservationSchema = reservationBodySchema
-  .omit({ idempotencyKey: true, status: true, statusReason: true, guests: true, deferDetails: true })
+  .omit({ idempotencyKey: true, status: true, statusReason: true, guests: true, deferDetails: true, notes: true })
   .extend({
     guests: z.array(guestSchema).max(100).optional(),
     version: z.coerce.number().int().positive(),
     idempotencyKey: uuidSchema.optional()
   })
   .superRefine(validatePricingAdjustment);
+
+export const reservationNotesSchema = z.object({
+  notes: reservationNotesValueSchema
+});
 
 export const reservationIdSchema = z.object({
   id: uuidSchema

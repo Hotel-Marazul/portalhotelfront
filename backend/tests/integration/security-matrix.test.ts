@@ -43,6 +43,7 @@ function protectedRoutes(id: string): Route[] {
     { method: "POST", path: "/reservations/quote" },
     { method: "GET", path: `/reservations/${id}` },
     { method: "PUT", path: `/reservations/${id}` },
+    { method: "PATCH", path: `/reservations/${id}/notes` },
     { method: "POST", path: `/reservations/${id}/cancel` },
     { method: "DELETE", path: `/Reservations/${id}` },
     { method: "POST", path: `/reservations/${id}/transitions` },

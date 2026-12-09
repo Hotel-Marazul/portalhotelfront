@@ -33,6 +33,7 @@ import {
   reservationIdSchema,
   reservationQuoteSchema,
   reservationListQuerySchema,
+  reservationNotesSchema,
   updateReservationSchema
 } from "./reservations.schema.js";
 import { canTransitionReservation, normalizeReservationStatus, transitionTimingError } from "../../utils/reservation-lifecycle.js";
@@ -48,6 +49,7 @@ interface ReservationRow {
   status: string;
   total_price: string;
   details_pending: boolean;
+  notes: string;
   pricing_snapshot: ReservationPricingResult | null;
   pricing_input_hash: string | null;
   rate_type: "single" | "couple" | null;
@@ -207,6 +209,7 @@ function reservationRequestFingerprint(input: {
   discountAmount?: number;
   priceOverrideReason?: string;
   deferDetails?: boolean;
+  notes?: string;
 }) {
   return createHash("sha256").update(JSON.stringify({
     ...(input.ratePlanId ? { ratePlanId: input.ratePlanId, ratePlanVersion: input.ratePlanVersion } : {}),
@@ -220,7 +223,8 @@ function reservationRequestFingerprint(input: {
     dailyRateOverride: input.dailyRateOverride ?? null,
     discountAmount: input.discountAmount ?? null,
     priceOverrideReason: input.priceOverrideReason ?? null,
-    ...(input.deferDetails ? { deferDetails: true } : {})
+    ...(input.deferDetails ? { deferDetails: true } : {}),
+    ...(input.notes ? { notes: input.notes } : {})
   })).digest("hex");
 }
 
@@ -494,6 +498,7 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
       : undefined,
     totalPrice: Number(reservation.total_price),
     detailsPending: reservation.details_pending,
+    notes: reservation.notes ?? "",
     pricing: reservationPricingToDto(reservation),
     room:
       reservation.room_number !== null
@@ -551,6 +556,7 @@ async function getReservationsByIds(reservationIds?: string[]) {
         r.status,
         r.total_price::text AS total_price,
         r.details_pending,
+        r.notes,
         r.rate_type, r.pricing_snapshot, r.pricing_input_hash,
         r.base_daily_rate::text AS base_daily_rate,
         r.night_count,
@@ -1014,6 +1020,7 @@ export async function listReservationsRead(rawQuery: unknown) {
             r.check_out_date::text AS check_out_date,
             r.status,
             r.total_price::text AS total_price,
+            r.notes,
             r.rate_type, r.pricing_snapshot, r.pricing_input_hash,
             r.base_daily_rate::text AS base_daily_rate,
             r.night_count,
@@ -1128,7 +1135,8 @@ reservationsRouter.post(
         dailyRateOverride: req.body.dailyRateOverride,
         discountAmount: req.body.discountAmount,
         priceOverrideReason: req.body.priceOverrideReason,
-        deferDetails: req.body.deferDetails
+        deferDetails: req.body.deferDetails,
+        notes: req.body.notes
       });
       const existingByKey = await client.query<ReservationReferenceRow>(
         `SELECT id, idempotency_key, idempotency_fingerprint
@@ -1189,10 +1197,10 @@ reservationsRouter.post(
         await client.query(
           `INSERT INTO reservations (
              id, room_id, client_id, check_in_date, check_out_date, status, total_price,
-             discount_amount, version, idempotency_key, idempotency_fingerprint, details_pending
-           ) VALUES ($1, $2, $3, $4, $5, 'Pendente', 0, 0, 1, $6, $7, TRUE)`,
+             discount_amount, version, idempotency_key, idempotency_fingerprint, details_pending, notes
+           ) VALUES ($1, $2, $3, $4, $5, 'Pendente', 0, 0, 1, $6, $7, TRUE, $8)`,
           [reservationId, req.body.roomId, req.body.clientId, checkInDate.toISOString(), checkOutDate.toISOString(),
-            req.body.idempotencyKey, fingerprint]
+            req.body.idempotencyKey, fingerprint, req.body.notes ?? ""]
         );
         await appendReservationEvent(client, {
           reservationId,
@@ -1243,9 +1251,9 @@ reservationsRouter.post(
            id, room_id, client_id, check_in_date, check_out_date, status, total_price,
            rate_type, base_daily_rate, night_count, additional_daily_total, subtotal_price,
            price_source, discount_amount, price_override_reason, priced_by,
-           idempotency_key, idempotency_fingerprint, pricing_snapshot, pricing_input_hash, details_pending
+           idempotency_key, idempotency_fingerprint, pricing_snapshot, pricing_input_hash, details_pending, notes
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, FALSE)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, FALSE, $21)`,
         [
           reservationId,
           req.body.roomId,
@@ -1265,7 +1273,8 @@ reservationsRouter.post(
           pricedBy,
           req.body.idempotencyKey,
           fingerprint,
-          JSON.stringify(pricing), inputHash
+          JSON.stringify(pricing), inputHash,
+          req.body.notes ?? ""
         ]
       );
 
@@ -1520,6 +1529,43 @@ reservationsRouter.put(
 
       const updatedReservation = await getReservationDetailById(existingReservation.id);
       res.json(updatedReservation);
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  })
+);
+
+// Observações: qualquer status, sem mexer em preço, datas ou versão.
+reservationsRouter.patch(
+  "/reservations/:id/notes",
+  validate({ params: reservationIdSchema, body: reservationNotesSchema }),
+  asyncHandler(async (req, res) => {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await client.query<{ id: string; notes: string }>(
+        `SELECT id, notes FROM reservations WHERE id = $1 FOR UPDATE`,
+        [req.params.id]
+      );
+      const reservation = result.rows[0];
+      if (!reservation) throw new HttpError(404, "Reserva nao encontrada.");
+      const notes: string = req.body.notes;
+      if (notes !== reservation.notes) {
+        await client.query(`UPDATE reservations SET notes = $2, updated_at = NOW() WHERE id = $1`, [reservation.id, notes]);
+        await appendReservationEvent(client, {
+          reservationId: reservation.id,
+          actorId: req.user?.id,
+          actorType: "user",
+          action: "notes_updated",
+          previousState: { notes: reservation.notes },
+          nextState: { notes }
+        });
+      }
+      await client.query("COMMIT");
+      res.json(await getReservationDetailById(reservation.id));
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
