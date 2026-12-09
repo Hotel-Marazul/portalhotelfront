@@ -383,7 +383,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     <Sheet
       open={open}
       onOpenChange={(next) => { if (!next && !loading) handleClose(); }}
-      size="lg"
+      placement="center"
       title="Nova reserva"
       closeLabel="Fechar nova reserva"
       description={conversationName ? (

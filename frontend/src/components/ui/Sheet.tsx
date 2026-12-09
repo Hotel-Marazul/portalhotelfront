@@ -6,7 +6,7 @@ import { X } from "lucide-react";
 import type { ReactNode } from "react";
 import { cx } from "./cx";
 
-// md: reserva aberta (520 px). lg: nova reserva em duas colunas (920 px).
+// Larguras do painel à direita. md: formulários comuns (520 px). lg: tarifa especial (920 px).
 export type SheetSize = "md" | "lg";
 
 const SIZES: Record<SheetSize, string> = {
