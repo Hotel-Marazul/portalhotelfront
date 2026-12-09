@@ -24,6 +24,7 @@ import { cx } from "../ui/cx";
 import GuestListEditor from "./GuestListEditor";
 import ReservaHistorico from "../reserva/ReservaHistorico";
 import ReservaConsumos from "../consumos/ReservaConsumos";
+import ReservaObservacoes from "../reserva/ReservaObservacoes";
 import ReservaPagamentos, { type PaymentFormState } from "../reserva/ReservaPagamentos";
 import ReservaResumo, { type MealPlan } from "../reserva/ReservaResumo";
 import {
@@ -576,6 +577,7 @@ export default function ReservationDrawer({
           </div>
 
           <TabsContent value="resumo">
+            <ReservaObservacoes reservationId={current.id} notes={current.notes ?? ""} onSaved={applyUpdatedReservation} />
             <ReservaResumo reservation={current} pricing={editing ? quote.pricing : current.pricing} edit={resumoEdit} />
           </TabsContent>
 

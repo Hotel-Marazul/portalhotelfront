@@ -85,6 +85,7 @@ export interface ReservationDto {
     occurredAt: string | null;
   };
   totalPrice?: number | null;
+  notes?: string;
   pricing?: ReservationPricingDto | null;
   room?: {
     displayNumber?: string;
@@ -167,6 +168,7 @@ export interface CreateReservationDto {
   discountAmount?: number;
   priceOverrideReason?: string;
   clearDailyRateOverride?: boolean;
+  notes?: string;
   idempotencyKey: string;
   correlationId?: string;
 }

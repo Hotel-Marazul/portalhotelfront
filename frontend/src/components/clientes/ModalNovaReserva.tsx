@@ -19,6 +19,8 @@ import Button from "../ui/Button";
 import DatePicker from "../ui/DatePicker";
 import Field from "../ui/Field";
 import Input from "../ui/Input";
+import Textarea from "../ui/Textarea";
+import { RESERVATION_NOTES_MAX } from "../reserva/ReservaObservacoes";
 import Segmented from "../ui/Segmented";
 import Sheet from "../ui/Sheet";
 import { toast } from "../ui/Toast";
@@ -108,6 +110,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
   const [roomId, setRoomId] = useState("");
   const [adjustment, setAdjustment] = useState<PriceAdjustment>(EMPTY_ADJUSTMENT);
   const [adjustOpen, setAdjustOpen] = useState(false);
+  const [notes, setNotes] = useState("");
 
   const [pricingRules, setPricingRules] = useState<AgeRule[]>([]);
   const [rulesError, setRulesError] = useState<string | null>(null);
@@ -248,6 +251,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     setRoomId("");
     setAdjustment(EMPTY_ADJUSTMENT);
     setAdjustOpen(false);
+    setNotes("");
     setAvailableRooms([]);
     setAvailabilityError(null);
     setAvailabilityCheckedAt(null);
@@ -256,7 +260,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     setCreateIdempotencyKey(null);
     setCreateAttemptFingerprint(null);
     onClose();
-  }, [onClose, setMealPlan, setRatePlan, setDeferDetails, setRoomId, setAdjustment, setAdjustOpen, setRoomTakenMessage, setSubmitError]);
+  }, [onClose, setMealPlan, setRatePlan, setDeferDetails, setRoomId, setAdjustment, setAdjustOpen, setNotes, setRoomTakenMessage, setSubmitError]);
 
   // Confere de novo, com o tamanho real do grupo, logo antes de criar.
   const revalidateAvailability = async (): Promise<boolean> => {
@@ -324,9 +328,10 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
         return;
       }
 
+      const notesField = notes.trim() ? { notes: notes.trim() } : {};
       const payload = deferDetails
-        ? { roomId, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, deferDetails: true }
-        : { mealPlan, ...ratePlanFields, roomId, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, guests, ...adjustmentFields };
+        ? { roomId, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, deferDetails: true, ...notesField }
+        : { mealPlan, ...ratePlanFields, roomId, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, guests, ...adjustmentFields, ...notesField };
       const attempt = getIdempotencyAttempt(
         createIdempotencyKey && createAttemptFingerprint
           ? { key: createIdempotencyKey, fingerprint: createAttemptFingerprint }
@@ -483,6 +488,11 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
               </Field>
             </div>
           </details>}
+
+          <Field label="Observações · opcional" className="border-t border-rule pt-4">
+            <Textarea rows={2} maxLength={RESERVATION_NOTES_MAX} value={notes} disabled={loading}
+              placeholder="Ex.: pediu berço no quarto, chega depois das 22h" onChange={(event) => setNotes(event.target.value)} />
+          </Field>
         </div>
 
         <ReservationSummary
