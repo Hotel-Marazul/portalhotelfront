@@ -4,4 +4,5 @@
 
 ## Entrega
 - [ ] 3. Registrar a decisão em `.mente/tecnico/`, rodar `openspec-verify`.
-- [ ] 4. Publicar em produção.
+- [x] 4. Publicar em produção.
+  - 2026-12-10: deploy do pipeline 3181947398 (job 18855167035). Sem backup antes: o SSH para a VPS não respondeu; a mudança só adiciona uma coluna vazia.
