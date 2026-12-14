@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildMovePayload, findGaps, gapSummary } from '../src/components/agenda/gaps.ts';
 
 const START = '2026-11-01';
-const room = (id, capacity, extra = {}) => ({ id, number: Number(id), capacity, categoryId: capacity > 2 ? 'luxo' : 'std', type: 'X', maintenance: false, ...extra });
+const room = (id, capacity, extra = {}) => ({ id, number: Number(id), capacity, categoryId: 'std', type: 'X', maintenance: false, ...extra });
 const res = (id, roomId, checkIn, checkOut, status = 'Confirmada', guests = 1) => ({
   id, roomId, checkInDate: checkIn, checkOutDate: checkOut, status, guests: Array.from({ length: guests }, () => ({})),
 });
@@ -49,6 +49,19 @@ test('candidates: same dates first, or a party that fits leaving a bigger room; 
   const [gap] = findGaps(rooms, reservations, START, 14, null).filter((g) => g.roomId === '102');
   assert.deepEqual(gap.candidates.map((r) => r.id), ['same', 'bigger']);
   assert.equal(gapSummary([gap]), '1 · 1 encaixe');
+});
+
+test('candidates only come from rooms of the same category as the gap', () => {
+  const rooms = [room('102', 2), room('103', 2), room('301', 2, { categoryId: 'superluxo' }), room('302', 4, { categoryId: 'superluxo' })];
+  const reservations = [
+    res('a', '102', '2026-11-01', '2026-11-03'),
+    res('b', '102', '2026-11-05', '2026-11-06'),
+    res('sameCategory', '103', '2026-11-03', '2026-11-05'),
+    res('superSameDates', '301', '2026-11-03', '2026-11-05'),
+    res('superBigger', '302', '2026-11-03', '2026-11-04'),
+  ];
+  const [gap] = findGaps(rooms, reservations, START, 14, null).filter((g) => g.roomId === '102');
+  assert.deepEqual(gap.candidates.map((r) => r.id), ['sameCategory']);
 });
 
 const detail = {

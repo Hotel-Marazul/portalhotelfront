@@ -132,7 +132,7 @@ export default function ReservationTimeline({
     if (reservationsLoading || !today) return [];
     const origin = Date.parse(`${start}T00:00:00Z`);
     const todayOffset = Math.round((Date.parse(`${today}T00:00:00Z`) - origin) / 86_400_000);
-    const gapRooms = rooms.map((room) => ({ ...room, maintenance: normalizeOperationalRoomStatus(room.status) === "Manutencao" }));
+    const gapRooms = rooms.map((room) => ({ ...room, categoryId: room.categoryId || room.type, maintenance: normalizeOperationalRoomStatus(room.status) === "Manutencao" }));
     return findGaps(gapRooms, mapReservations, start, days, todayOffset);
   }, [rooms, mapReservations, start, days, today, reservationsLoading]);
   const visibleIds = new Set(visibleRooms.map((room) => room.id));

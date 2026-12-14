@@ -48,7 +48,7 @@ interface Occupation<R> { start: number; end: number; neighbor: GapNeighbor; res
 
 /**
  * Brechas de 1 a 4 noites entre duas ocupações do mesmo quarto, inteiras no período,
- * com as reservas de outros quartos que cabem nelas (mesmas datas primeiro).
+ * com as reservas de outros quartos da mesma categoria que cabem nelas (mesmas datas primeiro).
  */
 export function findGaps<R extends GapReservation>(
   rooms: GapRoom[],
@@ -85,6 +85,8 @@ export function findGaps<R extends GapReservation>(
         .filter(({ reservation, start: s, end: e }) => {
           const origin = byId.get(roomOf(reservation));
           if (!origin || origin.id === room.id || !movable(reservation.status)) return false;
+          // Encaixe só dentro da categoria: quem reservou Super Luxo não vai para um Simples.
+          if (origin.categoryId !== room.categoryId) return false;
           if (s < start || e > end || people(reservation) > room.capacity) return false;
           return (s === start && e === end) || origin.capacity > room.capacity;
         })
