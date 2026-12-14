@@ -7,11 +7,13 @@ import Button from "../ui/Button";
 import Field from "../ui/Field";
 import Input from "../ui/Input";
 import Select from "../ui/Select";
+import Switch from "../ui/Switch";
 import { INCLUDED_ADDITIONAL_GUESTS } from "../reserva/reserva-data";
+import { companionIdentityLine, GUARDIAN_OPTIONS, isMinor } from "../reserva/acompanhantes-data";
 
 interface Props {
   guests: GuestForm[];
-  onGuestChange: (index: number, field: keyof GuestForm, value: string | number | null) => void;
+  onGuestChange: (index: number, field: keyof GuestForm, value: string | number | boolean | null) => void;
   onAddGuest: () => void;
   onRemoveGuest: (index: number) => void;
   pricingRules: PricingRule[];
@@ -45,7 +47,7 @@ export default function GuestListEditor({
     <div className="flex flex-col gap-4">
       <p className="m-0 text-[13px] text-fg-2">
         A tarifa de casal já inclui 2 pessoas. A partir da 3ª, vale a regra por idade.
-        {" "}Os nomes podem ser preenchidos até o check-in.
+        {" "}No check-in, cada acompanhante precisa de nome, nascimento e CPF ou outro documento; menores, do vínculo com o titular.
       </p>
 
       <ul className="m-0 flex list-none flex-col p-0">
@@ -70,6 +72,7 @@ export default function GuestListEditor({
                     {guest.age === null ? "Idade a confirmar" : `${guest.age} ${guest.age === 1 ? "ano" : "anos"}`}
                     {included ? " · completa a tarifa de casal" : rule ? ` · ${ruleLabel(rule)}` : ""}
                   </span>
+                  <span className="truncate text-xs text-fg-3">{companionIdentityLine(guest)}</span>
                 </span>
                 <span className={included ? "text-xs text-accent" : "text-xs text-fg-2"}>{included ? "incluído" : "adicional"}</span>
               </li>
@@ -90,6 +93,8 @@ export default function GuestListEditor({
                   className="[&_input]:font-mono"
                   value={guest.age ?? ""}
                   placeholder="Confirmar"
+                  readOnly={Boolean(guest.birthDate)}
+                  title={guest.birthDate ? "Calculada pelo nascimento na data de entrada" : undefined}
                   onChange={(event) => onGuestChange(index, "age", event.target.value === "" ? null : Number(event.target.value))}
                 />
               </Field>
@@ -101,6 +106,54 @@ export default function GuestListEditor({
               >
                 <Trash2 aria-hidden="true" />
               </Button>
+              <div className="col-span-3 grid grid-cols-3 gap-2 max-[480px]:col-span-2 max-[480px]:grid-cols-1">
+                <Field label="Nascimento">
+                  <Input
+                    type="date"
+                    className="[&_input]:font-mono"
+                    value={guest.birthDate ?? ""}
+                    onChange={(event) => onGuestChange(index, "birthDate", event.target.value)}
+                  />
+                </Field>
+                <Field label="CPF">
+                  <Input
+                    inputMode="numeric"
+                    className="[&_input]:font-mono"
+                    value={guest.cpf ?? ""}
+                    placeholder="Se tiver"
+                    onChange={(event) => onGuestChange(index, "cpf", event.target.value)}
+                  />
+                </Field>
+                <Field label="Outro documento">
+                  <Input
+                    value={guest.document ?? ""}
+                    placeholder="RG, certidão, passaporte"
+                    onChange={(event) => onGuestChange(index, "document", event.target.value)}
+                  />
+                </Field>
+              </div>
+              {isMinor(guest) && (
+                <div className="col-span-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 max-[480px]:col-span-2 max-[480px]:grid-cols-1">
+                  <Field label="Menor de 18 · vínculo com o titular">
+                    <Select
+                      value={guest.guardian ?? ""}
+                      onChange={(event) => onGuestChange(index, "guardian", event.target.value || null)}
+                    >
+                      <option value="">Informar no check-in</option>
+                      {GUARDIAN_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </Select>
+                  </Field>
+                  {guest.guardian === "authorized" && (
+                    <Switch
+                      checked={Boolean(guest.authorizationChecked)}
+                      onCheckedChange={(checked) => onGuestChange(index, "authorizationChecked", checked)}
+                      label="Autorização conferida"
+                    />
+                  )}
+                </div>
+              )}
               <Field label={included ? "Regra de preço (opcional)" : "Regra fora da temporada (opcional)"} className="col-span-3 max-[480px]:col-span-2">
                 <Select
                   value={guest.pricingRuleId || ""}

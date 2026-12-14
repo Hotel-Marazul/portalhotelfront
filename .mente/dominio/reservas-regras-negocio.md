@@ -107,8 +107,17 @@ ou branco vira string vazia, sem gravar rótulos como se fossem nomes reais.
 A quantidade de acompanhantes e as idades usadas na precificação continuam
 obrigatórias. O fluxo de adultos da interface usa a faixa adulta (18) para
 cotação; a identificação e a idade efetiva podem ser completadas na recepção.
-Antes da transição para `EmAndamento` (check-in), todos os acompanhantes devem
-estar identificados; nomes não podem ser apagados durante a hospedagem.
+Antes da transição para `EmAndamento` (check-in), todo acompanhante precisa de
+nome, data de nascimento e CPF ou outro documento (RG, certidão, passaporte, em
+texto). Com nascimento, a idade é calculada na data de entrada e substitui a
+informada. Menor de 18 anos precisa do vínculo com o titular (ECA, art. 82):
+filho(a), sob guarda ou tutela, pai ou mãe no grupo, ou autorização dos pais;
+com autorização, a recepção marca "conferida" e o sistema grava quem e quando.
+Com diária manual, completar acompanhantes não muda o valor. O CPF do
+acompanhante sai mascarado; reenviar o mascarado (ou omitir) mantém o gravado.
+Na reserva hospedada, só quem entra durante a estadia passa pela regra
+completa; quem já estava continua exigindo só nome e idade (reservas
+hospedadas antes de 14/12/2026). Nomes não podem ser apagados na hospedagem.
 Completar somente os nomes preserva o snapshot de preço da reserva.
 
 O preço é calculado pelo backend a cada criação/edição e gravado como snapshot:

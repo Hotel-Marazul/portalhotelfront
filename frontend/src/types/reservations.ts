@@ -9,11 +9,26 @@ export type ReservationStatus =
 export type ReservationPaymentStage = "Confirmacao" | "CheckIn" | "CheckOut";
 export type ReservationPaymentMethod = "Dinheiro" | "Pix" | "CartaoDebito" | "CartaoCredito";
 
+export type CompanionGuardian = "child_of_holder" | "ward_of_holder" | "parent_in_group" | "authorized";
+
+export interface CompanionAuthorization {
+  checkedAt: string;
+  checkedBy: string;
+}
+
 export interface GuestForm {
   id?: string;
   name: string;
   age: number | null;
   pricingRuleId: string | null;
+  /** AAAA-MM-DD; com ela, a idade sai da data de entrada. */
+  birthDate?: string;
+  /** Digitado, ou o mascarado que veio da API (mantém o gravado). */
+  cpf?: string;
+  document?: string;
+  guardian?: CompanionGuardian | null;
+  authorizationChecked?: boolean;
+  authorization?: CompanionAuthorization | null;
 }
 
 export interface ReservationGuestDto {
@@ -21,6 +36,12 @@ export interface ReservationGuestDto {
   reservationId: string;
   name: string;
   age: number | null;
+  birthDate?: string | null;
+  /** Mascarado: ***.***.***-25. */
+  cpf?: string;
+  document?: string;
+  guardian?: CompanionGuardian | null;
+  authorization?: CompanionAuthorization | null;
   pricingRuleId?: string | null;
   pricingRule?: {
     id: string;

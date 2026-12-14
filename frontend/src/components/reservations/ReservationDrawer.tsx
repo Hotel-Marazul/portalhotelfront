@@ -21,6 +21,7 @@ import { ReservationStatusChip } from "../ui/StatusChip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/Tabs";
 import { toast } from "../ui/Toast";
 import { cx } from "../ui/cx";
+import { ageOnDate, companionPayload, guestToForm, isCompanionCheckInError, pricingGuest } from "../reserva/acompanhantes-data";
 import GuestListEditor from "./GuestListEditor";
 import ReservaHistorico from "../reserva/ReservaHistorico";
 import ReservaConsumos from "../consumos/ReservaConsumos";
@@ -132,7 +133,7 @@ export default function ReservationDrawer({
   function resetForm(source: ReservationDto) {
     setCheckInDate(parseReservationPickerDate(source.checkInDate));
     setCheckOutDate(parseReservationPickerDate(source.checkOutDate));
-    setGuests(source.guests.map((g) => ({ id: g.id, name: g.name, age: g.age, pricingRuleId: g.pricingRuleId || null })));
+    setGuests(source.guests.map(guestToForm));
     setRatePlan(source.pricing?.ratePlan ?? null);
     setMealPlan(source.pricing?.mealPlan ?? "breakfast");
     setDailyRateOverride(source.pricing?.priceSource === "manual" ? source.pricing.dailyRate?.toFixed(2) ?? "" : "");
@@ -218,7 +219,7 @@ export default function ReservationDrawer({
     ? {
       reservationId: reservation.id, roomId: reservation.roomId, clientId: reservation.clientId,
       checkInDate: formatReservationPickerDate(checkInDate), checkOutDate: formatReservationPickerDate(checkOutDate),
-      guests, mealPlan, ...ratePlanFields, clearDailyRateOverride,
+      guests: guests.map(pricingGuest), mealPlan, ...ratePlanFields, clearDailyRateOverride,
       ...(dailyRateOverride.trim() ? { dailyRateOverride: Number(dailyRateOverride) } : {}),
       discountAmount: Number(discountAmount || 0),
       ...(priceOverrideReason.trim() ? { priceOverrideReason: priceOverrideReason.trim() } : {})
@@ -257,8 +258,17 @@ export default function ReservationDrawer({
     setGuests([...guests, { name: "", age: 0, pricingRuleId: guests.length >= INCLUDED_ADDITIONAL_GUESTS ? "" : null }]);
   };
 
-  const handleGuestChange = (index: number, field: keyof GuestForm, value: string | number | null) => {
-    setGuests((prev) => prev.map((guest, i) => (i === index ? { ...guest, [field]: value } : guest)));
+  // Com nascimento, a idade acompanha a data de entrada (como o backend grava).
+  const handleGuestChange = (index: number, field: keyof GuestForm, value: string | number | boolean | null) => {
+    setGuests((prev) => prev.map((guest, i) => {
+      if (i !== index) return guest;
+      const next = { ...guest, [field]: value };
+      if (field === "birthDate" && typeof value === "string" && checkInDate) {
+        const age = ageOnDate(value, formatReservationPickerDate(checkInDate));
+        if (age !== null) next.age = age;
+      }
+      return next;
+    }));
   };
 
   function stopEditing() {
@@ -303,7 +313,7 @@ export default function ReservationDrawer({
         checkInDate: formatReservationPickerDate(checkInDate!),
         checkOutDate: formatReservationPickerDate(checkOutDate!),
         version: current.version,
-        guests: guests.map((g) => ({ name: g.name, age: g.age, pricingRuleId: g.pricingRuleId || null })),
+        guests: guests.map(companionPayload),
         ...(validation.dailyRate !== undefined ? { dailyRateOverride: validation.dailyRate } : {}),
         ...(validation.discount !== undefined ? { discountAmount: validation.discount } : {}),
         ...(priceOverrideReason.trim() ? { priceOverrideReason: priceOverrideReason.trim() } : {}),
@@ -341,7 +351,13 @@ export default function ReservationDrawer({
     } catch (err) {
       setConfirmCancel(false);
       setConcludeBalance(null);
-      setError(apiErrorMessage(err, "Erro ao alterar status"));
+      const message = apiErrorMessage(err, "Erro ao alterar status");
+      setError(message);
+      // Falta dado de acompanhante: abre a aba onde ele se completa.
+      if (newStatus === "EmAndamento" && isCompanionCheckInError(message)) {
+        setTab("hospedes");
+        setEditing(true);
+      }
     } finally {
       statusSubmittingRef.current = false;
       setStatusLoading(false);
@@ -585,7 +601,7 @@ export default function ReservationDrawer({
 
           <TabsContent value="hospedes">
             <GuestListEditor
-              guests={editing ? guests : current.guests.map((g) => ({ id: g.id, name: g.name, age: g.age, pricingRuleId: g.pricingRuleId || null }))}
+              guests={editing ? guests : current.guests.map(guestToForm)}
               onGuestChange={handleGuestChange}
               onAddGuest={handleAddGuest}
               onRemoveGuest={(index) => setGuests((prev) => prev.filter((_, i) => i !== index))}
