@@ -7,7 +7,7 @@ import { apiErrorMessage } from "../../utils/api-error";
 import type { ReservationStatus } from "../../types/reservations";
 import { formatCPF } from "../../utils/cpf";
 import { deactivateRecord } from "../../utils/deactivation";
-import { formatCurrency, formatStayPeriod } from "../../utils/format";
+import { formatCurrency, formatStayPeriod, formatPhone } from "../../utils/format";
 import Button from "../ui/Button";
 import ConfirmDialog from "../ui/ConfirmDialog";
 import { ReservationStatusChip } from "../ui/StatusChip";
@@ -138,7 +138,7 @@ export default function GuestProfile({ client, today, onEdit, onNewReservation, 
       <section aria-labelledby="ficha-contato" className="flex flex-col gap-2">
         <h3 id="ficha-contato" className={sectionTitle}>Contato e documentos</h3>
         <dl className="m-0 grid grid-cols-[72px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[13px]">
-          <dt className="text-fg-3">Telefone</dt><dd className="m-0 font-mono">{client.fone || "—"}</dd>
+          <dt className="text-fg-3">Telefone</dt><dd className="m-0 font-mono">{formatPhone(client.fone) || "—"}</dd>
           <dt className="text-fg-3">E-mail</dt><dd className="m-0 truncate" title={client.email || undefined}>{client.email || "—"}</dd>
           <dt className="text-fg-3">CPF</dt><dd className="m-0 font-mono">{formatCPF(client.cpf)}</dd>
           <dt className="text-fg-3">Endereço</dt><dd className="m-0 truncate" title={addressLabel(client)}>{addressLabel(client)}</dd>

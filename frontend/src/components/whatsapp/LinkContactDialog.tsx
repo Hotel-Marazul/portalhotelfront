@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "../../utils/format";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useState } from "react";
 import { api } from "../../services/api";
@@ -69,7 +70,7 @@ export default function LinkContactDialog({ open, contactId, onClose, onLinked }
                 <option value="">Selecione</option>
                 {candidates.map((candidate) => (
                   <option key={candidate.id} value={candidate.id}>
-                    {candidate.fullName} · {candidate.fone} ({candidate.match === "phone" ? "telefone" : "nome"})
+                    {candidate.fullName} · {formatPhone(candidate.fone)} ({candidate.match === "phone" ? "telefone" : "nome"})
                   </option>
                 ))}
               </Select>

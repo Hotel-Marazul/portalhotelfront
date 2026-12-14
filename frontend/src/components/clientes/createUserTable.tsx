@@ -6,7 +6,7 @@ import { Archive, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import apiClient from "../../services/api";
 import { apiErrorMessage } from "../../utils/api-error";
-import { formatCurrency } from "../../utils/format";
+import { formatCurrency, formatPhone } from "../../utils/format";
 import { formatReservationCalendarDate } from "../../utils/reservation";
 import ModalHospede, { type HospedeSuccessClient } from "./ModalHospede";
 import ModalNovaReserva, { type ReservationInitialValues } from "./ModalNovaReserva";
@@ -236,7 +236,7 @@ export default function HospedesScreen() {
                             </span>
                           </button>
                         </td>
-                        <td className="py-2 pr-3 font-mono text-[13px] whitespace-nowrap">{client.fone || "—"}</td>
+                        <td className="py-2 pr-3 font-mono text-[13px] whitespace-nowrap">{formatPhone(client.fone) || "—"}</td>
                         <td className="py-2 pr-3">
                           <span className={cx("inline-flex items-center gap-1.5 text-[13px] whitespace-nowrap", tone.text)}>
                             <span aria-hidden="true" className={cx("size-1.5 rounded-full", tone.dot)} />

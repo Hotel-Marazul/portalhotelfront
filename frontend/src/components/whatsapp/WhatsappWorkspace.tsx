@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "../../utils/format";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAssistantScreen } from "../assistant/AssistantProvider";
 import type { ScreenContext } from "../assistant/assistant-context";
@@ -494,7 +495,7 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
     if (!detail) return;
     setGuestInitialValues({
       fullName: detail.reading?.booking?.reservationName?.trim() || "",
-      fone: /\d/.test(detail.contact.phone) ? detail.contact.phone : ""
+      fone: /\d/.test(detail.contact.phone) ? formatPhone(detail.contact.phone) : ""
     });
     setGuestModalOpen(true);
   };
@@ -570,7 +571,7 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <h2 id="conversa-nome" className="m-0 truncate text-base font-semibold">{detail.contact.displayName}</h2>
-                  <span className="font-mono text-xs text-fg-3">{detail.contact.phone}</span>
+                  <span className="font-mono text-xs text-fg-3">{formatPhone(detail.contact.phone)}</span>
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-2">

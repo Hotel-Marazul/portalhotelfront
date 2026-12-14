@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "../../utils/format";
 import { useEffect, useState } from "react";
 import { Loader2, Search, UserPlus } from "lucide-react";
 import apiClient from "../../services/api";
@@ -89,7 +90,7 @@ export default function ClientPicker({ selected, onSelect, disabled }: ClientPic
   };
 
   if (selected) {
-    const contact = [selected.fone, selected.email].filter(Boolean).join(" · ");
+    const contact = [formatPhone(selected.fone), selected.email].filter(Boolean).join(" · ");
     return (
       <div className="flex items-center gap-3 rounded-block bg-muted px-3 py-2.5">
         <div className="flex min-w-0 flex-1 flex-col">
@@ -156,7 +157,7 @@ export default function ClientPicker({ selected, onSelect, disabled }: ClientPic
                     className="flex w-full items-center justify-between gap-3 rounded-bar px-2 py-2 text-left hover:bg-muted"
                   >
                     <span className="truncate text-sm">{client.fullName}</span>
-                    <span className="shrink-0 truncate text-xs text-fg-3">{client.fone || client.email}</span>
+                    <span className="shrink-0 truncate text-xs text-fg-3">{formatPhone(client.fone) || client.email}</span>
                   </button>
                 </li>
               ))}

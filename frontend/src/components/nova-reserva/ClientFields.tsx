@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhoneInput } from "../../utils/format";
 import { Loader2 } from "lucide-react";
 import { useRef, useState } from "react";
 import apiClient from "../../services/api";
@@ -54,7 +55,7 @@ export default function ClientFields({ value, onChange, errors = {}, withVehicle
       </Field>
       <Field label="Telefone" required error={errors.fone}>
         <Input name="fone" type="tel" autoComplete="tel" value={value.fone} disabled={disabled}
-          onChange={(event) => onChange("fone", event.target.value)} />
+          placeholder="51 99856-8783" onChange={(event) => onChange("fone", formatPhoneInput(event.target.value))} />
       </Field>
       <Field label="CPF" hint="Opcional na reserva. Pode ser preenchido no check-in." error={errors.cpf}>
         <Input name="cpf" inputMode="numeric" placeholder="000.000.000-00" className="[&_input]:font-mono"

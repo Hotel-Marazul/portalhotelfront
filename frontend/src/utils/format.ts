@@ -111,3 +111,30 @@ export function formatStayPeriod(checkIn: string | Date, checkOut: string | Date
 export function formatNights(nights: number): string {
   return `${nights} ${nights === 1 ? "noite" : "noites"}`;
 }
+
+/**
+ * Telefone brasileiro para exibição: "51998568783", "+55 (51) 99856-8783" ou
+ * "5551998568783" viram "51 99856-8783". Número de fora do Brasil fica como veio.
+ */
+export function formatPhone(value: string | null | undefined): string {
+  const raw = (value ?? "").trim();
+  if (!raw) return "";
+  let digits = raw.replace(/\D/g, "");
+  const foreign = raw.startsWith("+") && !digits.startsWith("55");
+  if (foreign) return raw;
+  if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) digits = digits.slice(2);
+  if (digits.length === 11) return `${digits.slice(0, 2)} ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  if (digits.length === 10) return `${digits.slice(0, 2)} ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return raw;
+}
+
+/** Máscara enquanto digita: "5199856" → "51 9985-6", até "51 99856-8783". Com "+" (exterior), livre. */
+export function formatPhoneInput(value: string): string {
+  if (value.trimStart().startsWith("+")) return value;
+  const digits = value.replace(/\D/g, "").slice(0, 11);
+  if (digits.length <= 2) return digits;
+  const area = digits.slice(0, 2); const rest = digits.slice(2);
+  if (rest.length <= 4) return `${area} ${rest}`;
+  const split = rest.length === 9 ? 5 : 4;
+  return `${area} ${rest.slice(0, split)}-${rest.slice(split)}`;
+}

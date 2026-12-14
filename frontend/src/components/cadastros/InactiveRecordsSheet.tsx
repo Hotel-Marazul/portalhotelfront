@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "../../utils/format";
 import { useEffect, useState } from "react";
 import { RotateCcw } from "lucide-react";
 import apiClient from "../../services/api";
@@ -29,7 +30,7 @@ async function loadInactive(kind: DeactivatableKind): Promise<InactiveItem[]> {
     const response = await apiClient.get<{ items: Client[] }>("/api/client", { params: { ...params, pageSize: 100 } });
     return response.data.items
       .filter((client) => client.active === false)
-      .map((client) => ({ id: client.id, title: client.fullName, detail: client.fone || client.email || "" }));
+      .map((client) => ({ id: client.id, title: client.fullName, detail: formatPhone(client.fone) || client.email || "" }));
   }
   if (kind === "room") {
     const response = await apiClient.get<Room[]>("/api/rooms", { params });

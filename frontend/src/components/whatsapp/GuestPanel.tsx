@@ -1,3 +1,4 @@
+import { formatPhone } from "../../utils/format";
 import type { ConversationDetail } from "../../types/whatsapp";
 import Button from "../ui/Button";
 
@@ -36,8 +37,8 @@ export default function GuestPanel({ detail, onCreateGuest, onLinkGuest, onNewRe
     <section aria-labelledby="hospede-titulo" className="flex flex-col gap-2 border-t border-rule pt-3.5">
       <h2 id="hospede-titulo" className="m-0 text-[13px] font-semibold text-fg-2">Contato sem cadastro</h2>
       <span className="flex flex-col">
-        <strong className="font-semibold">{reading?.booking?.reservationName || detail.contact.pushName || detail.contact.phone}</strong>
-        <span className="text-xs text-fg-3">{reading?.booking?.reservationName ? `Nome informado para a reserva · contato: ${detail.contact.pushName || detail.contact.phone}` : "Informe o nome do titular ao cadastrar"}</span>
+        <strong className="font-semibold">{reading?.booking?.reservationName || detail.contact.pushName || formatPhone(detail.contact.phone)}</strong>
+        <span className="text-xs text-fg-3">{reading?.booking?.reservationName ? `Nome informado para a reserva · contato: ${detail.contact.pushName || formatPhone(detail.contact.phone)}` : "Informe o nome do titular ao cadastrar"}</span>
       </span>
       <div className="flex flex-wrap gap-1.5">
         <Button size="sm" variant="primary" className="pointer-coarse:min-h-10" onClick={onCreateGuest}>Cadastrar hóspede</Button>

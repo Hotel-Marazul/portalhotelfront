@@ -9,7 +9,7 @@ import api from "../../services/api";
 import { COMMAND_BAR_PATHS } from "../../config/navigation";
 import type { ReservationDto, ReservationsResponse } from "../../types/reservations";
 import type { Client, Room } from "../../utils/models";
-import { formatStayPeriod } from "../../utils/format";
+import { formatStayPeriod, formatPhone } from "../../utils/format";
 import { ReservationStatusChip } from "../ui/StatusChip";
 import { cx } from "../ui/cx";
 import { ACTIVE_RESERVATION_STATUSES, isRoomNumberQuery, matchRooms, newestFirst } from "./command-search";
@@ -215,7 +215,7 @@ function CommandDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
                     <Command.Item key={client.id} value={`hospede-${client.id}`} onSelect={() => go(`/cliente?cliente=${client.id}&busca=${encodeURIComponent(client.fullName)}`)} className={itemClass}>
                       <UserRound aria-hidden="true" className="size-4 shrink-0 text-fg-3" />
                       <span className="min-w-0 flex-1 truncate font-medium">{client.fullName}</span>
-                      <span className="font-mono text-[13px] text-fg-2">{client.fone || client.cpf}</span>
+                      <span className="font-mono text-[13px] text-fg-2">{formatPhone(client.fone) || client.cpf}</span>
                     </Command.Item>
                   ))}
                 </Command.Group>

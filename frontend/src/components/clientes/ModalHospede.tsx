@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "../../utils/format";
 import React, { useEffect, useId, useState } from "react";
 import { Loader2 } from "lucide-react";
 import apiClient from "../../services/api";
@@ -83,7 +84,7 @@ export default function ModaAdicionarlHospede({
             fullName: data.fullName || "",
             cpf: data.cpf || "",
             email: data.email || "",
-            fone: data.fone || "",
+            fone: formatPhone(data.fone),
             automovel: data.automovel || "",
             placa: data.placa || "",
             address: data.address || "",
@@ -107,7 +108,7 @@ export default function ModaAdicionarlHospede({
         fullName: initialValues?.fullName ?? "",
         cpf: initialValues?.cpf ?? "",
         email: initialValues?.email ?? "",
-        fone: initialValues?.fone ?? "",
+        fone: formatPhone(initialValues?.fone),
         automovel: initialValues?.automovel ?? "",
         placa: initialValues?.placa ?? "",
         address: initialValues?.address ?? "",

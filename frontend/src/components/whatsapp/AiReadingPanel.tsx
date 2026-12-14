@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPhone } from "../../utils/format";
 import { ChevronDown, RefreshCw, Sparkles } from "lucide-react";
 import type { ConversationDetail } from "../../types/whatsapp";
 import { formatBRL, guestSummary, intentLabel, missingFieldsNotice, readingPeriod } from "../../utils/whatsapp";
@@ -32,7 +33,7 @@ export default function AiReadingPanel({ detail, onFeedback, onReanalyze, reanal
     { label: "Nome da reserva", value: booking?.reservationName ?? "Não informado" },
     { label: "CPF enviado", value: cpf ? `${cpf.masked}${cpf.status === "invalid" ? " · verificar documento" : " · recebido"}` : "Não informado" },
     { label: "Cidade", value: booking?.city ?? "Não informada" },
-    { label: "Contato do WhatsApp", value: /\d/.test(detail.contact.phone) ? detail.contact.phone : "Número indisponível" }
+    { label: "Contato do WhatsApp", value: /\d/.test(detail.contact.phone) ? formatPhone(detail.contact.phone) : "Número indisponível" }
   ];
   const specialRequests = reading?.requests.filter(request => !booking || !/^(?:categoria|categoria escolhida|alimenta[çc][ãa]o|regime|nome da reserva|cadastro|nome do cadastro|cidade):/i.test(request)) ?? [];
   const scoreText = detail.score !== null && position ? `${detail.score} pts · ${position}º na fila` : "fora da fila";
