@@ -7,5 +7,5 @@
 - [x] 4a. Observabilidade: motivo da falha (`reason`) no log `assistant_turn`, com teste do caminho de erro.
 
 ## Entrega
-- [ ] 5. Rodar `openspec-observe` e `openspec-verify`.
+- [x] 5. Rodar `openspec-observe` e `openspec-verify`.
 - [ ] 6. Publicar em produção.
