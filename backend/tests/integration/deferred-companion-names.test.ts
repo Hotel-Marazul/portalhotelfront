@@ -43,7 +43,8 @@ test("reserva sem nomes mantém ocupação, preço e replay; identificação é 
     assert.ok(created.body.guests.every((g: { name: string }) => g.name === ""));
     assert.equal(created.body.totalPrice, 330);
     assert.equal((await request("/reservations", createBody)).body.id, id);
-    const capacity = await request("/reservations/quote", { ...payload, reservationId: id, guests: [...guests, { age: 8, pricingRuleId: ruleId }] });
+    const capacity = await request("/reservations/quote", { ...payload, reservationId: id, guests: [...guests, ...Array.from({ length: 3 }, () => ({ age: 8, pricingRuleId: ruleId }))] });
+    // Quarto para 3: até 5 com colchão extra; 6 é demais.
     assert.equal(capacity.status, 400);
     const overlap = await request("/reservations", { ...createBody, idempotencyKey: randomUUID() });
     assert.equal(overlap.status, 409);
