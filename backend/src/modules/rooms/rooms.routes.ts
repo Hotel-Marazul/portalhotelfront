@@ -85,7 +85,7 @@ roomsRouter.get(
     const { checkInDate, checkOutDate } = stayPeriod;
     const guestCount = Number(req.query.guestCount ?? req.query.guests ?? 1);
 
-    const rooms = await findAvailableRooms(checkInDate, checkOutDate, guestCount);
+    const rooms = await findAvailableRooms(checkInDate, checkOutDate, guestCount, { extraBeds: req.query.extraBeds === "1" });
 
     res.json(rooms.map((room) => {
       const pricingQuotes: Record<string, { totalPrice: number; nights: number }> = {};

@@ -156,6 +156,9 @@ export function calculateNights(checkInDate: string, checkOutDate: string): numb
   return Math.max(0, Math.round((endDay - startDay) / DAY_MS));
 }
 
+/** Pessoas além da capacidade do quarto, em colchão extra. Cobradas como hóspede adicional. */
+export const EXTRA_BED_LIMIT = 2;
+
 export type ReservationRateType = "single" | "couple";
 export type ReservationPriceSource = "catalog" | "manual";
 

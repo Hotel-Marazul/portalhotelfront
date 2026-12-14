@@ -17,7 +17,8 @@ import {
   hotelCivilDateToUtc,
   nextHotelCivilDateToUtc,
   resolveReservationStayPeriod,
-  includedCompanionIndex
+  includedCompanionIndex,
+  EXTRA_BED_LIMIT
 } from "../../utils/reservation.js";
 import {
   ACTIVE_RESERVATION_STATUSES,
@@ -238,8 +239,12 @@ function validateReservationGuests(
   pricingRules: PricingRule[]
 ) {
   const totalGuestCount = 1 + guests.length;
-  if (totalGuestCount > roomCapacity) {
-    throw new HttpError(400, `A capacidade do quarto é de ${roomCapacity} hóspede(s).`);
+  // Até EXTRA_BED_LIMIT pessoas a mais, em colchão extra.
+  if (totalGuestCount > roomCapacity + EXTRA_BED_LIMIT) {
+    throw new HttpError(
+      400,
+      `A capacidade do quarto é de ${roomCapacity} hóspede(s), mais ${EXTRA_BED_LIMIT} em colchão extra.`
+    );
   }
 
   const included = includedCompanionIndex(guests);

@@ -1,5 +1,6 @@
 import { query } from "../../db/client.js";
 import { BLOCKING_RESERVATION_STATUSES } from "../../utils/reservation-status.js";
+import { EXTRA_BED_LIMIT } from "../../utils/reservation.js";
 
 const ROOM_STATUS_MAINTENANCE = "Manutenção";
 
@@ -23,7 +24,9 @@ export interface AvailableRoomRow {
 export async function findAvailableRooms(
   checkInDate: Date,
   checkOutDate: Date,
-  guestCount: number
+  guestCount: number,
+  // Só a nova reserva do portal aceita colchão extra; a IA do WhatsApp fica na capacidade.
+  options: { extraBeds?: boolean } = {}
 ) {
   return query<AvailableRoomRow>(
     `
@@ -36,7 +39,7 @@ export async function findAvailableRooms(
       WHERE rm.status <> $3
         AND rm.active
         AND c.active
-        AND rm.capacity >= $5
+        AND rm.capacity + $6 >= $5
         AND NOT EXISTS (
           SELECT 1
           FROM reservations r
@@ -52,7 +55,8 @@ export async function findAvailableRooms(
       checkOutDate.toISOString(),
       ROOM_STATUS_MAINTENANCE,
       BLOCKING_RESERVATION_STATUSES,
-      guestCount
+      guestCount,
+      options.extraBeds ? EXTRA_BED_LIMIT : 0
     ]
   );
 }

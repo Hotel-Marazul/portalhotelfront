@@ -81,7 +81,8 @@ test("tarifas sazonais: cotação, gravação, replay, snapshot e WhatsApp no Po
     // Fora da validade a reserva continua liberada, pela diária atual da categoria.
     assert.equal(outside.status, 200, JSON.stringify(outside.body));
     assert.equal(outside.body.pricing.totalPrice, categories[0].breakfast * 5 + 100);
-    const tooMany = await request("/reservations/quote", { ...payload(categories[0].roomId), guests: Array.from({ length: 8 }, () => ({ name: "Extra", age: 18 })) });
+    const tooMany = await request("/reservations/quote", { ...payload(categories[0].roomId), guests: Array.from({ length: 10 }, () => ({ name: "Extra", age: 18 })) });
+    // Quarto para 8: até 10 com colchão extra; 11 é demais.
     assert.equal(tooMany.status, 400);
 
     const facts = await buildConversationFacts(randomUUID(), { checkIn: "2026-12-26", checkOut: "2026-12-31", adults: 2, childrenAges: [4] });
