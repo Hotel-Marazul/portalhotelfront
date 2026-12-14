@@ -123,3 +123,21 @@ test('quarto extra do grupo: corpo do quarto com ocupação, tarifa e diária to
   assert.equal(extraRoomPayload({ ...room, adjustment: { ...room.adjustment, priceOverrideReason: '' } }).error, 'Informe o motivo do ajuste manual de preço.');
   assert.equal(extraRoomPayload(emptyExtraRoom()).body.ratePlanId, null);
 });
+
+test('CEP: máscara, 8 dígitos, preenchimento e quem mora fora do Brasil', async () => {
+  const { formatCep, cepFields } = await import('../src/components/nova-reserva/nova-reserva-data.ts');
+  assert.equal(formatCep('88010001'), '88010-001');
+  assert.equal(formatCep('880'), '880');
+  assert.equal(formatCep('88010-0019'), '88010-001');
+  const base = { ...emptyClientForm, fullName: 'Ana Souza', fone: '41999990000' };
+  assert.equal(validateClientForm({ ...base, cep: '8801' }).cep, 'CEP deve ter 8 dígitos.');
+  assert.deepEqual(validateClientForm({ ...base, cep: '88010-001' }), {});
+  assert.deepEqual(cepFields({ cep: '88010001', street: 'Rua Felipe Schmidt', neighborhood: 'Centro', city: 'Florianópolis', state: 'SC' }),
+    { address: 'Rua Felipe Schmidt', neighborhood: 'Centro', city: 'Florianópolis', state: 'SC' });
+  // CEP de cidade inteira vem sem rua: a rua digitada fica.
+  assert.deepEqual(cepFields({ cep: '88780000', street: '', neighborhood: '', city: 'Imbituba', state: 'SC' }), { city: 'Imbituba', state: 'SC' });
+  assert.equal(clientPayload({ ...base, cep: '88010-001' }).cep, '88010001');
+  const abroad = clientPayload({ ...base, livesAbroad: true, cep: '88010001', state: 'BA', country: ' Argentina ' });
+  assert.deepEqual([abroad.cep, abroad.state, abroad.country, abroad.livesAbroad], ['', '', 'Argentina', true]);
+  assert.deepEqual(validateClientForm({ ...base, livesAbroad: true, state: 'Buenos Aires' }), {});
+});

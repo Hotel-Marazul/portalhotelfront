@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { isCompanionCheckInError } from "../../components/reserva/acompanhantes-data";
+import { isCompanionCheckInError, isHolderCheckInError } from "../../components/reserva/acompanhantes-data";
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import apiClient from "../../services/api";
@@ -105,6 +105,8 @@ export default function TodayPage() {
       // Falta dado de acompanhante: abre a reserva na aba onde ele se completa.
       if (targetStatus === "EmAndamento" && isCompanionCheckInError(message)) {
         router.push(`/reservas?reserva=${reservation.id}&aba=hospedes`);
+      } else if (targetStatus === "EmAndamento" && isHolderCheckInError(message)) {
+        router.push(`/cliente?cliente=${reservation.clientId}&editar=1`);
       }
     } finally {
       setBusyId(null);

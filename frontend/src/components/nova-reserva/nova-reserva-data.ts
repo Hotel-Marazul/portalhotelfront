@@ -10,12 +10,18 @@ export interface ClientFormData {
   fone: string;
   automovel: string;
   placa: string;
-  /** Rua, número e bairro, texto livre. */
+  /** Rua, número e complemento, texto livre. */
   address: string;
   city: string;
   /** UF: vazia ou duas letras. */
   state: string;
   profession: string;
+  /** 8 dígitos; opcional no cadastro, exigido no check-in. */
+  cep: string;
+  neighborhood: string;
+  /** Mora fora do Brasil: sem CEP nem UF, com país. */
+  livesAbroad: boolean;
+  country: string;
 }
 
 export type ClientFormMode = "adicionar" | "editar";
@@ -23,7 +29,36 @@ export type ClientFormErrors = Partial<Record<keyof ClientFormData, string>>;
 
 export const emptyClientForm: ClientFormData = {
   fullName: "", cpf: "", email: "", fone: "", automovel: "", placa: "", address: "", city: "", state: "", profession: "",
+  cep: "", neighborhood: "", livesAbroad: false, country: "",
 };
+
+/** 88010001 → 88010-001 enquanto se digita. */
+export function formatCep(value: string): string {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  return digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+}
+
+/** Endereço que a busca do CEP devolve (`GET /api/cep/:cep`). */
+export interface CepAddress {
+  cep: string;
+  street: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+}
+
+/**
+ * Preenche rua, bairro, cidade e UF com o que o CEP trouxe. CEP de cidade
+ * inteira vem sem rua: aí a rua digitada fica.
+ */
+export function cepFields(address: CepAddress): Partial<ClientFormData> {
+  return {
+    ...(address.street ? { address: address.street } : {}),
+    ...(address.neighborhood ? { neighborhood: address.neighborhood } : {}),
+    city: address.city,
+    state: address.state,
+  };
+}
 
 /** CPF (000.000.000-00) ou CNPJ (00.000.000/0000-00) enquanto se digita. CPF mascarado pelo backend fica como veio. */
 export function formatDocument(value: string): string {
@@ -57,7 +92,9 @@ export function validateClientForm(form: ClientFormData, mode: ClientFormMode = 
   const email = form.email.trim();
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "E-mail inválido.";
   const state = form.state.trim();
-  if (state && !/^[A-Za-z]{2}$/.test(state)) errors.state = "UF deve ter duas letras.";
+  if (!form.livesAbroad && state && !/^[A-Za-z]{2}$/.test(state)) errors.state = "UF deve ter duas letras.";
+  const cep = form.cep.replace(/\D/g, "");
+  if (!form.livesAbroad && cep && cep.length !== 8) errors.cep = "CEP deve ter 8 dígitos.";
   return errors;
 }
 
@@ -70,8 +107,11 @@ export function clientPayload(form: ClientFormData, mode: ClientFormMode = "adic
     email: fields.email.trim(),
     address: fields.address.trim(),
     city: fields.city.trim(),
-    state: fields.state.trim().toUpperCase(),
+    state: fields.livesAbroad ? "" : fields.state.trim().toUpperCase(),
     profession: fields.profession.trim(),
+    cep: fields.livesAbroad ? "" : fields.cep.replace(/\D/g, ""),
+    neighborhood: fields.neighborhood.trim(),
+    country: fields.livesAbroad ? fields.country.trim() : "",
     ...(keepsStoredCpf(cpf, mode) ? {} : { cpf: cpf.replace(/\D/g, "") }),
   };
 }

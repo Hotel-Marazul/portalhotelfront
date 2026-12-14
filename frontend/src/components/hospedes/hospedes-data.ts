@@ -36,6 +36,10 @@ export interface GuestClient {
   city?: string;
   state?: string;
   profession?: string;
+  cep?: string;
+  neighborhood?: string;
+  livesAbroad?: boolean;
+  country?: string;
   reservations?: GuestStay[];
 }
 
@@ -123,10 +127,12 @@ export function vehicleLabel(client: Pick<GuestClient, "automovel" | "placa">): 
   return [client.automovel?.trim(), client.placa?.trim()].filter(Boolean).join(" · ") || "—";
 }
 
-/** "Rua das Flores, 10 · Curitiba/PR"; sem nada cadastrado, "—". */
-export function addressLabel(client: Pick<GuestClient, "address" | "city" | "state">): string {
-  const place = [client.city?.trim(), client.state?.trim()].filter(Boolean).join("/");
-  return [client.address?.trim(), place].filter(Boolean).join(" · ") || "—";
+/** "Rua das Flores, 10 · Centro · Curitiba/PR · CEP 80010-000"; sem nada cadastrado, "—". */
+export function addressLabel(client: Pick<GuestClient, "address" | "city" | "state" | "cep" | "neighborhood" | "livesAbroad" | "country">): string {
+  const place = [client.city?.trim(), client.livesAbroad ? "" : client.state?.trim()].filter(Boolean).join("/");
+  const cep = client.cep?.replace(/\D/g, "") ?? "";
+  const tail = client.livesAbroad ? client.country?.trim() : cep.length === 8 ? `CEP ${cep.slice(0, 5)}-${cep.slice(5)}` : "";
+  return [client.address?.trim(), client.neighborhood?.trim(), place, tail].filter(Boolean).join(" · ") || "—";
 }
 
 /** "1–20 de 1.284" no rodapé da lista. */

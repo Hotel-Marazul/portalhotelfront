@@ -88,6 +88,11 @@ export function companionIdentityLine(guest: GuestForm): string {
   return parts.join(" · ");
 }
 
+/** Erro do check-in que se resolve no cadastro do titular (CEP ou país). */
+export function isHolderCheckInError(message: string): boolean {
+  return /do titular no cadastro/i.test(message) && /antes do check-in/i.test(message);
+}
+
 /** Erro do check-in que se resolve na aba Hóspedes. */
 export function isCompanionCheckInError(message: string): boolean {
   return /antes do check-in/i.test(message) && /acompanhante|nascimento|documento|vínculo|autorização/i.test(message);

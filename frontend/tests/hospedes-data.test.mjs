@@ -78,6 +78,9 @@ test('small formatters', () => {
   assert.equal(addressLabel({ address: 'Rua das Flores, 10', city: 'Curitiba', state: 'PR' }), 'Rua das Flores, 10 · Curitiba/PR');
   assert.equal(addressLabel({ address: '', city: 'Curitiba', state: '' }), 'Curitiba');
   assert.equal(addressLabel({}), '—');
+  assert.equal(addressLabel({ address: 'Rua Felipe Schmidt, 10', neighborhood: 'Centro', city: 'Florianópolis', state: 'SC', cep: '88010001' }),
+    'Rua Felipe Schmidt, 10 · Centro · Florianópolis/SC · CEP 88010-001');
+  assert.equal(addressLabel({ city: 'Rosario', state: 'SC', livesAbroad: true, country: 'Argentina', cep: '' }), 'Rosario · Argentina');
   assert.equal(stayPeople(stay('a', 'Confirmada', today, '2026-10-30', 0, 101, 2)), 3);
   assert.equal(pageRangeLabel(1, 20, 1284), '1–20 de 1.284');
   assert.equal(pageRangeLabel(65, 20, 1284), '1.281–1.284 de 1.284');

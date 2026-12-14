@@ -29,6 +29,10 @@ export interface HospedeInitialValues {
   city?: string;
   state?: string;
   profession?: string;
+  cep?: string;
+  neighborhood?: string;
+  livesAbroad?: boolean;
+  country?: string;
 }
 
 export interface HospedeSuccessClient {
@@ -86,6 +90,10 @@ export default function ModaAdicionarlHospede({
             city: data.city || "",
             state: data.state || "",
             profession: data.profession || "",
+            cep: data.cep || "",
+            neighborhood: data.neighborhood || "",
+            livesAbroad: Boolean(data.livesAbroad),
+            country: data.country || "",
           });
         })
         .catch((error) => {
@@ -106,11 +114,15 @@ export default function ModaAdicionarlHospede({
         city: initialValues?.city ?? "",
         state: initialValues?.state ?? "",
         profession: initialValues?.profession ?? "",
+        cep: initialValues?.cep ?? "",
+        neighborhood: initialValues?.neighborhood ?? "",
+        livesAbroad: initialValues?.livesAbroad ?? false,
+        country: initialValues?.country ?? "",
       });
     }
-  }, [open, mode, hospedeId, initialValues?.fullName, initialValues?.cpf, initialValues?.email, initialValues?.fone, initialValues?.automovel, initialValues?.placa, initialValues?.address, initialValues?.city, initialValues?.state, initialValues?.profession]);
+  }, [open, mode, hospedeId, initialValues?.fullName, initialValues?.cpf, initialValues?.email, initialValues?.fone, initialValues?.automovel, initialValues?.placa, initialValues?.address, initialValues?.city, initialValues?.state, initialValues?.profession, initialValues?.cep, initialValues?.neighborhood, initialValues?.livesAbroad, initialValues?.country]);
 
-  const handleChange = (field: keyof ClientFormData, value: string) => {
+  const handleChange = (field: keyof ClientFormData, value: string | boolean) => {
     setFormData((previous) => ({ ...previous, [field]: value }));
     setErrors((previous) => (previous[field] ? { ...previous, [field]: undefined } : previous));
   };

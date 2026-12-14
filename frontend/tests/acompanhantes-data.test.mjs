@@ -35,3 +35,12 @@ test('erro do check-in que leva à aba Hóspedes', () => {
   assert.ok(isCompanionCheckInError('Confira a autorização dos pais de Lia antes do check-in.'));
   assert.ok(!isCompanionCheckInError('Preencha preço, alimentação e ocupação antes do check-in.'));
 });
+
+test('falta de CEP ou país do titular leva ao cadastro, não à aba Hóspedes', async () => {
+  const { isHolderCheckInError } = await import('../src/components/reserva/acompanhantes-data.ts');
+  const cep = 'Informe o CEP do titular no cadastro do hóspede antes do check-in (ou marque que mora fora do Brasil).';
+  assert.ok(isHolderCheckInError(cep));
+  assert.ok(isHolderCheckInError('Informe o país do titular no cadastro do hóspede antes do check-in.'));
+  assert.ok(!isCompanionCheckInError(cep));
+  assert.ok(!isHolderCheckInError('Informe o CPF ou outro documento de Lia antes do check-in.'));
+});

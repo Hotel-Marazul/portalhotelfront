@@ -43,6 +43,8 @@ export default function HospedesScreen() {
   const searchParams = useSearchParams();
   const linkedSearch = searchParams.get("busca") ?? "";
   const linkedClient = searchParams.get("cliente");
+  // O check-in barrado por falta de CEP abre o cadastro em edição: ?cliente=<id>&editar=1.
+  const linkedEdit = searchParams.get("editar") === "1";
 
   const [filtro, setFiltro] = useState(linkedSearch);
   const [busca, setBusca] = useState(linkedSearch.trim());
@@ -71,7 +73,8 @@ export default function HospedesScreen() {
     setBusca(linkedSearch.trim());
     setPage(1);
     if (linkedClient) setSelectedId(linkedClient);
-  }, [linkedClient, linkedSearch]);
+    if (linkedClient && linkedEdit) setGuestModal({ open: true, mode: "editar", id: linkedClient });
+  }, [linkedClient, linkedSearch, linkedEdit]);
 
   useEffect(() => {
     const term = filtro.trim();

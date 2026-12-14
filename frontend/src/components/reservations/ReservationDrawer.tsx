@@ -21,7 +21,8 @@ import { ReservationStatusChip } from "../ui/StatusChip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/Tabs";
 import { toast } from "../ui/Toast";
 import { cx } from "../ui/cx";
-import { ageOnDate, companionPayload, guestToForm, isCompanionCheckInError, pricingGuest } from "../reserva/acompanhantes-data";
+import { ageOnDate, companionPayload, guestToForm, isCompanionCheckInError, isHolderCheckInError, pricingGuest } from "../reserva/acompanhantes-data";
+import { useRouter } from "next/navigation";
 import GuestListEditor from "./GuestListEditor";
 import ReservaHistorico from "../reserva/ReservaHistorico";
 import ReservaConsumos from "../consumos/ReservaConsumos";
@@ -77,6 +78,7 @@ export default function ReservationDrawer({
   initialTab,
 }: ReservationDrawerProps) {
   const { user } = useCurrentUser();
+  const router = useRouter();
   const [tab, setTab] = useState<TabKey>("resumo");
   // Tela larga: a conta fica sempre visível numa coluna à direita; estreita, volta a ser uma aba.
   const wide = useMediaQuery("(min-width: 1000px)");
@@ -360,6 +362,8 @@ export default function ReservationDrawer({
       if (newStatus === "EmAndamento" && isCompanionCheckInError(message)) {
         setTab("hospedes");
         setEditing(true);
+      } else if (newStatus === "EmAndamento" && isHolderCheckInError(message)) {
+        router.push(`/cliente?cliente=${reservation.clientId}&editar=1`);
       }
     } finally {
       statusSubmittingRef.current = false;

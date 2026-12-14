@@ -30,6 +30,10 @@ export interface Client {
   city?: string;
   state?: string;
   profession?: string;
+  cep?: string;
+  neighborhood?: string;
+  livesAbroad?: boolean;
+  country?: string;
   /** Falso quando o gerente desativou o hóspede. */
   active?: boolean;
 }
