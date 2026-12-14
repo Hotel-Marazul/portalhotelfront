@@ -124,7 +124,10 @@ async function withBalances(items: ListedReservation[]) {
   const details = new Map((await getReservationDetailsByIds(items.map((item) => item.id))).map((detail) => [detail.id, detail]));
   return items.map((item) => {
     const detail = details.get(item.id);
-    return line(item, { balanceDue: Number(detail?.balanceDue ?? 0), notes: (item.notes ?? "").slice(0, 300) });
+    const notes = (item.notes ?? "").slice(0, 300);
+    // Cancelada não tem conta a cobrar: sem saldo no cartão nem "há saldo" para a IA.
+    if (item.status === "Cancelada") return line(item, { notes });
+    return line(item, { balanceDue: Number(detail?.balanceDue ?? 0), notes });
   });
 }
 

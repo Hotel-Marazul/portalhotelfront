@@ -94,6 +94,14 @@ test("consultas do agente: disponibilidade, movimento, busca e autorização", a
     assert.equal(searchCard.kind, "reservations");
     assert.ok(searchCard.items[0].balanceDue > 0);
 
+    // Cancelada não mostra saldo a pagar.
+    await pool.query(`UPDATE reservations SET status = 'Cancelada' WHERE room_id = $1`, [r201]);
+    const withCancelled = await tool("/reservations/search", { name: "assistente souza" }, token);
+    const cancelledModel = (withCancelled.body.reservations as any[]).find((r) => r.status === "Cancelada");
+    assert.ok(cancelledModel && !("hasBalanceDue" in cancelledModel), JSON.stringify(withCancelled.body));
+    const cancelledCard = (turn.cards.at(-1) as any).items.find((item: any) => item.status === "Cancelada");
+    assert.equal(cancelledCard.balanceDue, undefined);
+
     // Sem reserva aberta, a ferramenta diz isso.
     assert.equal((await tool("/reservations/open", {}, token)).body.open, false);
 
