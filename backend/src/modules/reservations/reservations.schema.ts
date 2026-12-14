@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { normalizeReservationDateInput } from "../../utils/reservation.js";
+import { isValidCpf, MASKED_CPF_PATTERN } from "../../utils/cpf.js";
+import { COMPANION_GUARDIANS } from "./companions.js";
 
 const reservationStatusValueSchema = z
   .enum(["Pendente", "Confirmada", "EmAndamento", "Concluída", "Concluida", "Cancelada"])
@@ -18,10 +20,21 @@ const positiveMoneySchema = moneySchema.refine((value) => value > 0, { message: 
 const uuidSchema = z.string().uuid();
 
 const guestSchema = z.object({
+  id: uuidSchema.optional(),
   name: z.string().trim().max(200).refine((value) => value === "" || value.length >= 2, {
     message: "Informe pelo menos dois caracteres ou deixe o nome para o check-in."
   }).default(""),
   age: z.number().int().min(0).max(120).nullable(),
+  // Identificação do acompanhante; ausente mantém o que está gravado.
+  birthDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a data de nascimento no formato AAAA-MM-DD.")
+    .refine((value) => !Number.isNaN(Date.parse(`${value}T12:00:00Z`)) && new Date(`${value}T12:00:00Z`).toISOString().startsWith(value), "Data de nascimento inválida.")
+    .nullable().optional(),
+  cpf: z.string().trim().max(14)
+    .refine((value) => value === "" || MASKED_CPF_PATTERN.test(value) || isValidCpf(value), { message: "CPF do acompanhante inválido." })
+    .optional(),
+  document: z.string().trim().max(120, "Use no máximo 120 caracteres no documento.").optional(),
+  guardian: z.enum(COMPANION_GUARDIANS).nullable().optional(),
+  authorizationChecked: z.boolean().optional(),
   pricingRuleId: uuidSchema.nullable().optional()
 });
 

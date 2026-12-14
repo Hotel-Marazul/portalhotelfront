@@ -55,7 +55,12 @@ test("reserva sem nomes mantém ocupação, preço e replay; identificação é 
 
     // Completar nomes não pode aplicar um catálogo mais caro ao acordo já salvo.
     await pool.query("UPDATE categories SET price=999,couple_price=999 WHERE id=$1", [categoryId]);
-    const completedGuests = [{ name: "Adulto Identificado", age: 18 }, { name: "Criança Identificada", age: 8, pricingRuleId: ruleId }];
+    // Nascidos em 1º de janeiro: na entrada têm 18 e 8 anos, as mesmas idades do preço.
+    const year = Number(checkInDate.slice(0, 4));
+    const completedGuests = [
+      { name: "Adulto Identificado", age: 18, birthDate: `${year - 18}-01-01`, document: "RG 1234567" },
+      { name: "Criança Identificada", age: 8, birthDate: `${year - 8}-01-01`, document: "Certidão 998877", guardian: "child_of_holder", pricingRuleId: ruleId }
+    ];
     const updated = await request(`/reservations/${id}`, { ...payload, guests: completedGuests, version: 1 }, "PUT");
     assert.equal(updated.status, 200, JSON.stringify(updated.body));
     assert.equal(updated.body.totalPrice, 330);

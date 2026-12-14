@@ -42,6 +42,11 @@ import {
 import { canTransitionReservation, normalizeReservationStatus, transitionTimingError } from "../../utils/reservation-lifecycle.js";
 import { canManage, type UserRole } from "../../types/auth.js";
 import { auditActor, recordAudit } from "../audit/audit.service.js";
+import { maskCpf } from "../../utils/cpf.js";
+import {
+  companionCheckInProblem, companionsCheckInError, resolveCompanions, storedToIdentity, STORED_COMPANION_COLUMNS,
+  type CompanionGuardian, type ResolvedCompanion, type StoredCompanion
+} from "./companions.js";
 
 interface ReservationRow {
   id: string;
@@ -86,6 +91,12 @@ interface GuestRow {
   name: string;
   age: number | null;
   pricing_rule_id: string | null;
+  birth_date: string | null;
+  cpf: string | null;
+  document: string;
+  guardian: CompanionGuardian | null;
+  authorization_checked_at: string | null;
+  authorization_checked_by_name: string | null;
   rule_id: string | null;
   rule_name: string | null;
   rule_description: string | null;
@@ -536,6 +547,14 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
       reservationId: guest.reservation_id,
       name: guest.name,
       age: guest.age,
+      birthDate: guest.birth_date,
+      // A recepção vê só o final do CPF; reenviar o mascarado mantém o gravado.
+      cpf: maskCpf(guest.cpf),
+      document: guest.document ?? "",
+      guardian: guest.guardian,
+      authorization: guest.authorization_checked_at
+        ? { checkedAt: guest.authorization_checked_at, checkedBy: guest.authorization_checked_by_name ?? "" }
+        : null,
       pricingRuleId: guest.pricing_rule_id,
       pricingRule: guest.rule_id
         ? {
@@ -620,6 +639,8 @@ async function getReservationsByIds(reservationIds?: string[]) {
         g.name,
         g.age,
         g.pricing_rule_id,
+        g.birth_date::text AS birth_date, g.cpf, g.document, g.guardian,
+        g.authorization_checked_at::text AS authorization_checked_at, au.name AS authorization_checked_by_name,
         pr.id AS rule_id,
         pr.name AS rule_name,
         pr.description AS rule_description,
@@ -627,6 +648,7 @@ async function getReservationsByIds(reservationIds?: string[]) {
             pr.half_board_price::text AS rule_half_board_price
       FROM reservation_guests g
       LEFT JOIN pricing_rules pr ON pr.id = g.pricing_rule_id
+      LEFT JOIN users au ON au.id = g.authorization_checked_by
       WHERE g.reservation_id = ANY($1::uuid[])
       ORDER BY g.created_at ASC
     `,
@@ -740,7 +762,11 @@ export async function getReservationDetailById(reservationId: string) {
 async function getBookingGroupSummary(bookingGroupId: string | null) {
   if (!bookingGroupId) return null;
   const ids = (await query<{ id: string }>(
-    `SELECT id FROM reservations WHERE booking_group_id = $1 ORDER BY created_at, id`,
+    // Criados na mesma transação têm o mesmo created_at: desempata pelo número do quarto.
+    `SELECT r.id FROM reservations r
+     LEFT JOIN rooms rm ON rm.id = r.room_id
+     WHERE r.booking_group_id = $1
+     ORDER BY r.created_at, rm.number NULLS LAST, r.id`,
     [bookingGroupId]
   )).map((row) => row.id);
   const members = await getReservationDetailsByIds(ids);
@@ -931,10 +957,10 @@ reservationsRouter.post(
       throw new HttpError(409, "O quarto não está disponível para o período informado.");
     }
 
-    const guests: ReservationGuest[] = req.body.guests.map((guest: ReservationGuest) => ({
-      id: randomUUID(), reservationId: "", name: guest.name, age: guest.age,
-      pricingRuleId: guest.pricingRuleId ?? null
-    }));
+    // Mesma idade que a gravação usa: com nascimento, a idade na data de entrada.
+    const guests: ReservationGuest[] = resolveCompanions(req.body.guests, {
+      reservationId: "", checkInDate: stayPeriod.checkInDate
+    }).map((companion) => companion.guest);
     const ruleIds = Array.from(new Set(guests.map((guest) => guest.pricingRuleId).filter((id): id is string => Boolean(id))));
     const pricingRuleRows = await query<PricingRuleRow>(
       `SELECT id, name, description, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis, catalog_code
@@ -1105,6 +1131,8 @@ export async function listReservationsRead(rawQuery: unknown) {
             g.name,
             g.age,
             g.pricing_rule_id,
+            g.birth_date::text AS birth_date, g.cpf, g.document, g.guardian,
+            g.authorization_checked_at::text AS authorization_checked_at, au.name AS authorization_checked_by_name,
             pr.id AS rule_id,
             pr.name AS rule_name,
             pr.description AS rule_description,
@@ -1112,6 +1140,7 @@ export async function listReservationsRead(rawQuery: unknown) {
             pr.half_board_price::text AS rule_half_board_price
           FROM reservation_guests g
           LEFT JOIN pricing_rules pr ON pr.id = g.pricing_rule_id
+          LEFT JOIN users au ON au.id = g.authorization_checked_by
           WHERE g.reservation_id = ANY($1::uuid[])
           ORDER BY g.created_at ASC
         `,
@@ -1130,6 +1159,21 @@ reservationsRouter.get(
 );
 
 type CreateReservationBody = z.output<typeof createReservationSchema>;
+
+/** Grava os acompanhantes na ordem recebida (created_at ordena a lista). */
+async function insertCompanions(client: PoolClient, reservationId: string, companions: ResolvedCompanion[]) {
+  for (const { guest, identity } of companions) {
+    await client.query(
+      `INSERT INTO reservation_guests (
+         id, reservation_id, name, age, pricing_rule_id, birth_date, cpf, document, guardian,
+         authorization_checked_by, authorization_checked_at, created_at
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, clock_timestamp())`,
+      [guest.id, reservationId, guest.name, guest.age, guest.pricingRuleId, identity.birthDate, identity.cpf,
+        identity.document, identity.guardian, identity.authorizationCheckedBy, identity.authorizationCheckedAt]
+    );
+  }
+}
 
 /**
  * Cria uma reserva dentro da transação aberta por quem chama. Usada pela reserva
@@ -1161,13 +1205,8 @@ async function createReservationInTransaction(
       throw new HttpError(400, "Informe a justificativa administrativa para criar Confirmada.");
     }
 
-    const guests: ReservationGuest[] = body.guests.map((g) => ({
-      id: randomUUID(),
-      reservationId: "",
-      name: g.name,
-      age: g.age,
-      pricingRuleId: g.pricingRuleId ?? null
-    }));
+    const companions = resolveCompanions(body.guests, { reservationId: "", checkInDate, actorId: actor.id ?? null });
+    const guests: ReservationGuest[] = companions.map((companion) => companion.guest);
     const fingerprint = reservationRequestFingerprint({
       ratePlanId: body.ratePlanId,
       ratePlanVersion: body.ratePlanVersion,
@@ -1320,13 +1359,7 @@ async function createReservationInTransaction(
       ]
     );
 
-    for (const guest of guests) {
-      await client.query(
-        `INSERT INTO reservation_guests (id, reservation_id, name, age, pricing_rule_id, created_at)
-         VALUES ($1, $2, $3, $4, $5, clock_timestamp())`,
-        [guest.id, reservationId, guest.name, guest.age, guest.pricingRuleId]
-      );
-    }
+    await insertCompanions(client, reservationId, companions);
 
     await appendReservationEvent(client, {
       reservationId,
@@ -1527,30 +1560,39 @@ reservationsRouter.put(
         throw new HttpError(409, "Ja existe uma reserva nesse quarto para o periodo informado.");
 
       const guestsProvided = req.body.guests !== undefined;
-      const guests: ReservationGuest[] = guestsProvided
-        ? req.body.guests.map((g: ReservationGuest) => ({
-            id: randomUUID(),
+      const storedCompanions = (await client.query<StoredCompanion & { pricing_rule_id: string | null }>(
+        `SELECT ${STORED_COMPANION_COLUMNS}, pricing_rule_id
+         FROM reservation_guests
+         WHERE reservation_id = $1
+         ORDER BY created_at ASC`,
+        [existingReservation.id]
+      )).rows;
+      // Ids de acompanhantes desta reserva mantêm CPF, documento e autorização não reenviados.
+      const companions: ResolvedCompanion[] = guestsProvided
+        ? resolveCompanions(req.body.guests, {
             reservationId: existingReservation.id,
-            name: g.name,
-            age: g.age,
-            pricingRuleId: g.pricingRuleId ?? null
-          }))
-        : (await client.query<Pick<ReservationGuest, "id" | "name" | "age" | "pricingRuleId">>(
-            `SELECT id, name, age, pricing_rule_id AS "pricingRuleId"
-             FROM reservation_guests
-             WHERE reservation_id = $1
-             ORDER BY created_at ASC`,
-            [existingReservation.id]
-          )).rows.map((guest) => ({
-            id: guest.id,
-            reservationId: existingReservation.id,
-            name: guest.name,
-            age: guest.age,
-            pricingRuleId: guest.pricingRuleId
+            checkInDate,
+            existing: storedCompanions,
+            actorId: req.user?.id ?? null
+          })
+        : storedCompanions.map((row) => ({
+            existing: true,
+            guest: { id: row.id, reservationId: existingReservation.id, name: row.name, age: row.age, pricingRuleId: row.pricing_rule_id },
+            identity: storedToIdentity(row)
           }));
+      const guests: ReservationGuest[] = companions.map((companion) => companion.guest);
 
-      if (existingReservation.status === "EmAndamento" && guests.some((guest) => guest.name.trim().length < 2 || guest.age === null)) {
-        throw new HttpError(409, "Complete os nomes e as idades dos acompanhantes antes do check-in.");
+      if (existingReservation.status === "EmAndamento") {
+        // Hospedado: quem entra agora passa pela regra completa do check-in; quem já
+        // estava no quarto antes dela continua só com nome e idade.
+        for (const [index, companion] of companions.entries()) {
+          const problem = companion.existing
+            ? companion.guest.name.trim().length < 2 || companion.guest.age === null
+              ? "Complete os nomes e as idades dos acompanhantes antes do check-in."
+              : null
+            : companionCheckInProblem({ ...companion.guest, ...companion.identity }, index, checkInDate);
+          if (problem) throw new HttpError(409, problem);
+        }
       }
 
       const pricingRuleIds = Array.from(
@@ -1604,13 +1646,7 @@ reservationsRouter.put(
           [existingReservation.id]
         );
 
-        for (const guest of guests) {
-          await client.query(
-            `INSERT INTO reservation_guests (id, reservation_id, name, age, pricing_rule_id, created_at)
-             VALUES ($1, $2, $3, $4, $5, clock_timestamp())`,
-            [guest.id, existingReservation.id, guest.name, guest.age, guest.pricingRuleId]
-          );
-        }
+        await insertCompanions(client, existingReservation.id, companions);
       }
 
       await appendReservationEvent(client, {
@@ -1816,14 +1852,16 @@ reservationsRouter.post(
         if (reservation.details_pending) {
           throw new HttpError(409, "Preencha preço, alimentação e ocupação antes do check-in.");
         }
-        const pendingNames = await client.query<{ id: string }>(
-          `SELECT id FROM reservation_guests
-           WHERE reservation_id = $1 AND (length(btrim(name)) < 2 OR age IS NULL) LIMIT 1`,
+        const companionRows = await client.query<StoredCompanion>(
+          `SELECT ${STORED_COMPANION_COLUMNS} FROM reservation_guests
+           WHERE reservation_id = $1 ORDER BY created_at ASC`,
           [reservation.id]
         );
-        if (pendingNames.rows.length > 0) {
-          throw new HttpError(409, "Complete os nomes e as idades dos acompanhantes antes do check-in.");
-        }
+        const missing = companionsCheckInError(
+          companionRows.rows.map((row) => ({ name: row.name, age: row.age, ...storedToIdentity(row) })),
+          new Date(reservation.check_in_date ?? "")
+        );
+        if (missing) throw new HttpError(409, missing);
       }
       await client.query(
         `UPDATE reservations SET status = $1, version = version + 1, updated_at = NOW()

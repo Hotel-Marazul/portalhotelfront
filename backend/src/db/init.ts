@@ -127,6 +127,17 @@ async function createTables() {
   `);
 
   await pool.query(`ALTER TABLE reservation_guests ALTER COLUMN age DROP NOT NULL`);
+  // Identificação do acompanhante no check-in e vínculo do menor (ECA, art. 82).
+  await pool.query(`
+    ALTER TABLE reservation_guests
+      ADD COLUMN IF NOT EXISTS birth_date DATE NULL,
+      ADD COLUMN IF NOT EXISTS cpf TEXT NULL,
+      ADD COLUMN IF NOT EXISTS document TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS guardian TEXT NULL
+        CHECK (guardian IS NULL OR guardian IN ('child_of_holder', 'ward_of_holder', 'parent_in_group', 'authorized')),
+      ADD COLUMN IF NOT EXISTS authorization_checked_by UUID NULL REFERENCES users(id) ON UPDATE CASCADE ON DELETE SET NULL,
+      ADD COLUMN IF NOT EXISTS authorization_checked_at TIMESTAMPTZ NULL
+  `);
 
   await pool.query(`
     CREATE TABLE IF NOT EXISTS reservation_payments (
