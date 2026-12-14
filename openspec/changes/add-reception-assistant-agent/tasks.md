@@ -8,4 +8,5 @@
 
 ## Entrega
 - [x] 5. Rodar `openspec-observe` e `openspec-verify`.
-- [ ] 6. Publicar em produção.
+- [x] 6. Publicar em produção.
+  - 2026-12-14: pipeline 3197790807, deploy até c03ba87 (assistente + telefone formatado).
