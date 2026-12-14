@@ -37,7 +37,8 @@ export function registerSecurityMiddlewares(app: Express): void {
       limit: 200,
       standardHeaders: "draft-7",
       legacyHeaders: false,
-      skip: (req) => req.path.startsWith("/api/whatsapp")
+      // As consultas do agente têm limite próprio por pergunta.
+      skip: (req) => req.path.startsWith("/api/whatsapp") || req.path.startsWith("/internal/assistant-tools/")
     })
   );
   app.use(morgan((tokens, req, res) => {

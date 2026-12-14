@@ -3,6 +3,7 @@ import { env } from "../config/env.js";
 import { AuthUser, isUserRole } from "../types/auth.js";
 
 interface TokenPayload {
+  aud?: unknown;
   sub?: unknown;
   email?: unknown;
   role?: unknown;
@@ -39,6 +40,8 @@ export function verifyAccessToken(token: string): AccessTokenClaims {
   }
 
   const typedPayload = payload as TokenPayload;
+  // Token com audiência (ex.: o das ferramentas do assistente) nunca vale como sessão.
+  if (typedPayload.aud !== undefined) throw new Error("Invalid token payload.");
   if (
     typeof typedPayload.sub !== "string" ||
     typeof typedPayload.email !== "string" ||

@@ -157,7 +157,9 @@ test("autenticação, papéis e origem barram cada rota protegida", async () => 
       ["segredo errado", jwt.sign(claims, "outro-segredo-0123456789abcdef0123")],
       ["alg none", jwt.sign(claims, "", { algorithm: "none" })],
       ["expirado", jwt.sign({ ...claims, exp: Math.floor(Date.now() / 1000) - 60 }, env.JWT_SECRET)],
-      ["token de serviço antigo", "x".repeat(64)]
+      ["token de serviço antigo", "x".repeat(64)],
+      // Token das ferramentas do assistente: mesmo segredo, outra audiência, nunca é sessão.
+      ["token das ferramentas", jwt.sign({ ...claims, scope: "assistant:read" }, env.JWT_SECRET, { audience: "assistant-tools", jwtid: id, expiresIn: 60 })]
     ] as const;
     for (const [label, token] of forged) {
       const response = await call({ method: "GET", path: "/reservations" }, {
@@ -166,6 +168,13 @@ test("autenticação, papéis e origem barram cada rota protegida", async () => 
         "x-agent-context-signature": "00".repeat(32)
       });
       assert.equal(response.status, 401, label);
+    }
+
+    // Consultas internas do agente: nem sem credencial, nem com a sessão de alguém.
+    for (const path of ["/availability", "/day", "/reservations/search", "/reservations/open"]) {
+      const internal = `http://127.0.0.1:${address.port}/internal/assistant-tools${path}`;
+      assert.equal((await fetch(internal, { method: "POST" })).status, 401, `interna sem credencial ${path}`);
+      assert.equal((await fetch(internal, { method: "POST", headers: bearer(signAccessToken(loginUser)) })).status, 401, `interna com sessão ${path}`);
     }
 
     const receptionist = bearer(signAccessToken(loginUser));

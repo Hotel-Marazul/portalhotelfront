@@ -50,3 +50,18 @@ export function sanitizeAssistantText(text: string): string {
     .replace(/(?:\+?55[\s-]*)?\(?\d{2}\)?[\s-]+\d{4,5}[\s-]?\d{4}\b/g, "[telefone omitido]")
     .replace(/\b(?:bearer|token|password|senha|cookie|api[_-]?key|pix)\s*[:=]\s*\S+/gi, "[credencial omitida]");
 }
+
+// Cartões da resposta (add-reception-assistant-agent): montados pelo backend a partir do
+// que as ferramentas devolveram. O texto do modelo nunca cria quarto, id ou valor.
+export interface AssistantRoomRef { id: string; label: string; capacity: number }
+export interface AssistantReservationLine {
+  id: string; guest: string; room: string; checkIn: string; checkOut: string; status: string; people: number;
+  balanceDue?: number; notes?: string;
+}
+export type AssistantCard =
+  | { kind: "availability"; checkIn: string; checkOut: string; nights: number; guests: number;
+      categories: Array<{ name: string; rooms: AssistantRoomRef[] }>;
+      partial: Array<{ room: AssistantRoomRef; category: string; freeNights: string[] }> }
+  | { kind: "day"; date: string; isToday: boolean; arrivals: AssistantReservationLine[]; departures: AssistantReservationLine[];
+      staying: AssistantReservationLine[]; toClean: string[]; maintenance: string[] }
+  | { kind: "reservations"; title: string; items: AssistantReservationLine[]; total: number };

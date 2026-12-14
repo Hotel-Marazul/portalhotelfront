@@ -718,7 +718,7 @@ async function getConsumptionTotalsByIds(reservationIds: string[]) {
   return new Map(rows.map((row) => [row.reservation_id, moneyToCents(row.consumptions_total)]));
 }
 
-async function getReservationDetailsByIds(reservationIds: string[]) {
+export async function getReservationDetailsByIds(reservationIds: string[]) {
   const reservations = await getReservationsByIds(reservationIds);
   if (reservations.length === 0) {
     return [];

@@ -81,6 +81,8 @@ backend-integration:
     BOOTSTRAP_ADMIN_PASSWORD: ci-only-admin-password-123
     SEED_RECEPTIONIST_EMAIL: recepcao@ci.test
     SEED_RECEPTIONIST_PASSWORD: ci-only-reception-password-123
+    # Chave fictícia só para o teste das consultas do agente (assistant-tools).
+    AGENTS_API_KEY: ci-only-agents-key-0123456789abcdef
   script:
     # run.ts recria portal_hotel_test antes de cada arquivo.
     - npm run test:integration:db
