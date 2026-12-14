@@ -109,6 +109,7 @@ async function createTables() {
       idempotency_fingerprint TEXT NULL,
       details_pending BOOLEAN NOT NULL DEFAULT FALSE,
       notes TEXT NOT NULL DEFAULT '',
+      booking_group_id UUID NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
@@ -542,7 +543,15 @@ async function migrateReservationPricingSchema() {
       ADD COLUMN IF NOT EXISTS idempotency_fingerprint TEXT NULL,
       ADD COLUMN IF NOT EXISTS details_pending BOOLEAN NOT NULL DEFAULT FALSE,
       ADD COLUMN IF NOT EXISTS notes TEXT NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS booking_group_id UUID NULL,
       ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  `);
+
+  // Quartos reservados juntos para o mesmo hóspede (add-multi-room-booking).
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS reservations_booking_group_idx
+      ON reservations (booking_group_id)
+      WHERE booking_group_id IS NOT NULL
   `);
 
   await pool.query(`

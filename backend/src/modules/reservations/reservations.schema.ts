@@ -120,6 +120,28 @@ export const createReservationSchema = reservationBodySchema.superRefine((data, 
   }
 });
 
+// Vários quartos para o mesmo hóspede e período: uma reserva por quarto, criadas juntas.
+const groupRoomSchema = reservationBodySchema
+  .pick({ roomId: true, ratePlanId: true, ratePlanVersion: true, mealPlan: true, guests: true,
+    dailyRateOverride: true, discountAmount: true, priceOverrideReason: true })
+  .superRefine(validatePricingAdjustment);
+
+export const createReservationGroupSchema = reservationBodySchema
+  .pick({ clientId: true, checkInDate: true, checkOutDate: true, status: true, statusReason: true,
+    notes: true, idempotencyKey: true, correlationId: true })
+  .extend({ rooms: z.array(groupRoomSchema).min(2, "Escolha pelo menos dois quartos.").max(10) })
+  .superRefine((data, context) => {
+    if (new Set(data.rooms.map((room) => room.roomId)).size !== data.rooms.length) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["rooms"], message: "O mesmo quarto foi escolhido duas vezes." });
+    }
+    if (data.status !== "Pendente" && data.status !== "Confirmada") {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["status"], message: "A criação só pode iniciar como Pendente ou Confirmada." });
+    }
+    if (data.status === "Confirmada" && !data.statusReason) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["statusReason"], message: "Informe a justificativa administrativa para criar Confirmada." });
+    }
+  });
+
 export const updateReservationSchema = reservationBodySchema
   .omit({ idempotencyKey: true, status: true, statusReason: true, guests: true, deferDetails: true, notes: true })
   .extend({

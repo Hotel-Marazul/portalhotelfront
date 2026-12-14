@@ -40,6 +40,7 @@ function protectedRoutes(id: string): Route[] {
     { method: "DELETE", path: `/Rooms/delete/${id}` },
     { method: "GET", path: "/reservations" },
     { method: "POST", path: "/reservations" },
+    { method: "POST", path: "/reservations/group" },
     { method: "POST", path: "/reservations/quote" },
     { method: "GET", path: `/reservations/${id}` },
     { method: "PUT", path: `/reservations/${id}` },

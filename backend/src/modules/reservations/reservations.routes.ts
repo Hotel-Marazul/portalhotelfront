@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import type { z } from "zod";
 import { loadRatePlan } from "../rate-plans/rate-plans.service.js";
 import type { RatePlan } from "../rate-plans/rate-plans.schema.js";
 import { createHash, randomUUID } from "crypto";
@@ -27,6 +28,7 @@ import {
 import { asyncHandler } from "../../utils/async-handler.js";
 import {
   createReservationSchema,
+  createReservationGroupSchema,
   createReservationPaymentSchema,
   cancelReservationSchema,
   reservationTransitionSchema,
@@ -38,7 +40,7 @@ import {
   updateReservationSchema
 } from "./reservations.schema.js";
 import { canTransitionReservation, normalizeReservationStatus, transitionTimingError } from "../../utils/reservation-lifecycle.js";
-import { canManage } from "../../types/auth.js";
+import { canManage, type UserRole } from "../../types/auth.js";
 import { auditActor, recordAudit } from "../audit/audit.service.js";
 
 interface ReservationRow {
@@ -51,6 +53,7 @@ interface ReservationRow {
   total_price: string;
   details_pending: boolean;
   notes: string;
+  booking_group_id: string | null;
   pricing_snapshot: ReservationPricingResult | null;
   pricing_input_hash: string | null;
   rate_type: "single" | "couple" | null;
@@ -506,6 +509,7 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
     totalPrice: Number(reservation.total_price),
     detailsPending: reservation.details_pending,
     notes: reservation.notes ?? "",
+    bookingGroupId: reservation.booking_group_id ?? null,
     pricing: reservationPricingToDto(reservation),
     room:
       reservation.room_number !== null
@@ -564,6 +568,7 @@ async function getReservationsByIds(reservationIds?: string[]) {
         r.total_price::text AS total_price,
         r.details_pending,
         r.notes,
+        r.booking_group_id,
         r.rate_type, r.pricing_snapshot, r.pricing_input_hash,
         r.base_daily_rate::text AS base_daily_rate,
         r.night_count,
@@ -727,7 +732,33 @@ async function getReservationDetailsByIds(reservationIds: string[]) {
 
 export async function getReservationDetailById(reservationId: string) {
   const [reservation] = await getReservationDetailsByIds([reservationId]);
-  return reservation ?? null;
+  if (!reservation) return null;
+  return { ...reservation, group: await getBookingGroupSummary(reservation.bookingGroupId) };
+}
+
+// Quartos reservados juntos: cada um com status, total e saldo, mais as somas do grupo.
+async function getBookingGroupSummary(bookingGroupId: string | null) {
+  if (!bookingGroupId) return null;
+  const ids = (await query<{ id: string }>(
+    `SELECT id FROM reservations WHERE booking_group_id = $1 ORDER BY created_at, id`,
+    [bookingGroupId]
+  )).map((row) => row.id);
+  const members = await getReservationDetailsByIds(ids);
+  const order = new Map(ids.map((id, index) => [id, index]));
+  members.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  const items = members.map((member) => ({
+    id: member.id,
+    roomLabel: member.room?.displayNumber ?? "",
+    status: member.status,
+    totalPrice: centsToMoney(moneyToCents(member.totalPrice) + moneyToCents(member.consumptionsTotal)),
+    balanceDue: member.balanceDue
+  }));
+  return {
+    id: bookingGroupId,
+    reservations: items,
+    totalPrice: centsToMoney(items.reduce((sum, item) => sum + moneyToCents(item.totalPrice), 0)),
+    balanceDue: centsToMoney(items.reduce((sum, item) => sum + moneyToCents(item.balanceDue), 0))
+  };
 }
 
 type ReservationDetailDto = NonNullable<Awaited<ReturnType<typeof getReservationDetailById>>>;
@@ -1028,6 +1059,7 @@ export async function listReservationsRead(rawQuery: unknown) {
             r.status,
             r.total_price::text AS total_price,
             r.notes,
+            r.booking_group_id,
             r.rate_type, r.pricing_snapshot, r.pricing_input_hash,
             r.base_daily_rate::text AS base_daily_rate,
             r.night_count,
@@ -1095,6 +1127,218 @@ reservationsRouter.get(
   asyncHandler(async (req, res) => { res.json(await listReservationsRead(req.query)); })
 );
 
+type CreateReservationBody = z.output<typeof createReservationSchema>;
+
+/**
+ * Cria uma reserva dentro da transação aberta por quem chama. Usada pela reserva
+ * sozinha e pelo grupo de quartos. `replayed` = a chave de idempotência já existia.
+ */
+async function createReservationInTransaction(
+  client: PoolClient,
+  body: CreateReservationBody,
+  actor: { id?: string; role?: UserRole },
+  options: { bookingGroupId?: string } = {}
+): Promise<{ id: string; replayed: boolean }> {
+    await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [body.idempotencyKey]);
+
+    const stayPeriod = resolveReservationStayPeriod({
+      checkInRaw: body.checkInDate,
+      checkOutRaw: body.checkOutDate,
+      requireCheckIn: true
+    });
+    if (!stayPeriod) {
+      throw new HttpError(400, "A data de check-out deve ser posterior ao check-in.");
+    }
+    const { checkInDate, checkOutDate } = stayPeriod;
+    await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [body.roomId]);
+    const requestedStatus = body.status ?? "Pendente";
+    if (requestedStatus === "Confirmada" && !canManage(actor.role)) {
+      throw new HttpError(403, "Somente um administrador pode criar uma reserva já confirmada.");
+    }
+    if (requestedStatus === "Confirmada" && !body.statusReason) {
+      throw new HttpError(400, "Informe a justificativa administrativa para criar Confirmada.");
+    }
+
+    const guests: ReservationGuest[] = body.guests.map((g) => ({
+      id: randomUUID(),
+      reservationId: "",
+      name: g.name,
+      age: g.age,
+      pricingRuleId: g.pricingRuleId ?? null
+    }));
+    const fingerprint = reservationRequestFingerprint({
+      ratePlanId: body.ratePlanId,
+      ratePlanVersion: body.ratePlanVersion,
+      roomId: body.roomId,
+      clientId: body.clientId,
+      checkInDate,
+      checkOutDate,
+      status: requestedStatus,
+      mealPlan: body.mealPlan,
+      guests,
+      dailyRateOverride: body.dailyRateOverride,
+      discountAmount: body.discountAmount,
+      priceOverrideReason: body.priceOverrideReason,
+      deferDetails: body.deferDetails,
+      notes: body.notes
+    });
+    const existingByKey = await client.query<ReservationReferenceRow>(
+      `SELECT id, idempotency_key, idempotency_fingerprint
+       FROM reservations
+       WHERE idempotency_key = $1
+       FOR UPDATE`,
+      [body.idempotencyKey]
+    );
+    if (existingByKey.rows[0]) {
+      if (existingByKey.rows[0].idempotency_fingerprint !== fingerprint) {
+        throw new HttpError(409, "A chave de idempotência já foi usada com dados diferentes.");
+      }
+      return { id: existingByKey.rows[0].id, replayed: true };
+    }
+
+    const roomRows = await client.query<RoomForReservationRow>(
+      `SELECT rm.id, rm.category_id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
+              c.single_price::text AS single_price, c.couple_price::text AS couple_price,
+              c.half_board_price::text AS half_board_price, c.single_half_board_price::text AS single_half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
+              rm.active AND c.active AS bookable
+       FROM rooms rm
+       INNER JOIN categories c ON c.id = rm.category_id
+       WHERE rm.id = $1
+       FOR UPDATE OF rm`,
+      [body.roomId]
+    );
+    const room = roomRows.rows[0];
+    if (!room) throw new HttpError(404, "Quarto nao encontrado.");
+    if (isMaintenanceRoomStatus(room.status))
+      throw new HttpError(400, "Quarto em manutencao nao pode receber reservas.");
+
+    const clientRows = await client.query<ClientReferenceRow>(
+      `SELECT id, active FROM clients WHERE id = $1 LIMIT 1`,
+      [body.clientId]
+    );
+    if ((clientRows.rowCount ?? 0) === 0)
+      throw new HttpError(404, "Cliente nao encontrado.");
+    assertBookable(room, clientRows.rows[0]);
+
+    const conflicts = await client.query<{ id: string }>(
+      `SELECT id FROM reservations
+       WHERE room_id = $1
+          AND status = ANY($5::text[])
+          AND ($4::uuid IS NULL OR id <> $4::uuid)
+          AND check_in_date < $3::timestamptz
+          AND check_out_date > $2::timestamptz
+        LIMIT 1`,
+      [body.roomId, checkInDate.toISOString(), checkOutDate.toISOString(), null, BLOCKING_RESERVATION_STATUSES]
+    );
+    if ((conflicts.rowCount ?? 0) > 0)
+      throw new HttpError(409, "Ja existe uma reserva nesse quarto para o periodo informado.");
+
+    if (body.deferDetails) {
+      const reservationId = randomUUID();
+      await client.query(
+        `INSERT INTO reservations (
+           id, room_id, client_id, check_in_date, check_out_date, status, total_price,
+           discount_amount, version, idempotency_key, idempotency_fingerprint, details_pending, notes, booking_group_id
+         ) VALUES ($1, $2, $3, $4, $5, 'Pendente', 0, 0, 1, $6, $7, TRUE, $8, $9)`,
+        [reservationId, body.roomId, body.clientId, checkInDate.toISOString(), checkOutDate.toISOString(),
+          body.idempotencyKey, fingerprint, body.notes ?? "", options.bookingGroupId ?? null]
+      );
+      await appendReservationEvent(client, {
+        reservationId,
+        actorId: actor.id,
+        action: "created",
+        actorType: "user",
+        nextState: { status: requestedStatus, version: 1, detailsPending: true },
+        reason: "Preço, alimentação e ocupação serão preenchidos no check-in.",
+        correlationId: body.correlationId ?? body.idempotencyKey
+      });
+      return { id: reservationId, replayed: false };
+    }
+
+    const pricingRuleIds = Array.from(
+      new Set(
+        guests
+          .map((guest) => guest.pricingRuleId)
+          .filter((id): id is string => Boolean(id))
+      )
+    );
+    const priceRuleRows = await client.query<PricingRuleRow>(
+      `SELECT id, name, description, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis, catalog_code
+       FROM pricing_rules
+       WHERE id = ANY($1::uuid[]) OR catalog_code = $2`,
+      [pricingRuleIds, room.tariff_catalog_code]
+    );
+    applyCatalogGuestRules(guests, room, priceRuleRows.rows);
+    const pricingRules = mapPricingRules(priceRuleRows.rows);
+    validateReservationGuests(guests, room.capacity, pricingRules);
+
+    const pricingSnapshot = await resolveReservationPricingSnapshot({
+      db: client,
+      room,
+      guests,
+      pricingRules,
+      checkInDate,
+      checkOutDate,
+      body: body,
+      pricedByUserId: actor.id
+    });
+    const { pricing, overrideReason, pricedBy, inputHash } = pricingSnapshot;
+
+    const reservationId = randomUUID();
+    await client.query(
+      `INSERT INTO reservations (
+         id, room_id, client_id, check_in_date, check_out_date, status, total_price,
+         rate_type, base_daily_rate, night_count, additional_daily_total, subtotal_price,
+         price_source, discount_amount, price_override_reason, priced_by,
+         idempotency_key, idempotency_fingerprint, pricing_snapshot, pricing_input_hash, details_pending, notes, booking_group_id
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, FALSE, $21, $22)`,
+      [
+        reservationId,
+        body.roomId,
+        body.clientId,
+        checkInDate.toISOString(),
+        checkOutDate.toISOString(),
+        requestedStatus,
+        pricing.totalPrice,
+        pricing.rateType,
+        pricing.dailyRate,
+        pricing.nights,
+        pricing.additionalDailyTotal,
+        pricing.subtotal,
+        pricing.priceSource,
+        pricing.discountAmount,
+        overrideReason,
+        pricedBy,
+        body.idempotencyKey,
+        fingerprint,
+        JSON.stringify(pricing), inputHash,
+        body.notes ?? "",
+        options.bookingGroupId ?? null
+      ]
+    );
+
+    for (const guest of guests) {
+      await client.query(
+        `INSERT INTO reservation_guests (id, reservation_id, name, age, pricing_rule_id, created_at)
+         VALUES ($1, $2, $3, $4, $5, clock_timestamp())`,
+        [guest.id, reservationId, guest.name, guest.age, guest.pricingRuleId]
+      );
+    }
+
+    await appendReservationEvent(client, {
+      reservationId,
+      actorId: actor.id,
+      action: "created",
+      actorType: "user",
+      nextState: { status: requestedStatus, version: 1, totalPrice: pricing.totalPrice },
+      reason: body.statusReason ?? body.priceOverrideReason,
+      correlationId: body.correlationId ?? body.idempotencyKey
+    });
+
+    return { id: reservationId, replayed: false };
+}
+
 reservationsRouter.post(
   ["/reservations", "/Reservations"],
   validate({ body: createReservationSchema }),
@@ -1102,211 +1346,73 @@ reservationsRouter.post(
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [req.body.idempotencyKey]);
-
-      const stayPeriod = resolveReservationStayPeriod({
-        checkInRaw: req.body.checkInDate,
-        checkOutRaw: req.body.checkOutDate,
-        requireCheckIn: true
-      });
-      if (!stayPeriod) {
-        throw new HttpError(400, "A data de check-out deve ser posterior ao check-in.");
-      }
-      const { checkInDate, checkOutDate } = stayPeriod;
-      await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [req.body.roomId]);
-      const requestedStatus = req.body.status ?? "Pendente";
-      if (requestedStatus === "Confirmada" && !canManage(req.user?.role)) {
-        throw new HttpError(403, "Somente um administrador pode criar uma reserva já confirmada.");
-      }
-      if (requestedStatus === "Confirmada" && !req.body.statusReason) {
-        throw new HttpError(400, "Informe a justificativa administrativa para criar Confirmada.");
-      }
-
-      const guests: ReservationGuest[] = req.body.guests.map((g: ReservationGuest) => ({
-        id: randomUUID(),
-        reservationId: "",
-        name: g.name,
-        age: g.age,
-        pricingRuleId: g.pricingRuleId ?? null
-      }));
-      const fingerprint = reservationRequestFingerprint({
-        ratePlanId: req.body.ratePlanId,
-        ratePlanVersion: req.body.ratePlanVersion,
-        roomId: req.body.roomId,
-        clientId: req.body.clientId,
-        checkInDate,
-        checkOutDate,
-        status: requestedStatus,
-        mealPlan: req.body.mealPlan,
-        guests,
-        dailyRateOverride: req.body.dailyRateOverride,
-        discountAmount: req.body.discountAmount,
-        priceOverrideReason: req.body.priceOverrideReason,
-        deferDetails: req.body.deferDetails,
-        notes: req.body.notes
-      });
-      const existingByKey = await client.query<ReservationReferenceRow>(
-        `SELECT id, idempotency_key, idempotency_fingerprint
-         FROM reservations
-         WHERE idempotency_key = $1
-         FOR UPDATE`,
-        [req.body.idempotencyKey]
-      );
-      if (existingByKey.rows[0]) {
-        if (existingByKey.rows[0].idempotency_fingerprint !== fingerprint) {
-          throw new HttpError(409, "A chave de idempotência já foi usada com dados diferentes.");
-        }
-        await client.query("COMMIT");
-        const existingReservation = await getReservationDetailById(existingByKey.rows[0].id);
-        res.status(200).json({ ...existingReservation, idempotent: true });
-        return;
-      }
-
-      const roomRows = await client.query<RoomForReservationRow>(
-        `SELECT rm.id, rm.category_id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
-                c.single_price::text AS single_price, c.couple_price::text AS couple_price,
-                c.half_board_price::text AS half_board_price, c.single_half_board_price::text AS single_half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
-                rm.active AND c.active AS bookable
-         FROM rooms rm
-         INNER JOIN categories c ON c.id = rm.category_id
-         WHERE rm.id = $1
-         FOR UPDATE OF rm`,
-        [req.body.roomId]
-      );
-      const room = roomRows.rows[0];
-      if (!room) throw new HttpError(404, "Quarto nao encontrado.");
-      if (isMaintenanceRoomStatus(room.status))
-        throw new HttpError(400, "Quarto em manutencao nao pode receber reservas.");
-
-      const clientRows = await client.query<ClientReferenceRow>(
-        `SELECT id, active FROM clients WHERE id = $1 LIMIT 1`,
-        [req.body.clientId]
-      );
-      if ((clientRows.rowCount ?? 0) === 0)
-        throw new HttpError(404, "Cliente nao encontrado.");
-      assertBookable(room, clientRows.rows[0]);
-
-      const conflicts = await client.query<{ id: string }>(
-        `SELECT id FROM reservations
-         WHERE room_id = $1
-            AND status = ANY($5::text[])
-            AND ($4::uuid IS NULL OR id <> $4::uuid)
-            AND check_in_date < $3::timestamptz
-            AND check_out_date > $2::timestamptz
-          LIMIT 1`,
-        [req.body.roomId, checkInDate.toISOString(), checkOutDate.toISOString(), null, BLOCKING_RESERVATION_STATUSES]
-      );
-      if ((conflicts.rowCount ?? 0) > 0)
-        throw new HttpError(409, "Ja existe uma reserva nesse quarto para o periodo informado.");
-
-      if (req.body.deferDetails) {
-        const reservationId = randomUUID();
-        await client.query(
-          `INSERT INTO reservations (
-             id, room_id, client_id, check_in_date, check_out_date, status, total_price,
-             discount_amount, version, idempotency_key, idempotency_fingerprint, details_pending, notes
-           ) VALUES ($1, $2, $3, $4, $5, 'Pendente', 0, 0, 1, $6, $7, TRUE, $8)`,
-          [reservationId, req.body.roomId, req.body.clientId, checkInDate.toISOString(), checkOutDate.toISOString(),
-            req.body.idempotencyKey, fingerprint, req.body.notes ?? ""]
-        );
-        await appendReservationEvent(client, {
-          reservationId,
-          actorId: req.user?.id,
-          action: "created",
-          actorType: "user",
-          nextState: { status: requestedStatus, version: 1, detailsPending: true },
-          reason: "Preço, alimentação e ocupação serão preenchidos no check-in.",
-          correlationId: req.body.correlationId ?? req.body.idempotencyKey
-        });
-        await client.query("COMMIT");
-        res.status(201).json(await getReservationDetailById(reservationId));
-        return;
-      }
-
-      const pricingRuleIds = Array.from(
-        new Set(
-          guests
-            .map((guest) => guest.pricingRuleId)
-            .filter((id): id is string => Boolean(id))
-        )
-      );
-      const priceRuleRows = await client.query<PricingRuleRow>(
-        `SELECT id, name, description, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis, catalog_code
-         FROM pricing_rules
-         WHERE id = ANY($1::uuid[]) OR catalog_code = $2`,
-        [pricingRuleIds, room.tariff_catalog_code]
-      );
-      applyCatalogGuestRules(guests, room, priceRuleRows.rows);
-      const pricingRules = mapPricingRules(priceRuleRows.rows);
-      validateReservationGuests(guests, room.capacity, pricingRules);
-
-      const pricingSnapshot = await resolveReservationPricingSnapshot({
-        db: client,
-        room,
-        guests,
-        pricingRules,
-        checkInDate,
-        checkOutDate,
-        body: req.body,
-        pricedByUserId: req.user?.id
-      });
-      const { pricing, overrideReason, pricedBy, inputHash } = pricingSnapshot;
-
-      const reservationId = randomUUID();
-      await client.query(
-        `INSERT INTO reservations (
-           id, room_id, client_id, check_in_date, check_out_date, status, total_price,
-           rate_type, base_daily_rate, night_count, additional_daily_total, subtotal_price,
-           price_source, discount_amount, price_override_reason, priced_by,
-           idempotency_key, idempotency_fingerprint, pricing_snapshot, pricing_input_hash, details_pending, notes
-         )
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, FALSE, $21)`,
-        [
-          reservationId,
-          req.body.roomId,
-          req.body.clientId,
-          checkInDate.toISOString(),
-          checkOutDate.toISOString(),
-          requestedStatus,
-          pricing.totalPrice,
-          pricing.rateType,
-          pricing.dailyRate,
-          pricing.nights,
-          pricing.additionalDailyTotal,
-          pricing.subtotal,
-          pricing.priceSource,
-          pricing.discountAmount,
-          overrideReason,
-          pricedBy,
-          req.body.idempotencyKey,
-          fingerprint,
-          JSON.stringify(pricing), inputHash,
-          req.body.notes ?? ""
-        ]
-      );
-
-      for (const guest of guests) {
-        await client.query(
-          `INSERT INTO reservation_guests (id, reservation_id, name, age, pricing_rule_id, created_at)
-           VALUES ($1, $2, $3, $4, $5, clock_timestamp())`,
-          [guest.id, reservationId, guest.name, guest.age, guest.pricingRuleId]
-        );
-      }
-
-      await appendReservationEvent(client, {
-        reservationId,
-        actorId: req.user?.id,
-        action: "created",
-        actorType: "user",
-        nextState: { status: requestedStatus, version: 1, totalPrice: pricing.totalPrice },
-        reason: req.body.statusReason ?? req.body.priceOverrideReason,
-        correlationId: req.body.correlationId ?? req.body.idempotencyKey
-      });
-
+      const created = await createReservationInTransaction(client, req.body, { id: req.user?.id, role: req.user?.role });
       await client.query("COMMIT");
+      const reservation = await getReservationDetailById(created.id);
+      if (created.replayed) res.status(200).json({ ...reservation, idempotent: true });
+      else res.status(201).json(reservation);
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  })
+);
 
-      const createdReservation = await getReservationDetailById(reservationId);
-      res.status(201).json(createdReservation);
+// Chave derivada (formato UUID) da chave do pedido de grupo: repetir o pedido dá as mesmas reservas.
+function derivedUuid(key: string, label: string) {
+  const hash = createHash("sha256").update(`${key}:${label}`).digest("hex");
+  const variant = ((parseInt(hash[16], 16) & 3) | 8).toString(16);
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-${variant}${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+}
+
+reservationsRouter.post(
+  "/reservations/group",
+  validate({ body: createReservationGroupSchema }),
+  asyncHandler(async (req, res) => {
+    const body = req.body as z.output<typeof createReservationGroupSchema>;
+    const bookingGroupId = derivedUuid(body.idempotencyKey, "group");
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      // Travas dos quartos em ordem fixa: duas recepções montando grupos não se travam.
+      const roomIds = body.rooms.map((room) => room.roomId);
+      for (const roomId of [...roomIds].sort()) {
+        await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [roomId]);
+      }
+      const labels = new Map((await client.query<{ id: string; number: number; connected_room_number: number | null }>(
+        `SELECT id, number, connected_room_number FROM rooms WHERE id = ANY($1::uuid[])`, [roomIds]
+      )).rows.map((room) => [room.id, room.connected_room_number ? `${room.number}/${room.connected_room_number}` : String(room.number)]));
+
+      const created: Array<{ id: string; replayed: boolean }> = [];
+      for (const [index, room] of body.rooms.entries()) {
+        try {
+          created.push(await createReservationInTransaction(client, {
+            clientId: body.clientId,
+            checkInDate: body.checkInDate,
+            checkOutDate: body.checkOutDate,
+            status: body.status,
+            statusReason: body.statusReason,
+            notes: body.notes,
+            correlationId: body.correlationId ?? body.idempotencyKey,
+            ...room,
+            deferDetails: false,
+            clearDailyRateOverride: false,
+            idempotencyKey: derivedUuid(body.idempotencyKey, `room:${index}`)
+          }, { id: req.user?.id, role: req.user?.role }, { bookingGroupId }));
+        } catch (error) {
+          // Diz qual quarto falhou; nada do grupo é gravado.
+          if (error instanceof HttpError) {
+            throw new HttpError(error.statusCode, `Quarto ${labels.get(room.roomId) ?? index + 1}: ${error.message}`, error.details);
+          }
+          throw error;
+        }
+      }
+      await client.query("COMMIT");
+      const reservations = await Promise.all(created.map((item) => getReservationDetailById(item.id)));
+      const replayed = created.every((item) => item.replayed);
+      res.status(replayed ? 200 : 201).json({ bookingGroupId, reservations, ...(replayed ? { idempotent: true } : {}) });
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
