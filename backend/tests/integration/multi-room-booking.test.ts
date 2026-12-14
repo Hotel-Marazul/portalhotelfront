@@ -80,6 +80,15 @@ test("grupo de quartos: cria todos ou nenhum, liga no mesmo grupo e repete sem d
     assert.equal(detail.group?.totalPrice, 4500 + 2400);
     assert.equal(detail.group?.balanceDue, 4500 + 2400);
 
+    // Quarto cancelado continua listado, mas sai do total e do saldo do grupo.
+    const first = group.reservations[0] as Detail & { version: number };
+    const cancelled = await call(`/reservations/${first.id}/cancel`, "POST", { version: first.version, reason: "Hóspede desistiu de um quarto" });
+    assert.equal(cancelled.status, 200, JSON.stringify(cancelled.body));
+    const afterCancel = (await call(`/reservations/${group.reservations[1].id}`)).body as Detail;
+    assert.equal(afterCancel.group?.reservations.length, 2);
+    assert.equal(afterCancel.group?.totalPrice, 2400);
+    assert.equal(afterCancel.group?.balanceDue, 2400);
+
     // Reserva sozinha não tem grupo.
     const single = await call("/reservations", "POST", {
       clientId: otherClientId, roomId: roomC, checkInDate: "2039-11-01", checkOutDate: "2039-11-03", guests: [], idempotencyKey: randomUUID()

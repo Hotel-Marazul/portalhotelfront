@@ -34,7 +34,7 @@ Resposta `201`: `{ "bookingGroupId": "uuid", "reservations": [ReservationDetail,
 `booking_group_id` e as chaves de cada reserva saem da chave do pedido (hash de `idempotencyKey` + posição). Repetir o mesmo pedido devolve `200` com as mesmas reservas; repetir com dados diferentes devolve `409`, como na reserva sozinha.
 
 ### 4. Leitura
-O detalhe (`GET /api/reservations/:id` e as respostas de escrita) ganha `bookingGroupId` e `group`: lista dos outros quartos (`id`, `roomLabel`, `status`, `totalPrice`, `balanceDue`) e somas (`totalPrice`, `balanceDue`) do grupo, contando a própria reserva. A lista de reservas ganha só `bookingGroupId`.
+O detalhe (`GET /api/reservations/:id` e as respostas de escrita) ganha `bookingGroupId` e `group`: lista dos outros quartos (`id`, `roomLabel`, `status`, `totalPrice`, `balanceDue`) e somas (`totalPrice`, `balanceDue`) do grupo, contando a própria reserva. Quarto cancelado continua na lista, mas fica fora das somas. A lista de reservas ganha só `bookingGroupId`.
 
 ### 5. Tela
 A nova reserva mantém o formulário atual como "Quarto 1". "Adicionar outro quarto" abre outro bloco com ocupação, alimentação, tarifa, lista de quartos (sem os já escolhidos) e ajuste de preço, cada um com a própria cotação. O resumo mostra o total de cada quarto e o total do grupo. Sem bloco extra, a tela usa a rota de sempre.
@@ -44,7 +44,7 @@ A nova reserva mantém o formulário atual como "Quarto 1". "Adicionar outro qua
 | Área | Toca? | Risco | Como desfazer |
 |---|---|---|---|
 | Backend: rotas | Sim: criação refatorada em função, rota de grupo, detalhe | Refatoração quebrar a reserva sozinha | Suíte de integração inteira de reservas antes do commit |
-| Frontend | Sim: nova reserva e detalhe | Formulário ficar alto demais | Blocos extras recolhíveis; a tela já rola |
+| Frontend | Sim: nova reserva e detalhe | Formulário ficar alto demais | A coluna do formulário já rola; cada bloco tem "Tirar este quarto" |
 | Agents (FastAPI) | Não | — | — |
 | Banco | Sim: 1 coluna nula e índice | Nenhum dado muda | Coluna aditiva |
 | Papéis | Iguais aos da reserva sozinha (Confirmada só gerente) | — | — |

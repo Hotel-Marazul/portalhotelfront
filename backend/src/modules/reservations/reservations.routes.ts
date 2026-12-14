@@ -753,11 +753,13 @@ async function getBookingGroupSummary(bookingGroupId: string | null) {
     totalPrice: centsToMoney(moneyToCents(member.totalPrice) + moneyToCents(member.consumptionsTotal)),
     balanceDue: member.balanceDue
   }));
+  // Quarto cancelado continua na lista, mas não entra no total nem no saldo do grupo.
+  const counted = items.filter((item) => item.status !== "Cancelada");
   return {
     id: bookingGroupId,
     reservations: items,
-    totalPrice: centsToMoney(items.reduce((sum, item) => sum + moneyToCents(item.totalPrice), 0)),
-    balanceDue: centsToMoney(items.reduce((sum, item) => sum + moneyToCents(item.balanceDue), 0))
+    totalPrice: centsToMoney(counted.reduce((sum, item) => sum + moneyToCents(item.totalPrice), 0)),
+    balanceDue: centsToMoney(counted.reduce((sum, item) => sum + moneyToCents(item.balanceDue), 0))
   };
 }
 
