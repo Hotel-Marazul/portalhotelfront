@@ -37,6 +37,7 @@ class Settings:
     openai_model: str
     whatsapp_ai_model: str
     whatsapp_ai_reasoning_effort: str | None
+    backend_internal_url: str
 
 
 def load_settings() -> Settings:
@@ -58,6 +59,8 @@ def load_settings() -> Settings:
         openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
         whatsapp_ai_model=os.getenv("WHATSAPP_AI_MODEL") or os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
         whatsapp_ai_reasoning_effort=(os.getenv("WHATSAPP_AI_REASONING_EFFORT") or "").strip() or None,
+        # Só as consultas internas do assistente (/internal/assistant-tools), pela rede do Compose.
+        backend_internal_url=(os.getenv("BACKEND_INTERNAL_URL") or "http://backend:5000").rstrip("/"),
     )
 
 

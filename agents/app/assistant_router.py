@@ -1,40 +1,36 @@
+from __future__ import annotations
+
+import asyncio
+from typing import Any, Callable
+
+import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.whatsapp_router import require_api_key
-from schemas.assistant import AnswerRequest, AssistantAnswer, AssistantPlan, PlanRequest
-from tools.prompt_loader import load_prompt
-from whatsapp.model_client import ModelClient, OpenAIModelClient
 from app.logger import log_event
+from app.whatsapp_router import require_api_key
+from reception.agent import create_model, run_reception_agent
+from schemas.assistant import ChatRequest, ChatResponse
 
 
-def create_assistant_router(model_client: ModelClient | None = None) -> APIRouter:
+def create_assistant_router(
+    model_factory: Callable[[], Any] | None = None,
+    http: httpx.AsyncClient | None = None,
+) -> APIRouter:
     router = APIRouter(prefix="/assistant", dependencies=[Depends(require_api_key)])
 
-    async def complete(payload, schema, prompt):
+    @router.post("/chat", response_model=ChatResponse)
+    async def chat(payload: ChatRequest):
         try:
-            client = model_client or OpenAIModelClient()
-            result = await client.complete(
-                system_prompt=load_prompt(prompt),
-                payload=payload.model_dump(mode="json"),
-                response_model=schema,
-                temperature=0.1,
-            )
-            return schema.model_validate(result)
+            answer, tools = await run_reception_agent(payload, model_factory=model_factory or create_model, http=http)
         except Exception as error:
             cause = error.__cause__ or error
             status = getattr(cause, "status_code", None)
-            # Só classificação técnica: nunca pergunta, resposta ou corpo do provedor.
-            log_event("assistant_model_failed", operation=prompt,
-                      error_type=type(cause).__name__,
+            # Só a classificação técnica: nunca pergunta, nomes ou corpo do provedor.
+            log_event("assistant_agent_failed", error_type=type(cause).__name__,
+                      timeout=isinstance(error, asyncio.TimeoutError),
                       status=status if isinstance(status, int) else None)
             raise HTTPException(status_code=502, detail="Não foi possível consultar a IA agora.") from None
-
-    @router.post("/plan", response_model=AssistantPlan)
-    async def plan(payload: PlanRequest):
-        return await complete(payload, AssistantPlan, "assistant_plan.md")
-
-    @router.post("/answer", response_model=AssistantAnswer)
-    async def answer(payload: AnswerRequest):
-        return await complete(payload, AssistantAnswer, "assistant_answer.md")
+        log_event("assistant_agent_answered", tools=tools)
+        return ChatResponse(answer=answer, tools=tools)
 
     return router

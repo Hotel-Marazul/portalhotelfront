@@ -25,7 +25,7 @@ def create_app(
     )
     app.include_router(create_router())
     app.include_router(create_whatsapp_router(whatsapp_model_client, whatsapp_retrieval))
-    app.include_router(create_assistant_router(whatsapp_model_client))
+    app.include_router(create_assistant_router())
     return app
 
 
