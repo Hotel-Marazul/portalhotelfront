@@ -51,6 +51,8 @@ interface ReservationDrawerProps {
   onClose: () => void;
   onSave: (reservation: ReservationDto) => void;
   onStatusChange: (reservationId: string, status: ReservationStatus) => Promise<void>;
+  /** Abre direto nos acompanhantes, em edição (check-in barrado por falta de dados). */
+  initialTab?: "hospedes";
 }
 
 type TabKey = "resumo" | "hospedes" | "consumos" | "pagamentos" | "historico";
@@ -72,6 +74,7 @@ export default function ReservationDrawer({
   onClose,
   onSave,
   onStatusChange,
+  initialTab,
 }: ReservationDrawerProps) {
   const { user } = useCurrentUser();
   const [tab, setTab] = useState<TabKey>("resumo");
@@ -124,11 +127,11 @@ export default function ReservationDrawer({
 
   // Outra reserva: volta ao Resumo e ao modo pedido pela tela.
   useEffect(() => {
-    setTab("resumo");
-    setEditing(mode === "edit");
+    setTab(initialTab ?? "resumo");
+    setEditing(mode === "edit" || initialTab === "hospedes");
     setPricingRules(null);
     reversalAttempts.current.clear();
-  }, [reservationId, mode]);
+  }, [reservationId, mode, initialTab]);
 
   function resetForm(source: ReservationDto) {
     setCheckInDate(parseReservationPickerDate(source.checkInDate));

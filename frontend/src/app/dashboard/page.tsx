@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { isCompanionCheckInError } from "../../components/reserva/acompanhantes-data";
 import { useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import apiClient from "../../services/api";
@@ -39,6 +41,7 @@ function movementList(fetch: { loading: boolean; error: string | null; data: Res
 }
 
 export default function TodayPage() {
+  const router = useRouter();
   const now = useHotelNow();
   const { user } = useCurrentUser();
   const today = formatReservationCalendarDate(new Date());
@@ -97,7 +100,12 @@ export default function TodayPage() {
       toast.success(targetStatus === "EmAndamento" ? `Check-in de ${name} feito.` : `Check-out de ${name} feito.`);
       refreshMovement();
     } catch (error) {
-      toast.error(apiErrorMessage(error, targetStatus === "EmAndamento" ? "Não foi possível fazer o check-in." : "Não foi possível fazer o check-out."));
+      const message = apiErrorMessage(error, targetStatus === "EmAndamento" ? "Não foi possível fazer o check-in." : "Não foi possível fazer o check-out.");
+      toast.error(message);
+      // Falta dado de acompanhante: abre a reserva na aba onde ele se completa.
+      if (targetStatus === "EmAndamento" && isCompanionCheckInError(message)) {
+        router.push(`/reservas?reserva=${reservation.id}&aba=hospedes`);
+      }
     } finally {
       setBusyId(null);
     }

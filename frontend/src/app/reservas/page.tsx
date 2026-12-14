@@ -215,6 +215,8 @@ function ReservationsPageContent() {
 
   // A barra de busca abre uma reserva por /reservas?reserva=<id>.
   const reservaParam = searchParams.get("reserva");
+  // O Hoje manda para os acompanhantes quando o check-in é barrado: ?aba=hospedes.
+  const abaParam = searchParams.get("aba") === "hospedes" ? "hospedes" : undefined;
   useEffect(() => {
     if (!reservaParam) return;
     let active = true;
@@ -321,6 +323,7 @@ function ReservationsPageContent() {
         open={!!viewing}
         reservation={viewing}
         mode="view"
+        initialTab={viewing?.id === reservaParam ? abaParam : undefined}
         onClose={() => setViewing(null)}
         onSave={(updated) => {
           setList((current) => ({ ...current, items: current.items.map((r) => r.id === updated.id ? updated : r) }));
