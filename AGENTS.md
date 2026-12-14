@@ -142,7 +142,8 @@ backend/ — Express 4 + TypeScript ESM (porta 5000)
 PostgreSQL 16 — banco portal_hotel
 
 agents/ — FastAPI + Python (porta 5050 no container; 5051 no host)
-   └── recebe chamadas do backend (X-API-Key); não chama o backend
+   └── recebe chamadas do backend (X-API-Key); o assistente da recepção consulta
+       /internal/assistant-tools (só leitura, token de 2 minutos da pergunta)
 ```
 
 Os três serviços são independentes e se comunicam por HTTP na rede do Docker.
@@ -311,7 +312,9 @@ ou credencial de provedor de IA.
 ### Regras obrigatórias para IA
 
 1. Nunca acessar PostgreSQL diretamente a partir de `agents/`.
-2. O serviço não chama o backend e não cria, altera nem cancela reservas.
+2. O serviço não cria, altera nem cancela reservas. Só o assistente da recepção
+   (`reception/`, Agno) consulta o backend, nas rotas internas de leitura, com o
+   token da pergunta recebido em `dependencies` (nunca no prompt).
 3. Nunca inventar disponibilidade, preço, política, status ou ID.
 4. Exibir os detalhes e obter confirmação antes de criar ou alterar reserva.
 5. Preço, datas, capacidade e prevenção de overbooking são determinísticos.

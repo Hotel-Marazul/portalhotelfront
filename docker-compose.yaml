@@ -82,6 +82,8 @@ services:
       - OPENAI_MODEL=${OPENAI_MODEL:-gpt-4o-mini}
       - WHATSAPP_AI_MODEL=${WHATSAPP_AI_MODEL:-}
       - WHATSAPP_AI_REASONING_EFFORT=${WHATSAPP_AI_REASONING_EFFORT:-}
+      - BACKEND_INTERNAL_URL=http://backend-marazul:5000
+      - AGNO_TELEMETRY=false
     depends_on:
       - backend-marazul
     stdin_open: true

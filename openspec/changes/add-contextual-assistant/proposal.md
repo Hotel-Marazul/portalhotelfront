@@ -1,5 +1,7 @@
 # Assistente contextual do PortalHotel
 
+> Substituída em 2026-12-14 por `add-reception-assistant-agent`.
+
 ## Why
 
 A recepção precisa consultar informações durante o trabalho sem copiar dados ou abandonar a tela. O plano aprovado nesta conversa prevê um balão global com contexto explícito, começando por reservas.

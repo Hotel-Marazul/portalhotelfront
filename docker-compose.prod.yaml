@@ -84,8 +84,8 @@ services:
       BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD-}
       AGENTS_API_URL: http://agents:5050
       AGENTS_API_KEY: ${AGENTS_API_KEY:?AGENTS_API_KEY is required (openssl rand -hex 32).}
-      # Assistente fora desta entrega, mesmo que o arquivo da VPS tenha a flag antiga.
-      ASSISTANT_ENABLED: "false"
+      # Assistente da recepção (agente Agno, só leitura): add-reception-assistant-agent.
+      ASSISTANT_ENABLED: "true"
       WHATSAPP_ENABLED: ${WHATSAPP_ENABLED:-false}
       EVOLUTION_API_URL: http://evolution:8080
       EVOLUTION_API_KEY: ${EVOLUTION_API_KEY-}
@@ -116,6 +116,10 @@ services:
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       WHATSAPP_AI_MODEL: ${WHATSAPP_AI_MODEL-}
       WHATSAPP_AI_REASONING_EFFORT: ${WHATSAPP_AI_REASONING_EFFORT-}
+      # Consultas do assistente (/internal/assistant-tools), só pela rede interna.
+      BACKEND_INTERNAL_URL: http://backend:5000
+      # A telemetria do Agno levaria nomes de hóspedes para fora.
+      AGNO_TELEMETRY: "false"
 
   evolution:
     # Evolution v2.3.8 com Baileys 7.0.2; ver docker/evolution/Dockerfile.

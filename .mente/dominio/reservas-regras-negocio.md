@@ -312,3 +312,8 @@ inicialização quanto a preservação de dados ao executar o comando de seed.
 - Rotas e transações: `backend/src/modules/reservations/reservations.routes.ts`
 - Schema e validações: `backend/src/modules/reservations/reservations.schema.ts`
 - Diagnóstico somente leitura: `backend/src/db/reservation-diagnostics.ts`
+
+
+## Assistente da recepção (2026-12-14)
+
+O balão "Assistente IA" responde, só consultando: quartos livres numa noite ou período (mesma regra da Nova reserva: Pendente, Confirmada e Hospedada ocupam; manutenção não aparece; sem colchão extra), movimento do dia (entradas, saídas, hospedados; hoje também quartos a limpar e em manutenção) e reservas pelo nome do titular (datas, quarto, status, saldo a pagar, observações). "Para o dia 5" é uma noite (entrada dia 5, saída dia 6). Não informa preço nem grava nada: o botão "Nova reserva" do cartão abre o modal com quarto e datas, e a recepção confere e salva. Change `add-reception-assistant-agent`.

@@ -46,7 +46,7 @@ Na dúvida entre duas linhas, use a de baixo.
 ### Segurança
 - Nunca commitar credenciais em `.env.example` ou `docker-compose.yaml`
 - Nunca remover, trocar ou mascarar credencial/configuração existente supondo que "deve estar em outro lugar" — pergunte antes
-- `AGENTS_API_KEY` (≥32 caracteres) é obrigatório no agents service; ele não chama o backend nem altera reservas
+- `AGENTS_API_KEY` (≥32 caracteres) é obrigatório no agents service. Ele nunca altera reservas; só o assistente da recepção consulta o backend, nas rotas `/internal/assistant-tools/*` (só leitura, fora de `/api`), com o token de 2 minutos da pergunta — nunca com credencial fixa
 - Rate limit dedicado em `/User/login` — não confiar apenas no global
 
 ### Testes

@@ -1,3 +1,5 @@
+> **Substituída em 2026-12-14 por `add-reception-assistant-agent`.** O balão passou a usar um agente Agno com ferramentas de leitura; o fluxo planejador + resposta, o rascunho de resposta rápida e a leitura do WhatsApp no balão saíram do código. As tarefas abertas abaixo não serão feitas.
+
 ## Primeiro marco aprovado
 - [x] 1. Registrar escopo, contratos, impacto e critérios do plano aprovado.
 - [ ] 2. Implementar contratos e endpoints internos Python com testes simulados.

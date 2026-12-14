@@ -27,7 +27,7 @@ tags: [tecnico, stack, bibliotecas]
 | Agents | FastAPI | 0.116.1 |
 | Agents runtime | Python | 3.12 (slim Docker) |
 | Agents ASGI | Uvicorn | 0.35.0 |
-| Agents LLM | OpenAI via Agno | gpt-4o-mini padrão |
+| Agents LLM | OpenAI (WhatsApp) e Agno 3.3.4 (assistente da recepção) | `WHATSAPP_AI_MODEL` |
 | Agents HTTP | httpx | latest |
 | Banco | PostgreSQL | 16 |
 | Orquestração | Docker Compose | — |
@@ -77,10 +77,12 @@ O MUI, o Emotion e o `react-icons` saíram no redesign de 2026-10-27 (`openspec/
 - Router: `agents/app/router.py` — endpoints `/chat` e `/health`
 - Orquestração: `agents/orchestration/supervisor.py`
 
-### Agno + OpenAI
-- `AgnoResponseAgent` em `agents/agents/agno_agent.py`
-- Modelo configurável via `OPENAI_MODEL` (padrão: `gpt-4o-mini`)
-- Ativado via `AGNO_ENABLED=true` + `OPENAI_API_KEY`
+### Agno + OpenAI (assistente da recepção)
+- `agents/reception/agent.py` (`build_agent`, `run_reception_agent`) e `agents/reception/tools.py`
+- `OpenAIResponses` com `WHATSAPP_AI_MODEL` e `WHATSAPP_AI_REASONING_EFFORT` (com raciocínio, sem `temperature`)
+- Sem `db` do Agno; `telemetry=False` e `AGNO_TELEMETRY=false`; logger `agno` em WARNING
+- Testes com a Responses API falsa via `httpx.MockTransport` (`agents/tests/test_assistant.py`)
+- Ativado no backend por `ASSISTANT_ENABLED`; ver [[arquitetura-decisoes]]
 
 ### RAG local
 - Documentos em `agents/rag/knowledge/` (.md e .txt)

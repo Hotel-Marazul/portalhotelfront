@@ -1,11 +1,13 @@
-# Agents Layer (IA do WhatsApp)
+# Agents Layer (IA do WhatsApp e assistente da recepção)
 
-Serviço de IA desacoplado do backend. Ele só atende a central do WhatsApp:
+Serviço de IA desacoplado do backend. Ele atende a central do WhatsApp:
 - classifica e prioriza conversas (triagem);
 - sugere o texto da resposta, consultando as políticas por RAG;
 - propõe ajustes de estilo das respostas.
 
-Quem envia a mensagem é a recepção. O serviço não chama o backend e não cria, altera nem cancela reservas. O chat que fazia isso foi removido em `openspec/changes/harden-production-security`.
+Quem envia a mensagem é a recepção. O serviço não cria, altera nem cancela reservas.
+
+Também roda o **assistente da recepção** (`reception/`, agente Agno, `POST /assistant/chat`): responde disponibilidade, movimento do dia e busca de reservas chamando as consultas de leitura do backend em `BACKEND_INTERNAL_URL/internal/assistant-tools/*`, com o token de 2 minutos que o backend manda em cada pergunta. O token vai para as ferramentas por `dependencies` e nunca para o modelo. Telemetria do Agno desligada (`AGNO_TELEMETRY=false`). Ver `openspec/changes/add-reception-assistant-agent`.
 
 ## Stack
 
