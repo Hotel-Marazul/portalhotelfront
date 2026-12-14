@@ -55,3 +55,16 @@ test("texto externo é cortado e UF inválida vira vazia", async () => {
   assert.equal(result.address.neighborhood.length, 100);
   assert.equal(result.address.state, "");
 });
+
+test("falha do provedor vai para o log com provedor e motivo, sem o CEP", async (t) => {
+  clearCepCache();
+  const lines: string[] = [];
+  t.mock.method(console, "warn", (line: string) => { lines.push(line); });
+  const timeout = Object.assign(new Error("timeout"), { name: "TimeoutError" });
+  await lookupCep("88010003", fakeFetch({ viacep: timeout, brasilapi: { status: 502 } }).fetcher);
+  assert.deepEqual(lines.map((line) => JSON.parse(line)), [
+    { event: "cep_provider_failed", provider: "viacep.com.br", reason: "TimeoutError" },
+    { event: "cep_provider_failed", provider: "brasilapi.com.br", reason: "http_502" }
+  ]);
+  assert.ok(lines.every((line) => !line.includes("88010003")));
+});

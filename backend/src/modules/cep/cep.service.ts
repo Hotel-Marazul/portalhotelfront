@@ -56,6 +56,11 @@ const providers: Provider[] = [
   }
 ];
 
+// Diz qual provedor falhou e por quê; o CEP fica fora do log.
+function logProviderFailure(provider: Provider, reason: string) {
+  console.warn(JSON.stringify({ event: "cep_provider_failed", provider: new URL(provider.url("00000000")).hostname, reason }));
+}
+
 const cache = new Map<string, { at: number; result: CepLookup }>();
 
 export function clearCepCache() {
@@ -80,8 +85,10 @@ export async function lookupCep(rawCep: string, fetcher: FetchLike = fetch as un
         return result;
       }
       if (result?.status === "not_found") notFound = true;
-    } catch {
-      // Rede, tempo esgotado ou JSON inválido: tenta o próximo provedor.
+      else if (!result) logProviderFailure(provider, `http_${response.status}`);
+    } catch (error) {
+      // Rede, tempo esgotado ou JSON inválido: registra e tenta o próximo provedor.
+      logProviderFailure(provider, error instanceof Error ? error.name : "unknown_error");
     }
   }
   // "Não existe" só quando algum provedor respondeu isso; senão, fora do ar.
