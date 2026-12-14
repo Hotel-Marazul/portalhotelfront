@@ -48,9 +48,12 @@ test("meia pensão ausente não utiliza o preço do café", () => {
   assert.throws(() => calculateReservationPricing({ ...input, mealPlan: "half_board", halfBoardPrice: null }), /meia pensão/i);
 });
 
-test("desconto e diária manual preservam taxa única e regras de idade", () => {
-  const pricing = calculateReservationPricing({ ...input, guests: [...input.guests, guest(4, "child")], dailyRateOverride: 400, discountAmount: 50 });
-  assert.equal(pricing.totalPrice, 2050);
+test("diária manual é o total do quarto: não soma adicionais, mas valida as regras de idade", () => {
+  const pricing = calculateReservationPricing({ ...input, guests: [...input.guests, guest(4, "child"), guest(8, "older")], dailyRateOverride: 400, discountAmount: 50 });
+  assert.equal(pricing.totalPrice, 400 * 5 - 50);
+  assert.equal(pricing.additionalDailyTotal, 0);
+  assert.equal(pricing.additionalStayTotal, undefined);
+  assert.throws(() => calculateReservationPricing({ ...input, guests: [...input.guests, guest(8, "child")], dailyRateOverride: 400 }), /compatível/i);
   assert.throws(() => calculateReservationPricing({ ...input, guests: [...input.guests, guest(8, "child")] }), /compatível/i);
   assert.throws(() => calculateReservationPricing({ ...input, discountAmount: 9999 }), /desconto/i);
 });

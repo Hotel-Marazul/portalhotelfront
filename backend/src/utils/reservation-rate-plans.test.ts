@@ -42,8 +42,35 @@ test("tarifa especial exige estadia mínima, categoria e regime cadastrados", ()
   assert.throws(() => calculateReservationPricing({ ...input, checkOutDate: "2027-01-01" }), /pelo menos 2/i);
   assert.throws(() => calculateReservationPricing({ ...input, categoryId: "other" }), /não há valor/i);
   assert.throws(() => calculateReservationPricing({ ...input, mealPlan: "half_board" }), /não há valor/i);
-  assert.throws(() => calculateReservationPricing({ ...input, dailyRateOverride: 1 }), /não permite diária manual/i);
   assert.throws(() => calculateReservationPricing({ ...input, ratePlan: { ...plan, active: false } }), /desativada/i);
+});
+
+test("diária especial com valor manual: total do quarto por noite, mesmo sem valor cadastrado", () => {
+  const family = [
+    { id: "a", reservationId: "", name: "", age: 35, pricingRuleId: null },
+    { id: "c1", reservationId: "", name: "", age: 4, pricingRuleId: "child" },
+    { id: "c2", reservationId: "", name: "", age: 8, pricingRuleId: "child" }
+  ];
+  const pricingRules = [{ id: "child", name: "Criança", description: "", minAge: 3, maxAge: 11, price: 50 }];
+  // Casal não tem valor cadastrado nesta tarifa: sem valor manual, recusa; com ele, cobra a folha.
+  assert.throws(() => calculateReservationPricing({ ...input, guests: family, pricingRules }), /não há valor/i);
+  const pricing = calculateReservationPricing({ ...input, guests: family, pricingRules, dailyRateOverride: 900 });
+  assert.equal(pricing.priceSource, "manual");
+  assert.equal(pricing.dailyRate, 900);
+  assert.equal(pricing.totalPrice, 900 * 5);
+  assert.equal(pricing.ratePlan?.id, "plan");
+  assert.throws(() => calculateReservationPricing({ ...input, checkOutDate: "2027-01-01", dailyRateOverride: 900 }), /pelo menos 2/i);
+});
+
+test("pacote com valor manual: total do pacote para o grupo, nas datas dele", () => {
+  const packagePlan = { ...plan, billingMode: "package" as const, validFrom: "2026-12-31", validUntil: "2027-01-05" };
+  const pricing = calculateReservationPricing({ ...input, ratePlan: packagePlan, dailyRateOverride: 5000,
+    guests: [{ id: "child", reservationId: "", name: "", age: 8, pricingRuleId: "child" }],
+    pricingRules: [{ id: "child", name: "Criança", description: "", minAge: 6, maxAge: 11, price: 50 }] });
+  assert.equal(pricing.dailyRate, null);
+  assert.equal(pricing.baseTotal, 5000);
+  assert.equal(pricing.totalPrice, 5000);
+  assert.throws(() => calculateReservationPricing({ ...input, ratePlan: packagePlan, dailyRateOverride: 5000, checkOutDate: "2027-01-04" }), /exige as datas/i);
 });
 
 test("pacote fechado rejeita períodos diferentes do cadastrado", () => {

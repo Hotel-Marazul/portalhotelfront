@@ -285,8 +285,8 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
   const planRate = plan?.rates.find(r => r.categoryId === input.categoryId && r.mealPlan === (input.mealPlan ?? "breakfast") && r.occupancy === rateType);
   if (plan) {
     if (!plan.active) throw new Error("Esta tarifa está desativada.");
-    if (input.dailyRateOverride !== undefined) throw new Error("Tarifa especial não permite diária manual.");
-    if (!planRate) throw new Error("Não há valor cadastrado para esta categoria, alimentação e ocupação.");
+    // Com valor manual (da folha do hotel), o valor cadastrado na tarifa não é obrigatório.
+    if (!planRate && input.dailyRateOverride === undefined) throw new Error("Não há valor cadastrado para esta categoria, alimentação e ocupação.");
     const start = formatHotelDate(normalizeReservationDateInput(input.checkInDate, "checkIn")!);
     const end = formatHotelDate(normalizeReservationDateInput(input.checkOutDate, "checkOut")!);
     // A diária especial vale em qualquer data: a recepção decide quando usar. Só o pacote tem datas fixas.
@@ -295,8 +295,10 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
     }
     if (nights < plan.minimumNights) throw new Error(`Esta tarifa exige pelo menos ${plan.minimumNights} noites.`);
   }
-  const priceSource: ReservationPriceSource = input.dailyRateOverride === undefined ? "catalog" : "manual";
-  const amount = ensureMoney(planRate?.amount ?? input.dailyRateOverride ?? catalogDailyRate ?? Number.NaN,
+  const manual = input.dailyRateOverride !== undefined;
+  const priceSource: ReservationPriceSource = manual ? "manual" : "catalog";
+  // Valor manual é o total do quarto por noite (no pacote, o total do pacote) para o grupo todo.
+  const amount = ensureMoney(input.dailyRateOverride ?? planRate?.amount ?? catalogDailyRate ?? Number.NaN,
     plan ? "A tarifa selecionada" : input.mealPlan === "half_board" ? "A tarifa de meia pensão" : rateType === "single" ? "A tarifa de solteiro" : "A tarifa de casal");
   const dailyRate = plan?.billingMode === "package" ? null : amount;
   const baseTotal = roundMoney(plan?.billingMode === "package" ? amount : amount * nights);
@@ -306,7 +308,8 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
   for (const [index, guest] of input.guests.entries()) {
     const paid = index !== included;
     const rule = validateGuestPricingRule(guest, input.pricingRules, paid);
-    if (paid && rule) {
+    // A ocupação continua registrada e validada, mas o valor manual já inclui todos.
+    if (paid && rule && !manual) {
       // `price` é o valor com café; com meia pensão vale `halfBoardPrice` quando cadastrado.
       const rulePrice = input.mealPlan === "half_board" ? rule.halfBoardPrice ?? rule.price : rule.price;
       const amount = ensureMoney(rulePrice, "O preço da regra de idade", true);
@@ -328,8 +331,9 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
     rateType,
     dailyRate,
     ...(plan ? { baseTotal } : {}),
-    ...(plan && planRate ? { ratePlan: { id: plan.id, version: plan.version, name: plan.name, billingMode: plan.billingMode,
-      validFrom: plan.validFrom, validUntil: plan.validUntil, categoryId: planRate.categoryId, amount: planRate.amount } } : {}),
+    ...(plan ? { ratePlan: { id: plan.id, version: plan.version, name: plan.name, billingMode: plan.billingMode,
+      validFrom: plan.validFrom, validUntil: plan.validUntil, categoryId: planRate?.categoryId ?? input.categoryId ?? "",
+      amount: planRate?.amount ?? amount } } : {}),
     priceSource,
     nights,
     additionalDailyTotal,

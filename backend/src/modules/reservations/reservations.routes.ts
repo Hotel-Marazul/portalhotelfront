@@ -363,15 +363,17 @@ async function resolveReservationPricingSnapshot(params: {
 }) {
   const ratePlanId = params.body.ratePlanId === undefined ? params.existing?.pricing_snapshot?.ratePlan?.id : params.body.ratePlanId;
   const ratePlanVersion = params.body.ratePlanVersion ?? params.existing?.pricing_snapshot?.ratePlan?.version;
+  // Valor manual guardado: diária total (base_daily_rate) ou, no pacote, o total do pacote.
+  const existingManualAmount = params.existing?.price_source === "manual"
+    ? params.existing.base_daily_rate ?? params.existing.pricing_snapshot?.baseTotal ?? null
+    : null;
   const preserveManualRate =
-    !ratePlanId &&
+    (ratePlanId ?? null) === (params.existing?.pricing_snapshot?.ratePlan?.id ?? null) &&
     params.body.dailyRateOverride === undefined &&
     !params.body.clearDailyRateOverride &&
-    params.existing?.price_source === "manual" &&
-    params.existing.base_daily_rate !== null &&
-    params.existing.base_daily_rate !== undefined;
+    existingManualAmount !== null && existingManualAmount !== undefined;
   const dailyRateOverride = params.body.dailyRateOverride ??
-    (preserveManualRate ? Number(params.existing?.base_daily_rate) : undefined);
+    (preserveManualRate ? Number(existingManualAmount) : undefined);
   const discountAmount = params.body.discountAmount ??
     (params.existing?.discount_amount ? Number(params.existing.discount_amount) : 0);
   const overrideReason = params.body.priceOverrideReason ??

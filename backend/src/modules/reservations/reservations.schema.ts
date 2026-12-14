@@ -73,8 +73,8 @@ function validatePricingAdjustment(
   data: PricingAdjustmentData,
   context: z.RefinementCtx
 ) {
-  if (data.ratePlanId && (!data.ratePlanVersion || data.dailyRateOverride !== undefined)) {
-    context.addIssue({ code: z.ZodIssueCode.custom, path: ["ratePlanId"], message: "Informe a versão da tarifa especial e remova a diária manual." });
+  if (data.ratePlanId && !data.ratePlanVersion) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["ratePlanId"], message: "Informe a versão da tarifa especial." });
   }
   const hasDiscount = Number(data.discountAmount ?? 0) > 0;
   const hasManualAdjustment = data.dailyRateOverride !== undefined || hasDiscount;
