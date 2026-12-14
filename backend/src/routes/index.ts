@@ -16,6 +16,7 @@ import { usersRouter } from "../modules/users/users.routes.js";
 import { auditRouter } from "../modules/audit/audit.routes.js";
 import { financeRouter } from "../modules/finance/finance.routes.js";
 import { consumptionsRouter } from "../modules/consumptions/consumptions.routes.js";
+import { cepRouter } from "../modules/cep/cep.routes.js";
 
 export const apiRouter = Router();
 
@@ -51,3 +52,4 @@ apiRouter.use(usersRouter);
 apiRouter.use(auditRouter);
 apiRouter.use(financeRouter);
 apiRouter.use(consumptionsRouter);
+apiRouter.use(cepRouter);

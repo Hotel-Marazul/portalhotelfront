@@ -16,7 +16,7 @@ test("check-in exige identificação dos acompanhantes e vínculo dos menores, s
   await initializeDatabase();
   const userId = randomUUID(), clientId = randomUUID(), roomId = randomUUID(), categoryId = randomUUID(), ruleId = randomUUID();
   await pool.query("INSERT INTO users (id,name,email,password_hash,role) VALUES ($1,'Recepção Teste',$2,'fixture','receptionist')", [userId, `${userId}@example.test`]);
-  await pool.query("INSERT INTO clients (id,full_name,cpf,email,fone) VALUES ($1,'Titular Família',NULL,'','48999990000')", [clientId]);
+  await pool.query("INSERT INTO clients (id,full_name,cpf,email,fone,cep) VALUES ($1,'Titular Família',NULL,'','48999990000','88010001')", [clientId]);
   await pool.query("INSERT INTO categories (id,name,price,single_price,couple_price) VALUES ($1,$2,400,400,400)", [categoryId, `Acomp ${categoryId}`]);
   const roomNumber = Number(BigInt(`0x${roomId.replaceAll("-", "")}`) % 90_000_000n) + 10_000_000;
   await pool.query("INSERT INTO rooms (id,number,type,capacity,daily_price,status,category_id) VALUES ($1,$2,'Teste',4,400,'Disponível',$3)", [roomId, roomNumber, categoryId]);
@@ -86,6 +86,16 @@ test("check-in exige identificação dos acompanhantes e vínculo dos menores, s
     assert.equal(current.body.guests[1].authorization?.checkedBy, "Recepção Teste");
     const stored = await pool.query("SELECT cpf, birth_date::text AS birth_date FROM reservation_guests WHERE id=$1", [ana.id]);
     assert.deepEqual(stored.rows[0], { cpf: "52998224725", birth_date: `${year - 35}-01-01` });
+
+    // Titular sem CEP não entra; quem mora fora do Brasil precisa do país.
+    await pool.query("UPDATE clients SET cep='' WHERE id=$1", [clientId]);
+    blocked = await checkIn(id, current.body.version);
+    assert.equal(blocked.status, 409);
+    assert.match(blocked.body.message ?? "", /CEP do titular/);
+    await pool.query("UPDATE clients SET lives_abroad=TRUE WHERE id=$1", [clientId]);
+    blocked = await checkIn(id, current.body.version);
+    assert.match(blocked.body.message ?? "", /país do titular/);
+    await pool.query("UPDATE clients SET country='Argentina' WHERE id=$1", [clientId]);
 
     const hosted = await checkIn(id, current.body.version);
     assert.equal(hosted.status, 200, JSON.stringify(hosted.body));

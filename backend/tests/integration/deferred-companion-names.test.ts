@@ -12,7 +12,7 @@ test("reserva sem nomes mantém ocupação, preço e replay; identificação é 
   await initializeDatabase();
   const userId = randomUUID(), clientId = randomUUID(), roomId = randomUUID(), categoryId = randomUUID(), ruleId = randomUUID();
   await pool.query("INSERT INTO users (id,name,email,password_hash,role) VALUES ($1,'Teste',$2,'fixture','admin')", [userId, `${userId}@example.test`]);
-  await pool.query("INSERT INTO clients (id,full_name,cpf,email,fone) VALUES ($1,'Titular Teste',NULL,'','48999998877')", [clientId]);
+  await pool.query("INSERT INTO clients (id,full_name,cpf,email,fone,cep) VALUES ($1,'Titular Teste',NULL,'','48999998877','88010001')", [clientId]);
   await pool.query("INSERT INTO categories (id,name,price,single_price,couple_price) VALUES ($1,$2,100,60,100)", [categoryId, `Nomes ${categoryId}`]);
   const roomNumber = Number(BigInt(`0x${roomId.replaceAll("-", "")}`) % 90_000_000n) + 10_000_000;
   await pool.query("INSERT INTO rooms (id,number,type,capacity,daily_price,status,category_id) VALUES ($1,$2,'Teste',3,100,'Disponível',$3)", [roomId, roomNumber, categoryId]);

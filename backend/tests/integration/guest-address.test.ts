@@ -28,7 +28,8 @@ test("endereço e profissão do hóspede: cadastro, leitura, edição sem os cam
     assert.deepEqual(invalid.body.issues.fieldErrors.state, ["UF deve ter duas letras."]);
 
     const created = await request("/client/create", {
-      ...base, address: "Rua das Flores, 10", city: "Curitiba", state: "pr", profession: "Professora"
+      ...base, address: "Rua das Flores, 10", city: "Curitiba", state: "pr", profession: "Professora",
+      cep: "80010-000", neighborhood: "Centro"
     });
     assert.equal(created.status, 201, JSON.stringify(created.body));
     clientId = created.body.id;
@@ -41,6 +42,8 @@ test("endereço e profissão do hóspede: cadastro, leitura, edição sem os cam
       ["Rua das Flores, 10", "Curitiba", "PR", "Professora"]
     );
 
+    assert.deepEqual([read.body.cep, read.body.neighborhood, read.body.livesAbroad, read.body.country], ["80010000", "Centro", false, ""]);
+
     // Cliente antigo que não envia os campos novos não apaga o que está salvo.
     const edited = await request(`/client/${clientId}`, { fullName: "Hóspede Endereço Silva", fone: base.fone }, "PUT");
     assert.equal(edited.status, 200, JSON.stringify(edited.body));
@@ -49,6 +52,7 @@ test("endereço e profissão do hóspede: cadastro, leitura, edição sem os cam
       [kept.body.fullName, kept.body.address, kept.body.city, kept.body.state, kept.body.profession],
       ["Hóspede Endereço Silva", "Rua das Flores, 10", "Curitiba", "PR", "Professora"]
     );
+    assert.deepEqual([kept.body.cep, kept.body.neighborhood], ["80010000", "Centro"]);
 
     const changed = await request(`/client/${clientId}`, { fullName: "Hóspede Endereço Silva", fone: base.fone, city: "Londrina", profession: "" }, "PUT");
     assert.equal(changed.status, 200, JSON.stringify(changed.body));

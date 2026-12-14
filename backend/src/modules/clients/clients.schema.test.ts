@@ -65,3 +65,16 @@ test("edição sem endereço não apaga o endereço salvo", () => {
   assert.equal(updateClientBodySchema.parse({ ...minimum, state: "sc" }).state, "SC");
   assert.equal(updateClientBodySchema.safeParse({ ...minimum, state: "Paraná" }).success, false);
 });
+
+test("CEP é opcional, aceita máscara e sai só com dígitos; fora do Brasil tem país", () => {
+  const client = clientBodySchema.parse({ ...minimum, cep: "88010-001", neighborhood: " Centro " });
+  assert.deepEqual([client.cep, client.neighborhood, client.livesAbroad, client.country], ["88010001", "Centro", false, ""]);
+  assert.equal(clientBodySchema.parse(minimum).cep, "");
+  for (const cep of ["8801000", "88010-0011", "abcde-fgh"]) {
+    assert.equal(clientBodySchema.safeParse({ ...minimum, cep }).success, false, cep);
+  }
+  const abroad = clientBodySchema.parse({ ...minimum, livesAbroad: true, country: " Argentina " });
+  assert.deepEqual([abroad.livesAbroad, abroad.country], [true, "Argentina"]);
+  const update = updateClientBodySchema.parse(minimum);
+  assert.deepEqual([update.cep, update.livesAbroad, update.country], [undefined, undefined, undefined]);
+});

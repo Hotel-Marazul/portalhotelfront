@@ -166,3 +166,12 @@ export function storedToIdentity(row: StoredCompanion): CompanionIdentity {
 
 export const STORED_COMPANION_COLUMNS = `id, name, age, birth_date::text AS birth_date, cpf, document, guardian,
   authorization_checked_by, authorization_checked_at::text AS authorization_checked_at`;
+
+/** Endereço do titular no check-in: CEP, ou país para quem mora fora do Brasil. */
+export function holderCheckInProblem(holder: { cep: string; lives_abroad: boolean; country: string } | undefined): string | null {
+  if (!holder) return null;
+  if (holder.lives_abroad) {
+    return holder.country.trim() ? null : "Informe o país do titular no cadastro do hóspede antes do check-in.";
+  }
+  return /^\d{8}$/.test(holder.cep) ? null : "Informe o CEP do titular no cadastro do hóspede antes do check-in (ou marque que mora fora do Brasil).";
+}

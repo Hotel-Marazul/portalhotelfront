@@ -16,7 +16,15 @@ export const clientBodySchema = z.object({
     .refine((value) => value === "" || /^[A-Za-z]{2}$/.test(value), { message: "UF deve ter duas letras." })
     .transform((value) => value.toUpperCase())
     .default(""),
-  profession: z.string().trim().max(100).default("")
+  profession: z.string().trim().max(100).default(""),
+  // CEP opcional no cadastro, exigido no check-in (exceto quem mora fora do Brasil).
+  cep: z.string().trim()
+    .refine((value) => value === "" || /^\d{5}-?\d{3}$/.test(value), { message: "CEP deve ter 8 dígitos." })
+    .transform((value) => value.replace(/\D/g, ""))
+    .default(""),
+  neighborhood: z.string().trim().max(100).default(""),
+  livesAbroad: z.boolean().default(false),
+  country: z.string().trim().max(60).default("")
 });
 
 export const updateClientBodySchema = clientBodySchema.extend({
@@ -26,7 +34,11 @@ export const updateClientBodySchema = clientBodySchema.extend({
   address: clientBodySchema.shape.address.removeDefault().optional(),
   city: clientBodySchema.shape.city.removeDefault().optional(),
   state: clientBodySchema.shape.state.removeDefault().optional(),
-  profession: clientBodySchema.shape.profession.removeDefault().optional()
+  profession: clientBodySchema.shape.profession.removeDefault().optional(),
+  cep: clientBodySchema.shape.cep.removeDefault().optional(),
+  neighborhood: clientBodySchema.shape.neighborhood.removeDefault().optional(),
+  livesAbroad: clientBodySchema.shape.livesAbroad.removeDefault().optional(),
+  country: clientBodySchema.shape.country.removeDefault().optional()
 });
 
 export const clientIdSchema = z.object({

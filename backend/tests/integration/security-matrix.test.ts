@@ -64,6 +64,7 @@ function protectedRoutes(id: string): Route[] {
     { method: "GET", path: "/whatsapp/configuration" },
     { method: "POST", path: "/account/password" },
     { method: "GET", path: "/consumption-items" },
+    { method: "GET", path: "/cep/88010001" },
     ...platformAdminOnlyRoutes(id)
   ];
 }

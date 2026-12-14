@@ -24,6 +24,10 @@ interface ClientRow {
   city: string;
   state: string;
   profession: string;
+  cep: string;
+  neighborhood: string;
+  lives_abroad: boolean;
+  country: string;
   active: boolean;
 }
 
@@ -82,6 +86,10 @@ interface AuditedClientRow {
   city: string;
   state: string;
   profession: string;
+  cep: string;
+  neighborhood: string;
+  lives_abroad: boolean;
+  country: string;
 }
 
 type AuditedClientFields = {
@@ -94,6 +102,10 @@ type AuditedClientFields = {
   city: string;
   state: string;
   profession: string;
+  cep: string;
+  neighborhood: string;
+  livesAbroad: boolean;
+  country: string;
 };
 
 function auditedFields(row: AuditedClientRow): AuditedClientFields {
@@ -106,7 +118,11 @@ function auditedFields(row: AuditedClientRow): AuditedClientFields {
     address: row.address,
     city: row.city,
     state: row.state,
-    profession: row.profession
+    profession: row.profession,
+    cep: row.cep,
+    neighborhood: row.neighborhood,
+    livesAbroad: row.lives_abroad,
+    country: row.country
   };
 }
 
@@ -132,6 +148,10 @@ function mapClient(row: ClientRow, reservations?: ReservationSummaryDto[], inclu
     city: row.city,
     state: row.state,
     profession: row.profession,
+    cep: row.cep,
+    neighborhood: row.neighborhood,
+    livesAbroad: row.lives_abroad,
+    country: row.country,
     active: row.active,
     reservations: reservations ?? []
   };
@@ -262,7 +282,7 @@ clientsRouter.get(
 
     const [rows, countResult] = await Promise.all([
       query<ClientRow>(
-        `SELECT id, full_name, cpf, email, fone, automovel, placa, address, city, state, profession, active
+        `SELECT id, full_name, cpf, email, fone, automovel, placa, address, city, state, profession, cep, neighborhood, lives_abroad, country, active
          FROM clients
          ${whereClause}
          ORDER BY full_name ASC, id ASC
@@ -295,7 +315,7 @@ clientsRouter.get(
   asyncHandler(async (req, res) => {
     const rows = await query<ClientRow>(
       `
-        SELECT id, full_name, cpf, email, fone, automovel, placa, address, city, state, profession, active
+        SELECT id, full_name, cpf, email, fone, automovel, placa, address, city, state, profession, cep, neighborhood, lives_abroad, country, active
         FROM clients
         WHERE id = $1
         LIMIT 1
@@ -329,7 +349,11 @@ clientsRouter.post(
       address: req.body.address ?? "",
       city: req.body.city ?? "",
       state: req.body.state ?? "",
-      profession: req.body.profession ?? ""
+      profession: req.body.profession ?? "",
+      cep: req.body.cep ?? "",
+      neighborhood: req.body.neighborhood ?? "",
+      livesAbroad: req.body.livesAbroad ?? false,
+      country: req.body.country ?? ""
     };
     const foneE164 = normalizePhone(client.fone);
     const db = await pool.connect();
@@ -349,12 +373,14 @@ clientsRouter.post(
 
       await db.query(
         `
-          INSERT INTO clients (id, full_name, cpf, email, fone, fone_e164, automovel, placa, address, city, state, profession)
-          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          INSERT INTO clients (id, full_name, cpf, email, fone, fone_e164, automovel, placa, address, city, state, profession,
+                               cep, neighborhood, lives_abroad, country)
+          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
         `,
         [
           client.id, client.fullName, client.cpf || null, client.email, client.fone, foneE164,
-          client.automovel, client.placa, client.address, client.city, client.state, client.profession
+          client.automovel, client.placa, client.address, client.city, client.state, client.profession,
+          client.cep, client.neighborhood, client.livesAbroad, client.country
         ]
       );
       await autoLinkContactsForClient(db, client.id, foneE164);
@@ -382,7 +408,8 @@ clientsRouter.put(
     try {
       await db.query("BEGIN");
       const existing = await db.query<{ id: string; cpf: string | null } & AuditedClientRow>(
-        `SELECT id, cpf, full_name, email, fone, automovel, placa, address, city, state, profession
+        `SELECT id, cpf, full_name, email, fone, automovel, placa, address, city, state, profession,
+                cep, neighborhood, lives_abroad, country
          FROM clients WHERE id = $1 LIMIT 1 FOR UPDATE`,
         [req.params.id]
       );
@@ -412,7 +439,9 @@ clientsRouter.put(
           UPDATE clients
           SET full_name = $1, cpf = $2, email = $3, fone = $4, fone_e164 = $5, automovel = $6, placa = $7,
               address = COALESCE($9, address), city = COALESCE($10, city), state = COALESCE($11, state),
-              profession = COALESCE($12, profession)
+              profession = COALESCE($12, profession), cep = COALESCE($13, cep),
+              neighborhood = COALESCE($14, neighborhood), lives_abroad = COALESCE($15, lives_abroad),
+              country = COALESCE($16, country)
           WHERE id = $8
         `,
         [
@@ -427,7 +456,11 @@ clientsRouter.put(
           req.body.address ?? null,
           req.body.city ?? null,
           req.body.state ?? null,
-          req.body.profession ?? null
+          req.body.profession ?? null,
+          req.body.cep ?? null,
+          req.body.neighborhood ?? null,
+          req.body.livesAbroad ?? null,
+          req.body.country ?? null
         ]
       );
       saved = {
@@ -439,7 +472,11 @@ clientsRouter.put(
         address: req.body.address ?? before.address,
         city: req.body.city ?? before.city,
         state: req.body.state ?? before.state,
-        profession: req.body.profession ?? before.profession
+        profession: req.body.profession ?? before.profession,
+        cep: req.body.cep ?? before.cep,
+        neighborhood: req.body.neighborhood ?? before.neighborhood,
+        livesAbroad: req.body.livesAbroad ?? before.livesAbroad,
+        country: req.body.country ?? before.country
       };
       // CPF fica fora do histórico: é dado sensível e o histórico guarda só o necessário.
       const changes = diffFields(before, saved);

@@ -70,6 +70,10 @@ relatórios e o histórico do WhatsApp apontam para eles. "Excluir" desativa:
 
 O cadastro inicial do hóspede exige somente nome e telefone. CPF, e-mail e
 dados de veículo podem ser completados na edição do hóspede no check-in.
+O CEP é opcional no cadastro e obrigatório para o check-in do titular. Ao ser
+digitado, busca rua, bairro, cidade e UF (`GET /api/cep/:cep`: ViaCEP, com a
+BrasilAPI de reserva; só o CEP sai do sistema). Quem mora fora do Brasil
+dispensa CEP e UF, mas precisa do país no check-in.
 CPF e e-mail, quando informados, continuam validados; CPF informado é único.
 CPF ausente é `NULL` no banco e string vazia nos DTOs, permitindo vários
 cadastros iniciais sem documento. Omissão ou vazio na edição preserva o CPF

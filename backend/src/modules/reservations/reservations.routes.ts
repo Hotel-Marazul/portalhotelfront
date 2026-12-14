@@ -44,7 +44,7 @@ import { canManage, type UserRole } from "../../types/auth.js";
 import { auditActor, recordAudit } from "../audit/audit.service.js";
 import { maskCpf } from "../../utils/cpf.js";
 import {
-  companionCheckInProblem, companionsCheckInError, resolveCompanions, storedToIdentity, STORED_COMPANION_COLUMNS,
+  companionCheckInProblem, companionsCheckInError, holderCheckInProblem, resolveCompanions, storedToIdentity, STORED_COMPANION_COLUMNS,
   type CompanionGuardian, type ResolvedCompanion, type StoredCompanion
 } from "./companions.js";
 
@@ -1811,7 +1811,7 @@ reservationsRouter.post(
       await client.query("BEGIN");
       const existingRows = await client.query<ReservationReferenceRow>(
         `SELECT id, status, version, details_pending, check_in_date::text AS check_in_date,
-                check_out_date::text AS check_out_date
+                check_out_date::text AS check_out_date, client_id::text AS client_id
          FROM reservations WHERE id = $1 FOR UPDATE`,
         [req.params.id]
       );
@@ -1852,6 +1852,12 @@ reservationsRouter.post(
         if (reservation.details_pending) {
           throw new HttpError(409, "Preencha preço, alimentação e ocupação antes do check-in.");
         }
+        const holder = (await client.query<{ cep: string; lives_abroad: boolean; country: string }>(
+          `SELECT cep, lives_abroad, country FROM clients WHERE id = $1`,
+          [reservation.client_id]
+        )).rows[0];
+        const holderMissing = holderCheckInProblem(holder);
+        if (holderMissing) throw new HttpError(409, holderMissing);
         const companionRows = await client.query<StoredCompanion>(
           `SELECT ${STORED_COMPANION_COLUMNS} FROM reservation_guests
            WHERE reservation_id = $1 ORDER BY created_at ASC`,
