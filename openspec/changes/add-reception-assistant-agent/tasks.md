@@ -4,6 +4,8 @@
 - [x] 3. Backend + frontend: o balão usa o agente; resposta com cartões e atalho "Nova reserva" que preenche o modal; saem rascunho de resposta rápida e leitura do WhatsApp do balão, com testes.
 - [x] 4. Compose (`ASSISTANT_ENABLED`, `BACKEND_INTERNAL_URL`, `AGNO_TELEMETRY`), regra do CLAUDE.md/AGENTS.md, `.mente` (decisão técnica) e `add-contextual-assistant` marcada como substituída.
 
+- [x] 4a. Observabilidade: motivo da falha (`reason`) no log `assistant_turn`, com teste do caminho de erro.
+
 ## Entrega
 - [ ] 5. Rodar `openspec-observe` e `openspec-verify`.
 - [ ] 6. Publicar em produção.

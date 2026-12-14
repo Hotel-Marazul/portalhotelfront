@@ -75,11 +75,23 @@ test("balão: agente consulta disponibilidade e a resposta traz o cartão com o 
     });
     assert.equal(reuse.status, 401);
 
-    // Agents fora do ar: erro claro, sem cartão.
-    agentReply = async () => { throw new Error("down"); };
-    const failed = await ask("quem chega hoje?");
-    assert.equal(failed.status, 502);
-    assert.equal(failed.body.message, "Não foi possível consultar o assistente agora.");
+    // Falhas: mensagem clara para a recepção e o motivo no log, sem a pergunta.
+    const warnings: string[] = [];
+    const originalWarn = console.warn;
+    console.warn = (...args: unknown[]) => { warnings.push(args.map(String).join(" ")); };
+    try {
+      agentReply = async () => { throw new Error("IA fora"); };
+      const failed = await ask("quem chega hoje?");
+      assert.equal(failed.status, 502);
+      assert.equal(failed.body.message, "Não foi possível consultar o assistente agora.");
+      agentReply = async () => ({ answer: "O 9301 sai por R$ 300.", tools: [] });
+      assert.equal((await ask("quanto custa?")).status, 502);
+      env.AGENTS_API_URL = "http://127.0.0.1:9";
+      assert.equal((await ask("quem sai hoje?")).status, 502);
+    } finally { console.warn = originalWarn; }
+    const turns = warnings.filter((line) => line.includes('"assistant_turn"')).map((line) => JSON.parse(line));
+    assert.deepEqual(turns.map((turn) => turn.reason), ["agents_http_500", "money_in_answer", "agents_unreachable"]);
+    assert.ok(!warnings.join("\n").includes("quem chega hoje"));
   } finally {
     env.ASSISTANT_ENABLED = previous.enabled; env.AGENTS_API_URL = previous.url;
     await new Promise<void>((resolve) => agents.close(() => resolve()));
