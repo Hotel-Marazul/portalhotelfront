@@ -3,7 +3,7 @@
 import { formatCurrency } from "../../utils/format";
 import Button from "../ui/Button";
 import { cx } from "../ui/cx";
-import { roomLabel, type RoomGroup } from "./nova-reserva-data";
+import { extraBedsLabel, roomLabel, type RoomGroup } from "./nova-reserva-data";
 
 interface RoomPickerProps {
   groups: RoomGroup[];
@@ -64,7 +64,7 @@ export default function RoomPicker({ groups, excludedMessage, selectedId, onSele
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      aria-label={`Quarto ${roomLabel(room)}, até ${room.capacity} pessoas`}
+                      aria-label={`Quarto ${roomLabel(room)}, até ${room.capacity} pessoas${room.extraBeds ? `, ${extraBedsLabel(room.extraBeds)}` : ""}`}
                       disabled={disabled}
                       onClick={() => onSelect(room.id)}
                       className={cx(
@@ -73,6 +73,7 @@ export default function RoomPicker({ groups, excludedMessage, selectedId, onSele
                       )}
                     >
                       {roomLabel(room)}
+                      {room.extraBeds ? <span className="ml-1.5 font-sans text-[11px] opacity-80">{extraBedsLabel(room.extraBeds)}</span> : null}
                     </button>
                   );
                 })}

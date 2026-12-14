@@ -1,23 +1,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildGuests, clientPayload, excludedRoomsMessage, formatDocument, groupRooms, hasPriceAdjustment,
+  buildGuests, clientPayload, excludedRoomsMessage, extraBedsLabel, formatDocument, groupRooms, hasPriceAdjustment,
   parsePriceAdjustment, peopleSummary, periodError, validateClientForm, emptyClientForm,
 } from '../src/components/nova-reserva/nova-reserva-data.ts';
 
 const room = (number, capacity, categoryId = 'std', type = 'Standard', couplePrice = 473) =>
   ({ id: `r${number}`, number, displayNumber: String(number), type, capacity, categoryId, couplePrice });
 
-test('grupo de três: o 102 sai da lista e a tela diz por quê', () => {
-  const rooms = [room(106, 3), room(102, 2), room(104, 4, 'lux', 'Luxo', 495)];
-  const { groups, excluded } = groupRooms(rooms, 3, { lux: 'Luxo', std: 'Standard' });
-  assert.deepEqual(groups.map((g) => [g.name, g.couplePrice, g.rooms.map((r) => r.number)]), [['Luxo', 495, [104]], ['Standard', 473, [106]]]);
-  assert.equal(excludedRoomsMessage(excluded), 'O 102 não aparece porque comporta só 2 pessoas.');
+test('grupo de cinco: quartos até 2 pessoas a menos entram com colchão; o 102 sai e a tela diz por quê', () => {
+  const rooms = [room(106, 3), room(102, 2), room(104, 4, 'lux', 'Luxo', 495), room(108, 5)];
+  const { groups, excluded } = groupRooms(rooms, 5, { lux: 'Luxo', std: 'Standard' });
+  assert.deepEqual(groups.map((g) => [g.name, g.couplePrice, g.rooms.map((r) => [r.number, r.extraBeds ?? 0])]),
+    [['Luxo', 495, [[104, 1]]], ['Standard', 473, [[106, 2], [108, 0]]]]);
+  assert.equal(excludedRoomsMessage(excluded), 'O 102 não aparece porque comporta só 2 pessoas, mais 2 em colchão.');
+  assert.equal(extraBedsLabel(1), '+1 colchão');
+  assert.equal(extraBedsLabel(2), '+2 colchões');
 });
 
 test('vários quartos de fora são agrupados pela capacidade', () => {
-  const { excluded } = groupRooms([room(101, 1), room(102, 2), room(103, 2)], 3);
-  assert.equal(excludedRoomsMessage(excluded), 'O 101 não aparece porque comporta só 1 pessoa. Os quartos 102 e 103 não aparecem porque comportam só 2 pessoas.');
+  const { excluded } = groupRooms([room(101, 1), room(102, 2), room(103, 2)], 5);
+  assert.equal(excludedRoomsMessage(excluded), 'O 101 não aparece porque comporta só 1 pessoa, mais 2 em colchão. Os quartos 102 e 103 não aparecem porque comportam só 2 pessoas, mais 2 em colchão.');
   assert.equal(excludedRoomsMessage([]), '');
 });
 

@@ -80,7 +80,11 @@ de capacidade, preço e disponibilidade; não introduz um novo status de reserva
 O cliente principal não é armazenado em `reservation_guests`; `guests` contém
 somente acompanhantes. O primeiro acompanhante completa a tarifa de casal e
 os acompanhantes seguintes são adicionais pagos por regra de idade. O total
-de pessoas é `1 + guests.length` e nunca pode exceder a capacidade do quarto.
+de pessoas é `1 + guests.length` e pode passar da capacidade do quarto em até
+2 pessoas (`EXTRA_BED_LIMIT`), que dormem em colchão extra e são cobradas como
+hóspede adicional pela regra de idade (decisão de 14/12/2026, change
+`allow-extra-beds`). A nova reserva mostra "+N colchão" no quarto. A consulta de
+disponibilidade da IA do WhatsApp continua presa à capacidade.
 A regra de preço de cada adicional pago precisa existir e ser compatível com a
 idade.
 

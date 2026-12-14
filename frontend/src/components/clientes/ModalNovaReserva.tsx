@@ -33,6 +33,7 @@ import {
   INCLUDED_COMPANIONS,
   buildGuests,
   excludedRoomsMessage,
+  extraBedsLabel,
   groupRooms,
   groupDailyRate,
   COUPLE_MIN_AGE,
@@ -194,7 +195,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     let cancelled = false;
     setLoadingAvailability(true);
     apiClient
-      .get<AvailableRoom[]>("/api/rooms/availability", { params: { checkIn, checkOut, guestCount: "1" } })
+      .get<AvailableRoom[]>("/api/rooms/availability", { params: { checkIn, checkOut, guestCount: "1", extraBeds: "1" } })
       .then((response) => {
         if (cancelled || requestId !== availabilityRequestId.current) return;
         setAvailableRooms(Array.isArray(response.data) ? response.data : []);
@@ -268,7 +269,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     const requestId = ++availabilityRequestId.current;
     try {
       const response = await apiClient.get<AvailableRoom[]>("/api/rooms/availability", {
-        params: { checkIn, checkOut, guestCount: String(deferDetails ? 1 : totalGuestCount) }
+        params: { checkIn, checkOut, guestCount: String(deferDetails ? 1 : totalGuestCount), extraBeds: "1" }
       });
       if (requestId !== availabilityRequestId.current) return false;
       const roomsList = Array.isArray(response.data) ? response.data : [];
@@ -372,6 +373,9 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
   ];
   const checks: Array<{ tone: "ok" | "warn"; text: string }> = [];
   if (selectedRoom && availabilityCheckedAt) checks.push({ tone: "ok", text: "Quarto livre nas datas" });
+  if (selectedRoom?.extraBeds) {
+    checks.push({ tone: "warn", text: `Acima da capacidade do quarto (${selectedRoom.capacity} pessoas): ${extraBedsLabel(selectedRoom.extraBeds)} · cobrado como hóspede adicional` });
+  }
   if (selectedClient && !selectedClient.cpf) checks.push({ tone: "warn", text: "Falta o CPF do cliente · pode ser no check-in" });
   if (deferDetails) checks.push({ tone: "warn", text: "Preço, alimentação e ocupação serão preenchidos no check-in" });
   if (missing.length > 0) checks.push({ tone: "warn", text: `Falta ${missing.join(", ")}` });

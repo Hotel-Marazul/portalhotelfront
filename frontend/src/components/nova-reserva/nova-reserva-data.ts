@@ -138,7 +138,14 @@ export interface AvailableRoom {
   categoryId?: string;
   couplePrice?: number | null;
   price?: number;
+  /** Colchões extras que o grupo precisa neste quarto (preenchido por groupRooms). */
+  extraBeds?: number;
 }
+
+/** Pessoas além da capacidade do quarto, em colchão extra (igual ao backend). */
+export const EXTRA_BED_LIMIT = 2;
+
+export const extraBedsLabel = (count: number) => `+${count} ${count === 1 ? "colchão" : "colchões"}`;
 
 export interface RoomGroup {
   key: string;
@@ -187,11 +194,14 @@ export const roomLabel = (room: AvailableRoom) => room.displayNumber ?? String(r
 
 /**
  * Agrupa os quartos livres por categoria e separa os que não comportam o grupo,
- * pelo mesmo critério do backend (`capacity >= guestCount`).
+ * pelo mesmo critério do backend (`capacity + EXTRA_BED_LIMIT >= guestCount`).
+ * Quarto que só comporta com colchão leva `extraBeds`.
  */
 export function groupRooms(rooms: AvailableRoom[], guestCount: number, categoryNames: Record<string, string> = {}) {
-  const fits = rooms.filter((room) => room.capacity >= guestCount);
-  const excluded = rooms.filter((room) => room.capacity < guestCount).sort((a, b) => a.number - b.number);
+  const fits = rooms
+    .filter((room) => room.capacity + EXTRA_BED_LIMIT >= guestCount)
+    .map((room) => guestCount > room.capacity ? { ...room, extraBeds: guestCount - room.capacity } : room);
+  const excluded = rooms.filter((room) => room.capacity + EXTRA_BED_LIMIT < guestCount).sort((a, b) => a.number - b.number);
   const groups = new Map<string, RoomGroup>();
   for (const room of [...fits].sort((a, b) => a.number - b.number)) {
     const key = room.categoryId ?? room.type;
@@ -212,14 +222,14 @@ export function groupRooms(rooms: AvailableRoom[], guestCount: number, categoryN
 
 const joinPt = (items: string[]) => items.length === 1 ? items[0] : `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`;
 
-/** "O 102 não aparece porque comporta só 2 pessoas." — uma frase por capacidade. */
+/** "O 102 não aparece porque comporta só 2 pessoas, mais 2 em colchão." — uma frase por capacidade. */
 export function excludedRoomsMessage(excluded: AvailableRoom[]): string {
   const byCapacity = new Map<number, AvailableRoom[]>();
   for (const room of excluded) byCapacity.set(room.capacity, [...(byCapacity.get(room.capacity) ?? []), room]);
   return [...byCapacity.entries()]
     .sort(([a], [b]) => a - b)
     .map(([capacity, rooms]) => {
-      const people = `${capacity} ${capacity === 1 ? "pessoa" : "pessoas"}`;
+      const people = `${capacity} ${capacity === 1 ? "pessoa" : "pessoas"}, mais ${EXTRA_BED_LIMIT} em colchão`;
       return rooms.length === 1
         ? `O ${roomLabel(rooms[0])} não aparece porque comporta só ${people}.`
         : `Os quartos ${joinPt(rooms.map(roomLabel))} não aparecem porque comportam só ${people}.`;
