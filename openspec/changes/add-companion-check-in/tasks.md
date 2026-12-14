@@ -4,5 +4,5 @@
 - [x] 3. Atualizar `.mente/dominio/reservas-regras-negocio.md`.
 
 ## Entrega
-- [ ] 4. Rodar `openspec-observe` e `openspec-verify`.
+- [x] 4. Rodar `openspec-observe` e `openspec-verify`.
 - [ ] 5. Publicar em produção.

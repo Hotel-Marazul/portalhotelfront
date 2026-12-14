@@ -1,4 +1,34 @@
-# Verificação — add-companion-check-in
+# Verificação: add-companion-check-in
+
+Data: 2026-12-14 · Commit: d48cf83
+
+## Resultado
+APROVADA COM RESSALVAS: todos os cenários estão implementados e testados. A ressalva é que a autorização conferida fica só nas colunas do acompanhante (ver Observabilidade).
+
+## Requisitos
+| Requisito / cenário | Onde | Teste | Status |
+|---|---|---|---|
+| Identificação no check-in: nome, nascimento, CPF ou documento | `backend/src/modules/reservations/companions.ts:126`, `reservations.routes.ts:1866` | `tests/integration/companion-check-in.test.ts` | ✅ |
+| Idade pelo nascimento na data de entrada (cotação = gravação) | `companions.ts:70,88`, cotação/criação/PUT em `reservations.routes.ts` | `companion-check-in.test.ts` (cotação com 30 informado e nascimento de 5 anos) | ✅ |
+| Cenário: família com diária manual (total igual) | `utils/reservation.ts` (manual sem adicionais) | `companion-check-in.test.ts`: 2700 antes e depois | ✅ |
+| Cenário: criança sem documento bloqueia | `companions.ts:126` | `companion-check-in.test.ts` (/CPF ou outro documento de Lia/) | ✅ |
+| CPF mascarado e mantido ao reenviar mascarado | `companions.ts` (MASKED_CPF_PATTERN), DTO em `reservations.routes.ts` | `companion-check-in.test.ts` (DB guarda 52998224725) | ✅ |
+| Menores (ECA): vínculo obrigatório | `companions.ts:126` | `companion-check-in.test.ts` (/vínculo de Teo/) | ✅ |
+| Cenário: neto com os avós, autorização não conferida | idem | `companion-check-in.test.ts` (/autorização dos pais de Lia/), quem conferiu = "Recepção Teste" | ✅ |
+| Cenário: filho do titular passa sem autorização | idem | `deferred-companion-names.test.ts` (child_of_holder) | ✅ |
+| Hospedada: quem já estava continua editável | `reservations.routes.ts:1589` | `companion-check-in.test.ts` (legacy PUT 200) | ✅ |
+| Tela: campos e aba Hóspedes ao barrar | `frontend/src/components/reservations/GuestListEditor.tsx:135`, `ReservationDrawer.tsx`, `app/dashboard/page.tsx` | `frontend/tests/acompanhantes-data.test.mjs` | ✅ (sem teste visual) |
+
+## Testes executados
+- `cd backend && npm run build` → passou
+- `cd backend && npm test` → passou (152 testes)
+- `cd backend && npm run test:integration:db` → passou (55/55 arquivos), no commit 45508be; depois dele mudou só o log do CEP, coberto por teste unitário
+- `cd frontend && npm run lint && npm run test:reservation` → passou (195 testes)
+- `openspec validate <change> --strict` e `node scripts/openspec-audit.mjs <change>` → válida, 0 falhas, 0 avisos
+
+## Ressalvas
+- A autorização conferida (quem e quando) fica só nas colunas do acompanhante, não em `reservation_events`.
+- A tela não foi conferida no navegador. Só a lógica pura tem teste.
 
 ## Observabilidade
 Resultado: OK COM RESSALVAS
