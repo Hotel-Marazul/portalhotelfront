@@ -31,8 +31,9 @@ APROVADA COM RESSALVAS. Todos os cenários estão implementados e as regras do b
 ## Ressalvas
 - O balão e o modal pré-preenchido não foram abertos no navegador.
 - Recusar preço e escolher a ferramenta certa dependem do modelo; a trava de "R$" no backend segura o pior caso.
-- Em produção o assistente depende do `OPENAI_API_KEY` que já está no `.env.production` da VPS (o mesmo do WhatsApp). Se não estiver, o balão aparece e responde com erro; `ASSISTANT_ENABLED` no `docker-compose.prod.yaml` desliga.
+- Em produção o assistente depende do `OPENAI_API_KEY` que já está no `.env.production` da VPS (o mesmo do WhatsApp). Se não estiver, o balão aparece e responde com erro. Desligar exige commit trocando `ASSISTANT_ENABLED` no `docker-compose.prod.yaml`, pipeline e deploy manual.
 - Tarefa 6 (publicar) em aberto.
+- Depois da verificação, cbb912d tirou o saldo a pagar das reservas canceladas na busca (com teste).
 
 ## Observabilidade
 Resultado: OK COM RESSALVAS
