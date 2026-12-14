@@ -141,3 +141,11 @@ test('CEP: máscara, 8 dígitos, preenchimento e quem mora fora do Brasil', asyn
   assert.deepEqual([abroad.cep, abroad.state, abroad.country, abroad.livesAbroad], ['', '', 'Argentina', true]);
   assert.deepEqual(validateClientForm({ ...base, livesAbroad: true, state: 'Buenos Aires' }), {});
 });
+
+test('summary labels each paying companion with age and the rule range', async () => {
+  const { additionalGuestLabel } = await import('../src/components/nova-reserva/nova-reserva-data.ts');
+  assert.deepEqual(additionalGuestLabel({ name: 'Ana', age: 10, rule: { minAge: 6, maxAge: 11 } }, 0), { title: 'Ana · 10 anos', range: '6 a 11 anos' });
+  assert.deepEqual(additionalGuestLabel({ name: ' ', age: 1, rule: { minAge: 0, maxAge: 2 } }, 2), { title: 'Acompanhante 3 · 1 ano', range: '0 a 2 anos' });
+  assert.deepEqual(additionalGuestLabel({ name: 'João', age: 40, rule: { minAge: 12, maxAge: 120 } }, 0), { title: 'João · 40 anos', range: '12+ anos' });
+  assert.deepEqual(additionalGuestLabel({ name: 'Bia', age: null, rule: null }, 0), { title: 'Bia', range: '' });
+});

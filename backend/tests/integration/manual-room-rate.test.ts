@@ -67,6 +67,16 @@ test("diária manual é o total do quarto, com e sem tarifa especial, e se mant�
     });
     assert.equal(quote.status, 200, JSON.stringify(quote.body));
     assert.equal((quote.body as unknown as { pricing: Pricing }).pricing.totalPrice, (600 + 160) * 3);
+    const lines = (quote.body as unknown as { additionalGuests: Array<{ amount: number; basis: string }> }).additionalGuests;
+    assert.deepEqual(lines.map((line) => [line.amount, line.basis]), [[80, "per_daily"], [80, "per_daily"]]);
+
+    // Diária manual já é o total do quarto: sem linha por criança.
+    const manualQuote = await call("/reservations/quote", "POST", {
+      clientId, roomId, checkInDate: "2039-12-20", checkOutDate: "2039-12-23", guests: family, ...dailyPlan,
+      dailyRateOverride: 900, priceOverrideReason: "Folha do hotel"
+    });
+    assert.equal(manualQuote.status, 200, JSON.stringify(manualQuote.body));
+    assert.deepEqual((manualQuote.body as unknown as { additionalGuests: unknown[] }).additionalGuests, []);
 
     // Sem motivo, recusa.
     const noReason = await call("/reservations", "POST", {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { calculateNights, calculateReservationPricing, formatHotelDate, resolveReservationStayPeriod } from "./reservation.js";
+import { additionalGuestCharges, calculateNights, calculateReservationPricing, formatHotelDate, resolveReservationStayPeriod } from "./reservation.js";
 
 const pricingRules = [
   {
@@ -153,4 +153,30 @@ test("rejeita adicional pago sem regra de idade", () => {
       }),
     /regra de preço/i
   );
+});
+
+test("cada acompanhante mostra o valor da própria regra, e a soma é a do total", () => {
+  const rules = [
+    { id: "bebe", name: "0 a 2 anos", description: "", minAge: 0, maxAge: 2, price: 0, halfBoardPrice: 0 },
+    { id: "pequena", name: "3 a 5 anos", description: "", minAge: 3, maxAge: 5, price: 30, halfBoardPrice: 50 },
+    { id: "crianca", name: "6 a 11 anos", description: "", minAge: 6, maxAge: 11, price: 80, halfBoardPrice: 100 },
+    { id: "taxa", name: "Taxa de berço", description: "", minAge: 0, maxAge: 2, price: 40, billingBasis: "per_stay" as const }
+  ];
+  const guest = (name: string, age: number | null, pricingRuleId: string | null) => ({ id: name, reservationId: "", name, age, pricingRuleId });
+  const guests = [guest("Marido", 40, null), guest("Ana", 10, "crianca"), guest("Pedro", 4, "pequena"), guest("Bia", 1, "bebe")];
+
+  const charges = additionalGuestCharges(guests, rules);
+  assert.deepEqual(charges.map((c) => [c.name, c.included, c.amount, c.rule?.minAge, c.rule?.maxAge]), [
+    ["Marido", true, 0, undefined, undefined], ["Ana", false, 80, 6, 11], ["Pedro", false, 30, 3, 5], ["Bia", false, 0, 0, 2]
+  ]);
+  assert.deepEqual(additionalGuestCharges(guests, rules, "half_board").map((c) => c.amount), [0, 100, 50, 0]);
+
+  const pricing = calculateReservationPricing({ checkInDate: "2027-01-05", checkOutDate: "2027-01-08", guests, pricingRules: rules,
+    singlePrice: 300, couplePrice: 400 });
+  assert.equal(pricing.additionalDailyTotal, 110);
+  assert.equal(pricing.totalPrice, (400 + 110) * 3);
+
+  const withStayFee = additionalGuestCharges([guest("Bia", 1, "taxa")], rules);
+  assert.equal(withStayFee[0].basis, "per_stay");
+  assert.equal(withStayFee[0].amount, 40);
 });

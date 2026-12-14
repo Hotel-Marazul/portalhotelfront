@@ -10,6 +10,7 @@ import { validate } from "../../middlewares/validate.js";
 import { requireRole } from "../../middlewares/require-role.js";
 import { HttpError } from "../../utils/http-error.js";
 import {
+  additionalGuestCharges,
   calculateReservationPricing,
   formatHotelDate,
   HOTEL_TIMEZONE,
@@ -980,13 +981,21 @@ reservationsRouter.post(
       existing: existingRows[0]
     });
 
+    // Linha a linha dos adicionais para o resumo. Só quando bate com o total calculado
+    // (diária manual já inclui todos; um preço preservado de antes pode ter outra conta).
+    const charges = pricing.priceSource === "manual" ? [] : additionalGuestCharges(guests, pricingRules, pricing.mealPlan);
+    const sum = (basis: "per_daily" | "per_stay") =>
+      Math.round(charges.filter((charge) => !charge.included && charge.basis === basis).reduce((total, charge) => total + charge.amount, 0) * 100) / 100;
+    const chargesMatch = sum("per_daily") === pricing.additionalDailyTotal && sum("per_stay") === (pricing.additionalStayTotal ?? 0);
+
     res.json({
       roomId: room.id,
       clientId: req.body.clientId,
       checkInDate: stayPeriod.checkInDate.toISOString(),
       checkOutDate: stayPeriod.checkOutDate.toISOString(),
       totalGuestCount: guests.length + 1,
-      pricing
+      pricing,
+      additionalGuests: chargesMatch ? charges.filter((charge) => !charge.included) : []
     });
   })
 );

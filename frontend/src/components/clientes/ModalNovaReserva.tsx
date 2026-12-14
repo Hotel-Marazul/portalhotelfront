@@ -602,6 +602,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
           } : undefined}
           rows={summaryRows}
           pricing={quote.pricing}
+          additionalGuests={quote.additionalGuests}
           pricingPending={!deferDetails && quote.pending}
           pricingError={quote.error}
           detailsPending={deferDetails}

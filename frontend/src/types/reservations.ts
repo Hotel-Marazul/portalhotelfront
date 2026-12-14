@@ -80,6 +80,15 @@ export interface ReservationPricingDto {
   overrideReason?: string;
 }
 
+/** Linha do resumo: quanto um acompanhante paga pela regra de idade (cotação). */
+export interface AdditionalGuestChargeDto {
+  name: string;
+  age: number | null;
+  rule: { name: string; minAge: number; maxAge: number } | null;
+  amount: number;
+  basis: "per_daily" | "per_stay";
+}
+
 export interface PricingRule {
   id: string;
   name: string;

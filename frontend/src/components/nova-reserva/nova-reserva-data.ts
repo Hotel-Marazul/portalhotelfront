@@ -389,3 +389,13 @@ export function newReservationFromQuery(params: { get(name: string): string | nu
     ...(datesOk && room && QUERY_UUID.test(room) ? { roomId: room } : {})
   };
 }
+
+/** "Ana · 10 anos" e a faixa da regra "(6 a 11 anos)", para o resumo da Nova reserva. */
+export function additionalGuestLabel(guest: { name: string; age: number | null; rule: { minAge: number; maxAge: number } | null }, index: number) {
+  const name = guest.name.trim() || `Acompanhante ${index + 1}`;
+  const age = guest.age === null ? "" : ` · ${guest.age} ${guest.age === 1 ? "ano" : "anos"}`;
+  const rule = guest.rule
+    ? guest.rule.maxAge >= 99 ? `${guest.rule.minAge}+ anos` : `${guest.rule.minAge} a ${guest.rule.maxAge} anos`
+    : "";
+  return { title: `${name}${age}`, range: rule };
+}

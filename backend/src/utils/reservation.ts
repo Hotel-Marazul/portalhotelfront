@@ -263,6 +263,41 @@ export function includedCompanionIndex(guests: Pick<ReservationGuest, "age">[]):
   return guests.findIndex((guest) => guest.age !== null && guest.age >= COUPLE_MIN_AGE);
 }
 
+export interface AdditionalGuestCharge {
+  name: string;
+  age: number | null;
+  /** Completa a diária de casal: não paga à parte. */
+  included: boolean;
+  rule: { name: string; minAge: number; maxAge: number } | null;
+  /** Valor por diária (ou por hospedagem, em `per_stay`); 0 quando não paga. */
+  amount: number;
+  basis: "per_daily" | "per_stay";
+}
+
+/**
+ * Quanto cada acompanhante paga, pela regra de idade e pela alimentação. É a mesma conta
+ * que `calculateReservationPricing` soma, e o resumo da Nova reserva mostra linha a linha.
+ */
+export function additionalGuestCharges(
+  guests: ReservationGuest[],
+  pricingRules: PricingRule[],
+  mealPlan?: "breakfast" | "half_board"
+): AdditionalGuestCharge[] {
+  const included = includedCompanionIndex(guests);
+  return guests.map((guest, index) => {
+    const paid = index !== included;
+    const rule = validateGuestPricingRule(guest, pricingRules, paid);
+    // `price` é o valor com café; com meia pensão vale `halfBoardPrice` quando cadastrado.
+    const rulePrice = rule ? (mealPlan === "half_board" ? rule.halfBoardPrice ?? rule.price : rule.price) : 0;
+    const amount = paid && rule ? ensureMoney(rulePrice, "O preço da regra de idade", true) : 0;
+    return {
+      name: guest.name, age: guest.age, included: !paid,
+      rule: rule ? { name: rule.name, minAge: rule.minAge, maxAge: rule.maxAge } : null,
+      amount, basis: rule?.billingBasis === "per_stay" ? "per_stay" : "per_daily"
+    };
+  });
+}
+
 /**
  * Calcula a precificação completa de uma reserva.
  *
@@ -305,17 +340,11 @@ export function calculateReservationPricing(input: ReservationPricingInput): Res
 
   let additionalDailyTotal = 0;
   let additionalStayTotal = 0;
-  for (const [index, guest] of input.guests.entries()) {
-    const paid = index !== included;
-    const rule = validateGuestPricingRule(guest, input.pricingRules, paid);
-    // A ocupação continua registrada e validada, mas o valor manual já inclui todos.
-    if (paid && rule && !manual) {
-      // `price` é o valor com café; com meia pensão vale `halfBoardPrice` quando cadastrado.
-      const rulePrice = input.mealPlan === "half_board" ? rule.halfBoardPrice ?? rule.price : rule.price;
-      const amount = ensureMoney(rulePrice, "O preço da regra de idade", true);
-      if (rule.billingBasis === "per_stay") additionalStayTotal += amount;
-      else additionalDailyTotal += amount;
-    }
+  // A ocupação continua registrada e validada, mas o valor manual já inclui todos.
+  for (const charge of additionalGuestCharges(input.guests, input.pricingRules, input.mealPlan)) {
+    if (manual || charge.included) continue;
+    if (charge.basis === "per_stay") additionalStayTotal += charge.amount;
+    else additionalDailyTotal += charge.amount;
   }
 
   additionalDailyTotal = roundMoney(additionalDailyTotal);

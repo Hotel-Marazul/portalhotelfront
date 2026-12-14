@@ -1,13 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { ReservationPricingDto } from "../../types/reservations";
+import type { AdditionalGuestChargeDto, ReservationPricingDto } from "../../types/reservations";
+import { additionalGuestLabel } from "./nova-reserva-data";
 import { formatCurrency } from "../../utils/format";
 import { cx } from "../ui/cx";
 
 interface ReservationSummaryProps {
   rows: Array<{ label: string; value: ReactNode }>;
   pricing: ReservationPricingDto | null;
+  /** Valor de cada acompanhante que paga à parte, como o backend calculou. */
+  additionalGuests?: AdditionalGuestChargeDto[];
   pricingPending: boolean;
   pricingError: string | null;
   detailsPending?: boolean;
@@ -20,7 +23,7 @@ interface ReservationSummaryProps {
 const RATE_LABEL = { single: "solteiro", couple: "casal" } as const;
 
 // Tudo que aparece em valores vem do `quote` do backend.
-export default function ReservationSummary({ rows, pricing, pricingPending, pricingError, detailsPending = false, checks, groupTotals, children }: ReservationSummaryProps) {
+export default function ReservationSummary({ rows, pricing, additionalGuests = [], pricingPending, pricingError, detailsPending = false, checks, groupTotals, children }: ReservationSummaryProps) {
   const groupTotal = groupTotals && groupTotals.lines.every((line) => line.total !== null)
     ? groupTotals.lines.reduce((sum, line) => sum + (line.total ?? 0), 0)
     : null;
@@ -41,34 +44,9 @@ export default function ReservationSummary({ rows, pricing, pricingPending, pric
           <p role="alert" className="m-0 text-[13px] text-danger">{pricingError}</p>
         ) : pricing ? (
           <>
-            <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-[13px]">
-              <dt className="text-fg-2">
-                {pricing.ratePlan?.billingMode === "package" ? `Pacote ${pricing.ratePlan.name}` : pricing.priceSource === "manual" ? "Diária total do quarto" : <>Diária {RATE_LABEL[pricing.rateType]}</>} · <span className="font-mono">{pricing.nights}</span> {pricing.nights === 1 ? "noite" : "noites"}
-              </dt>
-              <dd className="m-0 text-right font-mono">{formatCurrency(pricing.dailyRate ?? pricing.baseTotal ?? 0)}</dd>
-              {pricing.additionalDailyTotal > 0 && (
-                <>
-                  <dt className="text-fg-2">Adicionais por diária</dt>
-                  <dd className="m-0 text-right font-mono">{formatCurrency(pricing.additionalDailyTotal)}</dd>
-                </>
-              )}
-              {(pricing.additionalStayTotal ?? 0) > 0 && (
-                <>
-                  <dt className="text-fg-2">Taxas por hospedagem</dt>
-                  <dd className="m-0 text-right font-mono">{formatCurrency(pricing.additionalStayTotal)}</dd>
-                </>
-              )}
-              {pricing.discountAmount > 0 && (
-                <>
-                  <dt className="text-fg-2">Subtotal</dt>
-                  <dd className="m-0 text-right font-mono">{formatCurrency(pricing.subtotal)}</dd>
-                  <dt className="text-fg-2">Desconto</dt>
-                  <dd className="m-0 text-right font-mono">− {formatCurrency(pricing.discountAmount)}</dd>
-                </>
-              )}
-            </dl>
+            <PricingLines pricing={pricing} additionalGuests={additionalGuests} />
             <div className="flex items-baseline justify-between gap-3 border-t border-rule pt-2">
-              <span className="text-sm font-medium">{groupTotals ? "Total do quarto 1" : "Total"}</span>
+              <span className="text-sm font-medium">{groupTotals ? "Total do quarto 1" : "Total da estadia"}</span>
               <span className={cx("font-mono font-medium", groupTotals ? "text-[15px]" : "text-[22px]")}>{formatCurrency(pricing.totalPrice)}</span>
             </div>
           </>
@@ -109,5 +87,61 @@ export default function ReservationSummary({ rows, pricing, pricingPending, pric
 
       {children}
     </aside>
+  );
+}
+
+const Row = ({ label, value, className }: { label: ReactNode; value: ReactNode; className?: string }) => (
+  <>
+    <dt className={cx("text-fg-2", className)}>{label}</dt>
+    <dd className={cx("m-0 text-right font-mono", className)}>{value}</dd>
+  </>
+);
+
+/**
+ * Diária, cada acompanhante que paga à parte com o valor da regra de idade, o total da
+ * diária e o total das noites. Sem a lista (diária manual, preço antigo), as somas.
+ */
+function PricingLines({ pricing, additionalGuests }: { pricing: ReservationPricingDto; additionalGuests: AdditionalGuestChargeDto[] }) {
+  const nightsLabel = `${pricing.nights} ${pricing.nights === 1 ? "noite" : "noites"}`;
+  const isPackage = pricing.ratePlan?.billingMode === "package";
+  const daily = additionalGuests.filter((guest) => guest.basis === "per_daily");
+  const perStay = additionalGuests.filter((guest) => guest.basis === "per_stay");
+  const baseLabel = isPackage ? `Pacote ${pricing.ratePlan!.name}` : pricing.priceSource === "manual" ? "Diária total do quarto" : `Diária ${RATE_LABEL[pricing.rateType]}`;
+  const dailyTotal = pricing.dailyRate === null ? null : pricing.dailyRate + pricing.additionalDailyTotal;
+  const guestLine = (guest: AdditionalGuestChargeDto, index: number) => {
+    const label = additionalGuestLabel(guest, index);
+    return <Row key={`${guest.basis}-${index}`} className="pl-3"
+      label={<>{label.title}{label.range && <span className="text-[11px] text-fg-3"> ({label.range})</span>}</>}
+      value={guest.amount > 0 ? formatCurrency(guest.amount) : <span className="font-sans text-fg-3">sem cobrança</span>} />;
+  };
+
+  return (
+    <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-[13px]">
+      <Row label={isPackage ? <>{baseLabel} · {nightsLabel}</> : baseLabel} value={formatCurrency(pricing.dailyRate ?? pricing.baseTotal ?? 0)} />
+      {daily.length > 0 ? (
+        <>
+          <dt className="font-semibold text-fg">Adicionais por diária</dt><dd className="m-0" />
+          {daily.map(guestLine)}
+        </>
+      ) : pricing.additionalDailyTotal > 0 && <Row label="Adicionais por diária" value={formatCurrency(pricing.additionalDailyTotal)} />}
+      {dailyTotal !== null ? (
+        <>
+          {pricing.additionalDailyTotal > 0 && <Row label="Total da diária" value={formatCurrency(dailyTotal)} className="border-t border-border-soft pt-1.5 font-semibold text-fg" />}
+          <Row label={`× ${nightsLabel}`} value={formatCurrency(dailyTotal * pricing.nights)} />
+        </>
+      ) : pricing.additionalDailyTotal > 0 && <Row label={`Adicionais × ${nightsLabel}`} value={formatCurrency(pricing.additionalDailyTotal * pricing.nights)} />}
+      {perStay.length > 0 ? (
+        <>
+          <dt className="font-semibold text-fg">Taxas por hospedagem</dt><dd className="m-0" />
+          {perStay.map(guestLine)}
+        </>
+      ) : (pricing.additionalStayTotal ?? 0) > 0 && <Row label="Taxas por hospedagem" value={formatCurrency(pricing.additionalStayTotal)} />}
+      {pricing.discountAmount > 0 && (
+        <>
+          <Row label="Subtotal" value={formatCurrency(pricing.subtotal)} />
+          <Row label="Desconto" value={`− ${formatCurrency(pricing.discountAmount)}`} />
+        </>
+      )}
+    </dl>
   );
 }

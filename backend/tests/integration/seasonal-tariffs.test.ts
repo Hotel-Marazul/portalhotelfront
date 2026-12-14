@@ -49,6 +49,9 @@ test("tarifas sazonais: cotação, gravação, replay, snapshot e WhatsApp no Po
         assert.equal(quote.body.pricing.totalPrice, (mealPlan === "breakfast" ? category.breakfast : category.halfBoard) * 5 + 100);
         assert.equal(quote.body.pricing.additionalStayTotal, 100);
         assert.equal(quote.body.pricing.additionalDailyTotal, 0);
+        // Resumo linha a linha: o adulto completa o casal; a criança de 4 anos paga a taxa por hospedagem.
+        assert.deepEqual(quote.body.additionalGuests.map((g: { name: string; age: number; amount: number; basis: string; rule: { minAge: number; maxAge: number } }) =>
+          [g.name, g.age, g.amount, g.basis, g.rule.minAge, g.rule.maxAge]), [["Criança", 4, 100, "per_stay", 3, 5]]);
       }
     }
     const standard = categories[2];
