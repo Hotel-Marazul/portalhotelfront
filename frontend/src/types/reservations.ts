@@ -86,6 +86,14 @@ export interface ReservationDto {
   };
   totalPrice?: number | null;
   notes?: string;
+  bookingGroupId?: string | null;
+  /** Quartos reservados juntos para o mesmo hóspede (só no detalhe). */
+  group?: {
+    id: string;
+    totalPrice: number;
+    balanceDue: number;
+    reservations: Array<{ id: string; roomLabel: string; status: ReservationStatus; totalPrice: number; balanceDue: number }>;
+  } | null;
   pricing?: ReservationPricingDto | null;
   room?: {
     displayNumber?: string;

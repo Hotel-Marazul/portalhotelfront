@@ -336,3 +336,8 @@ A seleção `?c=` muda apenas o painel da conversa, cuja chave continua isolando
 ## Assistente — pareamento de modelo e raciocínio (2026-10-31)
 
 Após reproduzir o 400 unsupported_parameter em reasoning.effort, o assistente passou a reutilizar o cliente padrão do WhatsApp para manter modelo e raciocínio coerentes. O usuário confirmou gpt-5.6-luna/medium. O contexto passou a identificar a conversa aberta e consultar somente sua leitura estruturada, com fonte validada e sem mensagens brutas ou detalhes financeiros. A consulta real pelo serviço de aplicação retornou resposta e fonte; o aceite visual permanece separado.
+
+
+## Vários quartos para o mesmo hóspede (2026-12-14)
+
+Grupo de quartos é um conjunto de reservas comuns com o mesmo `reservations.booking_group_id`, sem tabela própria. `POST /api/reservations/group` cria uma reserva por quarto numa única transação, reaproveitando `createReservationInTransaction` (a mesma função do `POST /api/reservations`): todas ou nenhuma. As travas consultivas dos quartos são pegas em ordem de id antes de criar, para dois grupos simultâneos não se travarem. O id do grupo e as chaves de idempotência de cada reserva são derivados (hash) da chave do pedido, então repetir o pedido devolve as mesmas reservas e mudar o conteúdo dá 409. Pagamento, consumo, check-in e cancelamento continuam por reserva (decisão do usuário); o detalhe traz `group` com os quartos, totais e saldos somados. Change `add-multi-room-booking`.

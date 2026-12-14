@@ -12,13 +12,18 @@ interface ReservationSummaryProps {
   pricingError: string | null;
   detailsPending?: boolean;
   checks: Array<{ tone: "ok" | "warn"; text: string }>;
+  /** Vários quartos: total de cada um e do grupo. O detalhe acima é o do quarto 1. */
+  groupTotals?: { lines: Array<{ label: string; total: number | null }> };
   children?: ReactNode;
 }
 
 const RATE_LABEL = { single: "solteiro", couple: "casal" } as const;
 
 // Tudo que aparece em valores vem do `quote` do backend.
-export default function ReservationSummary({ rows, pricing, pricingPending, pricingError, detailsPending = false, checks, children }: ReservationSummaryProps) {
+export default function ReservationSummary({ rows, pricing, pricingPending, pricingError, detailsPending = false, checks, groupTotals, children }: ReservationSummaryProps) {
+  const groupTotal = groupTotals && groupTotals.lines.every((line) => line.total !== null)
+    ? groupTotals.lines.reduce((sum, line) => sum + (line.total ?? 0), 0)
+    : null;
   return (
     <aside aria-labelledby="nova-reserva-resumo" className="flex flex-col gap-4 rounded-block bg-bg p-4 md:min-h-0 md:overflow-y-auto md:rounded-none md:border-l md:border-rule md:p-5">
       <h2 id="nova-reserva-resumo" className="m-0 text-[15px] font-semibold">Resumo</h2>
@@ -63,8 +68,8 @@ export default function ReservationSummary({ rows, pricing, pricingPending, pric
               )}
             </dl>
             <div className="flex items-baseline justify-between gap-3 border-t border-rule pt-2">
-              <span className="text-sm font-medium">Total</span>
-              <span className="font-mono text-[22px] font-medium">{formatCurrency(pricing.totalPrice)}</span>
+              <span className="text-sm font-medium">{groupTotals ? "Total do quarto 1" : "Total"}</span>
+              <span className={cx("font-mono font-medium", groupTotals ? "text-[15px]" : "text-[22px]")}>{formatCurrency(pricing.totalPrice)}</span>
             </div>
           </>
         ) : detailsPending ? (
@@ -73,6 +78,23 @@ export default function ReservationSummary({ rows, pricing, pricingPending, pric
           <p className="m-0 text-[13px] text-fg-3">{pricingPending ? "Calculando…" : "O total aparece quando cliente, datas e quarto estiverem escolhidos."}</p>
         )}
       </div>
+
+      {groupTotals && (
+        <div className="flex flex-col gap-1.5 border-t border-border-soft pt-3">
+          <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-[13px]">
+            {groupTotals.lines.map((line, index) => (
+              <div key={`${line.label}-${index}`} className="contents">
+                <dt className="text-fg-2">{line.label}</dt>
+                <dd className="m-0 text-right font-mono">{line.total === null ? "—" : formatCurrency(line.total)}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex items-baseline justify-between gap-3 border-t border-rule pt-2">
+            <span className="text-sm font-medium">Total dos {groupTotals.lines.length} quartos</span>
+            <span className="font-mono text-[22px] font-medium">{groupTotal === null ? "—" : formatCurrency(groupTotal)}</span>
+          </div>
+        </div>
+      )}
 
       {checks.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-[13px]">

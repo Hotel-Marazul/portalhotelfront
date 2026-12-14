@@ -92,6 +92,13 @@ de idade continuam registradas e validadas). Vale com ou sem tarifa especial; no
 pacote, o valor manual é o total do pacote, mantidas as datas e o mínimo de
 noites. O motivo do ajuste é obrigatório. Decisão de 14/12/2026, change
 `manual-rate-as-room-total`.
+
+Vários quartos para o mesmo hóspede e o mesmo período são reservados juntos na
+nova reserva ("Adicionar outro quarto"): cada quarto tem ocupação, alimentação,
+tarifa e preço próprios e vira uma reserva, ligada às outras pelo grupo. Todas são
+criadas ou nenhuma. Cada uma tem a própria conta, check-in e cancelamento; o
+detalhe mostra os quartos do grupo e o total e o saldo somados. Reserva parcial
+não entra em grupo. Decisão de 14/12/2026, change `add-multi-room-booking`.
 A regra de preço de cada adicional pago precisa existir e ser compatível com a
 idade.
 

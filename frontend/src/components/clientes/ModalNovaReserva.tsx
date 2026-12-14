@@ -4,7 +4,7 @@ import RatePlanSelect, { type RatePlanSelection } from "../categorias/RatePlanSe
 import { useCachedFetch } from "../../hooks/useCachedFetch";
 import type { RatePlan } from "../../types/rate-plans";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, Loader2, Sparkles } from "lucide-react";
+import { BedDouble, ChevronDown, Loader2, Sparkles } from "lucide-react";
 import apiClient from "../../services/api";
 import { useReservationQuote } from "../../hooks/useReservationQuote";
 import { calculateNights, formatNights, formatStayPeriod } from "../../utils/format";
@@ -28,6 +28,8 @@ import ClientPicker, { type PickedClient } from "../nova-reserva/ClientPicker";
 import PartyEditor, { type AgeRule } from "../nova-reserva/PartyEditor";
 import RoomPicker from "../nova-reserva/RoomPicker";
 import ReservationSummary from "../nova-reserva/ReservationSummary";
+import ExtraRoomBlock, { emptyExtraRoom, extraRoomPayload, type ExtraRoom } from "../nova-reserva/ExtraRoomBlock";
+import type { ReservationPricingDto } from "../../types/reservations";
 import {
   ADULT_AGE,
   INCLUDED_COMPANIONS,
@@ -114,6 +116,12 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
   const [adjustment, setAdjustment] = useState<PriceAdjustment>(EMPTY_ADJUSTMENT);
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [notes, setNotes] = useState("");
+  // Quartos a mais do mesmo hóspede e período: viram reservas ligadas no mesmo grupo.
+  const [extraRooms, setExtraRooms] = useState<ExtraRoom[]>([]);
+  const [extraPricing, setExtraPricing] = useState<Record<string, { pricing: ReservationPricingDto | null; error: string | null }>>({});
+  const reportExtraPricing = useCallback((key: string, pricing: ReservationPricingDto | null, error: string | null) => {
+    setExtraPricing((current) => current[key]?.pricing === pricing && current[key]?.error === error ? current : { ...current, [key]: { pricing, error } });
+  }, []);
 
   const [pricingRules, setPricingRules] = useState<AgeRule[]>([]);
   const [rulesError, setRulesError] = useState<string | null>(null);
@@ -216,9 +224,10 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     };
   }, [open, checkIn, checkOut, datesError, availabilityRetryNonce]);
 
+  const extraRoomIds = useMemo(() => extraRooms.map((room) => room.roomId).filter(Boolean), [extraRooms]);
   const { groups, excluded } = useMemo(
-    () => groupRooms(availableRooms, deferDetails ? 1 : totalGuestCount, categoryNames),
-    [availableRooms, deferDetails, totalGuestCount, categoryNames]
+    () => groupRooms(availableRooms.filter((room) => !extraRoomIds.includes(room.id)), deferDetails ? 1 : totalGuestCount, categoryNames),
+    [availableRooms, extraRoomIds, deferDetails, totalGuestCount, categoryNames]
   );
   const selectedRoom = groups.flatMap((group) => group.rooms).find((room) => room.id === roomId) ?? null;
   const selectedGroup = groups.find((group) => group.rooms.some((room) => room.id === roomId)) ?? null;
@@ -255,6 +264,8 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     setAdjustment(EMPTY_ADJUSTMENT);
     setAdjustOpen(false);
     setNotes("");
+    setExtraRooms([]);
+    setExtraPricing({});
     setAvailableRooms([]);
     setAvailabilityError(null);
     setAvailabilityCheckedAt(null);
@@ -263,7 +274,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
     setCreateIdempotencyKey(null);
     setCreateAttemptFingerprint(null);
     onClose();
-  }, [onClose, setMealPlan, setRatePlan, setDeferDetails, setRoomId, setAdjustment, setAdjustOpen, setNotes, setRoomTakenMessage, setSubmitError]);
+  }, [onClose, setMealPlan, setRatePlan, setDeferDetails, setRoomId, setAdjustment, setAdjustOpen, setNotes, setExtraRooms, setExtraPricing, setRoomTakenMessage, setSubmitError]);
 
   // Confere de novo, com o tamanho real do grupo, logo antes de criar.
   const revalidateAvailability = async (): Promise<boolean> => {
@@ -293,8 +304,10 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
   const missing = [
     !selectedClient && "escolher o cliente",
     (!checkIn || !checkOut) && "informar entrada e saída",
-    !selectedRoom && "escolher o quarto"
+    !selectedRoom && "escolher o quarto",
+    ...extraRooms.map((room, index) => !room.roomId && `escolher o quarto ${index + 2}`)
   ].filter((item): item is string => Boolean(item));
+  const extrasPriced = extraRooms.every((room) => Boolean(extraPricing[room.key]?.pricing));
 
   const handleSubmit = async (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -322,6 +335,17 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
       setSubmitError(quote.error ?? "Aguarde o cálculo do total.");
       return;
     }
+    const extraBodies = extraRooms.map(extraRoomPayload);
+    const extraError = extraBodies.findIndex((item) => item.error !== null);
+    if (extraError >= 0) {
+      setSubmitError(`Quarto ${extraError + 2}: ${extraBodies[extraError].error}`);
+      return;
+    }
+    if (!extrasPriced) {
+      const pending = extraRooms.findIndex((room) => !extraPricing[room.key]?.pricing);
+      setSubmitError(`Quarto ${pending + 2}: ${extraPricing[extraRooms[pending].key]?.error ?? "aguarde o cálculo do total."}`);
+      return;
+    }
 
     setLoading(true);
     createSubmittingRef.current = true;
@@ -335,14 +359,30 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
       const payload = deferDetails
         ? { roomId, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, deferDetails: true, ...notesField }
         : { mealPlan, ...ratePlanFields, roomId, clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, guests, ...adjustmentFields, ...notesField };
+      // Grupo: o quarto 1 e os extras, criados juntos ou nenhum.
+      const groupPayload = extraRooms.length > 0 ? {
+        clientId: selectedClient.id, checkInDate: checkIn, checkOutDate: checkOut, ...notesField,
+        rooms: [
+          { roomId, mealPlan, ...ratePlanFields, guests, ...adjustmentFields },
+          ...extraBodies.flatMap((item) => item.error === null ? [item.body] : []),
+        ],
+      } : null;
       const attempt = getIdempotencyAttempt(
         createIdempotencyKey && createAttemptFingerprint
           ? { key: createIdempotencyKey, fingerprint: createAttemptFingerprint }
           : null,
-        payload,
+        groupPayload ?? payload,
       );
       setCreateIdempotencyKey(attempt.key);
       setCreateAttemptFingerprint(attempt.fingerprint);
+
+      if (groupPayload) {
+        await apiClient.post("/api/reservations/group", { ...groupPayload, idempotencyKey: attempt.key });
+        toast.success(`${groupPayload.rooms.length} reservas criadas no nome de ${selectedClient.fullName}.`);
+        onSuccess?.();
+        handleClose();
+        return;
+      }
 
       await apiClient.post("/api/Reservations", { ...payload, idempotencyKey: attempt.key });
 
@@ -427,7 +467,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
               )}
             </div>
             <label className="flex cursor-pointer items-start gap-2 text-[13px] text-fg-2">
-              <input type="checkbox" checked={deferDetails} disabled={loading} onChange={(event) => setDeferDetails(event.target.checked)} className="mt-0.5 accent-accent" />
+              <input type="checkbox" checked={deferDetails} disabled={loading} onChange={(event) => { setDeferDetails(event.target.checked); if (event.target.checked) setExtraRooms([]); }} className="mt-0.5 accent-accent" />
               <span>Reserva parcial: preencher ocupação, alimentação e preço no check-in</span>
             </label>
             {deferDetails ? (
@@ -443,7 +483,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
               id="nr-quarto"
               aside={deferDetails ? <span className="text-xs text-fg-3">Definida no check-in</span> : <Segmented label="Alimentação" value={mealPlan} onChange={setMealPlan} options={MEAL_PLANS} />}
             >
-              Quarto e alimentação
+              {extraRooms.length > 0 ? "Quarto 1" : "Quarto e alimentação"}
             </SectionTitle>
             {!deferDetails && <RatePlanSelect value={ratePlan} onChange={setRatePlan} checkIn={checkIn} checkOut={checkOut} mealPlan={mealPlan} categoryId={selectedRoom?.categoryId ?? undefined} disabled={loading} />}
             {roomTakenMessage && <p role="alert" className="m-0 text-[13px] font-medium text-danger">{roomTakenMessage}</p>}
@@ -495,6 +535,42 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
             </div>
           </details>}
 
+          {!deferDetails && extraRooms.map((extra, index) => (
+            <ExtraRoomBlock
+              key={extra.key}
+              index={index}
+              value={extra}
+              onChange={(next) => setExtraRooms((current) => current.map((item) => item.key === next.key ? next : item))}
+              onRemove={() => setExtraRooms((current) => current.filter((item) => item.key !== extra.key))}
+              onPricing={reportExtraPricing}
+              clientId={selectedClient?.id ?? null}
+              checkIn={checkIn}
+              checkOut={checkOut}
+              availableRooms={availableRooms}
+              takenRoomIds={[roomId, ...extraRooms.filter((item) => item.key !== extra.key).map((item) => item.roomId)].filter(Boolean)}
+              categoryNames={categoryNames}
+              categoryRates={categoryRates}
+              ratePlans={ratePlans.data ?? []}
+              pricingRules={pricingRules}
+              rulesError={rulesError}
+              roomStatus={roomStatus}
+              availabilityError={availabilityError}
+              onRetry={() => setAvailabilityRetryNonce((value) => value + 1)}
+              checkedAt={availabilityCheckedAt}
+              disabled={loading}
+            />
+          ))}
+          {!deferDetails && extraRooms.length < 9 && (
+            <div className="flex flex-col gap-1 border-t border-rule pt-3.5">
+              <Button variant="outline" size="sm" className="self-start" disabled={loading}
+                onClick={() => setExtraRooms((current) => [...current, emptyExtraRoom()])}>
+                <BedDouble aria-hidden="true" />
+                Adicionar outro quarto
+              </Button>
+              <p className="m-0 text-xs text-fg-3">Mesmo hóspede e mesmas datas. Cada quarto vira uma reserva, com a própria conta, ligadas no mesmo grupo.</p>
+            </div>
+          )}
+
           <Field label="Observações · opcional" className="border-t border-rule pt-4">
             <Textarea rows={2} maxLength={RESERVATION_NOTES_MAX} value={notes} disabled={loading}
               placeholder="Ex.: pediu berço no quarto, chega depois das 22h" onChange={(event) => setNotes(event.target.value)} />
@@ -502,6 +578,15 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
         </div>
 
         <ReservationSummary
+          groupTotals={!deferDetails && extraRooms.length > 0 ? {
+            lines: [
+              { label: selectedRoom ? `Quarto ${roomLabel(selectedRoom)}` : "Quarto 1", total: quote.pricing?.totalPrice ?? null },
+              ...extraRooms.map((extra, index) => {
+                const room = availableRooms.find((item) => item.id === extra.roomId);
+                return { label: room ? `Quarto ${roomLabel(room)}` : `Quarto ${index + 2}`, total: extraPricing[extra.key]?.pricing?.totalPrice ?? null };
+              }),
+            ],
+          } : undefined}
           rows={summaryRows}
           pricing={quote.pricing}
           pricingPending={!deferDetails && quote.pending}
@@ -515,10 +600,10 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
               type="submit"
               variant="primary"
               className="min-h-10"
-              disabled={loading || missing.length > 0 || Boolean(datesError) || loadingAvailability || (!deferDetails && !quote.pricing)}
+              disabled={loading || missing.length > 0 || Boolean(datesError) || loadingAvailability || (!deferDetails && !quote.pricing) || (!deferDetails && !extrasPriced)}
             >
               {loading && <Loader2 aria-hidden="true" className="animate-spin" />}
-              {deferDetails ? "Criar reserva parcial" : "Criar reserva"}
+              {deferDetails ? "Criar reserva parcial" : extraRooms.length > 0 ? `Criar ${extraRooms.length + 1} reservas` : "Criar reserva"}
             </Button>
             <Button variant="ghost" onClick={handleClose} disabled={loading}>Cancelar</Button>
           </div>

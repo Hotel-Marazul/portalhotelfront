@@ -109,3 +109,17 @@ test('valor manual: diária total do quarto, ou total do pacote', () => {
   assert.equal(manualRateLabel('daily'), 'Diária total do quarto');
   assert.equal(manualRateLabel('package'), 'Total do pacote');
 });
+
+test('quarto extra do grupo: corpo do quarto com ocupação, tarifa e diária total', async () => {
+  const { emptyExtraRoom, extraRoomPayload } = await import('../src/components/nova-reserva/nova-reserva-data.ts');
+  const room = { ...emptyExtraRoom(), roomId: 'r106', ratePlan: { id: 'natal', version: 2 },
+    companions: [{ kind: 'adult', name: '', age: 18, pricingRuleId: null }, { kind: 'child', name: '', age: 7, pricingRuleId: null }],
+    adjustment: { dailyRateOverride: '900', discountAmount: '', priceOverrideReason: ' folha ' } };
+  assert.deepEqual(extraRoomPayload(room), { error: null, body: {
+    roomId: 'r106', mealPlan: 'breakfast', ratePlanId: 'natal', ratePlanVersion: 2,
+    guests: [{ name: '', age: 18, pricingRuleId: null }, { name: '', age: 7, pricingRuleId: null }],
+    dailyRateOverride: 900, priceOverrideReason: 'folha',
+  } });
+  assert.equal(extraRoomPayload({ ...room, adjustment: { ...room.adjustment, priceOverrideReason: '' } }).error, 'Informe o motivo do ajuste manual de preço.');
+  assert.equal(extraRoomPayload(emptyExtraRoom()).body.ratePlanId, null);
+});

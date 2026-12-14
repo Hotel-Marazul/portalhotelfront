@@ -285,3 +285,43 @@ export function periodError(checkIn: string | null, checkOut: string | null): st
   if (!checkIn || !checkOut) return null;
   return checkOut <= checkIn ? "O check-out deve ser posterior ao check-in." : null;
 }
+
+/* ---------- Vários quartos ---------- */
+
+/** Um quarto a mais do grupo: ocupação, alimentação, tarifa, quarto e ajuste próprios. */
+export interface ExtraRoom {
+  key: string;
+  companions: Companion[];
+  mealPlan: "breakfast" | "half_board";
+  ratePlan: { id: string; version: number; name?: string; billingMode?: "daily" | "package" } | null;
+  roomId: string;
+  adjustment: PriceAdjustment;
+}
+
+export const emptyExtraRoom = (): ExtraRoom => ({
+  key: crypto.randomUUID(),
+  // O responsável do quarto conta como o primeiro adulto; um acompanhante adulto completa o casal.
+  companions: [{ kind: "adult", name: "", age: 18, pricingRuleId: null }],
+  mealPlan: "breakfast",
+  ratePlan: null,
+  roomId: "",
+  adjustment: { dailyRateOverride: "", discountAmount: "", priceOverrideReason: "" },
+});
+
+/** Campos do quarto prontos para a API, ou o erro que impede. */
+export function extraRoomPayload(room: ExtraRoom) {
+  const adjustment = parsePriceAdjustment(room.adjustment);
+  if (adjustment.error !== null) return { error: adjustment.error } as const;
+  return {
+    error: null,
+    body: {
+      roomId: room.roomId,
+      mealPlan: room.mealPlan,
+      ...(room.ratePlan ? { ratePlanId: room.ratePlan.id, ratePlanVersion: room.ratePlan.version } : { ratePlanId: null }),
+      guests: buildGuests(room.companions),
+      ...(adjustment.dailyRateOverride !== undefined ? { dailyRateOverride: adjustment.dailyRateOverride } : {}),
+      ...(adjustment.discountAmount !== undefined ? { discountAmount: adjustment.discountAmount } : {}),
+      ...(adjustment.priceOverrideReason ? { priceOverrideReason: adjustment.priceOverrideReason } : {}),
+    },
+  } as const;
+}
