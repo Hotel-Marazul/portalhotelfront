@@ -365,3 +365,27 @@ export function extraRoomPayload(room: ExtraRoom) {
     },
   } as const;
 }
+
+const QUERY_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const QUERY_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const queryDate = (value: string | null) => {
+  if (!value || !QUERY_DAY.test(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day, 12);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
+};
+
+/**
+ * `/reservas?nova=1&quarto=<id>&entrada=AAAA-MM-DD&saida=AAAA-MM-DD` (atalho do assistente).
+ * Valor estranho é ignorado: o modal abre vazio nesse campo.
+ */
+export function newReservationFromQuery(params: { get(name: string): string | null }) {
+  const checkInDate = queryDate(params.get("entrada"));
+  const checkOutDate = queryDate(params.get("saida"));
+  const datesOk = Boolean(checkInDate && checkOutDate && checkOutDate > checkInDate);
+  const room = params.get("quarto");
+  return {
+    ...(datesOk ? { checkInDate, checkOutDate } : {}),
+    ...(datesOk && room && QUERY_UUID.test(room) ? { roomId: room } : {})
+  };
+}

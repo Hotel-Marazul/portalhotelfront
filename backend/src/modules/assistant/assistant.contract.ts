@@ -1,4 +1,3 @@
-import { quickReplyBodySchema } from "../whatsapp/quick-replies.contract.js";
 import { z } from "zod";
 import { normalizeReservationDateInput } from "../../utils/reservation.js";
 
@@ -24,22 +23,11 @@ export const messageSchema = z.object({
   requestId: z.string().uuid(), conversationId: z.string().uuid().optional(),
   message: z.string().trim().min(1).max(2000), context: contextSchema
 }).strict();
-export const planSchema = z.object({
-  operation: z.enum(["reservation_detail", "reservation_list", "whatsapp_conversation", "hotel_policy", "quick_reply_draft", "help"]),
-  period: z.enum(["screen", "today", "tomorrow"]).default("screen"),
-  dateField: z.enum(["checkIn", "checkOut"]).default("checkIn"),
-  status: z.array(status).max(5).default([])
-}).strict();
-export const quickReplyDraftSchema = quickReplyBodySchema.omit({ active: true });
-export const answerSchema = z.object({ quickReplyDraft: quickReplyDraftSchema.nullable().optional(), answer: z.string().min(1).max(1600), sourceKeys: z.array(z.string().max(10)).max(26) }).strict();
+export const agentReplySchema = z.object({ answer: z.string().min(1).max(1600), tools: z.array(z.string().max(40)).max(10) }).strict();
 export type AssistantMessage = z.infer<typeof messageSchema>;
 export type AssistantContext = AssistantMessage["context"];
-export type AssistantPlan = z.infer<typeof planSchema>;
-export interface AssistantSource { key: string; title: string; href: string; observedAt: string }
 export interface AssistantResponse {
-  conversationId: string; requestId: string; contextRevision: string; answer: string;
-  quickReplyDraft?: z.infer<typeof quickReplyDraftSchema>;
-  sources: AssistantSource[]; consultedFilters: z.infer<typeof filtersSchema>; truncated: boolean;
+  conversationId: string; requestId: string; contextRevision: string; answer: string; cards: AssistantCard[];
 }
 
 export function sanitizeAssistantText(text: string): string {

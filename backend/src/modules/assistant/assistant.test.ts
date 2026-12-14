@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { messageSchema, planSchema, sanitizeAssistantText } from "./assistant.contract.js";
+import { messageSchema, sanitizeAssistantText } from "./assistant.contract.js";
 import { AssistantSessions } from "./assistant.sessions.js";
-import { assistantFilters, reservationFact } from "./assistant.reads.js";
+import { verifyToolToken } from "./assistant.tool-token.js";
+import { activeTurn } from "./assistant.turns.js";
 import { createAssistantService } from "./assistant.service.js";
 
 const id = "10000000-0000-4000-8000-000000000001";
@@ -11,8 +12,6 @@ test("contratos recusam SQL, papel forjado, URL e seleção em tela incompatíve
   assert.equal(messageSchema.safeParse(body).success, true);
   assert.equal(messageSchema.safeParse({ ...body, role: "admin" }).success, false);
   assert.equal(messageSchema.safeParse({ ...body, context: { ...body.context, screen: "whatsapp" } }).success, false);
-  assert.equal(planSchema.safeParse({ operation: "execute_sql", sql: "SELECT 1" }).success, false);
-  assert.equal(planSchema.safeParse({ operation: "reservation_detail", url: "https://example.invalid" }).success, false);
 });
 
 test("sessão tem dono, expira e nunca carrega história de outra seleção", () => {
@@ -41,42 +40,50 @@ test("redação remove documentos, contatos e credenciais sem alterar datas", ()
   assert.ok(safe.includes("31/12/2026 até 05/01/2027"));
 });
 
-test("amanhã usa o calendário do hotel, preserva filtros e intersecta status", () => {
-  const ctx = messageSchema.parse({ requestId: id, message: "amanhã", context: { screen: "reservas", revision: "1",
-    filters: { status: ["Pendente"], search: "Ana", checkInFrom: "2026-10-01" } } }).context;
-  const plan = planSchema.parse({ operation: "reservation_list", period: "tomorrow", status: ["Pendente", "Confirmada"] });
-  assert.deepEqual(assistantFilters(ctx, plan, "2026-12-31"), { status: ["Pendente"], search: "Ana", checkInFrom: "2027-01-01", checkInTo: "2027-01-01" });
-  assert.equal(assistantFilters(ctx, { ...plan, status: ["Cancelada"] }, "2026-12-31").status?.length, 0);
-});
+const user = { id, email: "test@example.invalid", role: "receptionist" as const };
+const ask = (extra: Record<string, unknown> = {}) => messageSchema.parse({ requestId: id, message: "quais quartos livres dia 5?", context: { screen: "reservas", revision: "1", ...extra } });
 
-test("fatos têm allowlist: não incluem cadastro, pagamentos ou valores", () => {
-  const fact = reservationFact({ id, status: "Pendente", checkInDate: "2026-12-31T17:00:00Z", checkOutDate: "2027-01-05T15:00:00Z",
-    room: undefined, guests: [], detailsPending: true }, "r1");
-  assert.deepEqual(Object.keys(fact).sort(), ["checkIn", "checkOut", "detailsPending", "guests", "key", "room", "status"]);
-  assert.equal(fact.checkIn, "2026-12-31");
-});
-
-test("cancelamento após planejamento impede a consulta operacional", async () => {
-  const controller = new AbortController(); let reads = 0;
+test("o agente recebe o token da pergunta, que deixa de valer quando ela termina", async () => {
+  let turnId = "";
   const service = createAssistantService({
-    now: () => new Date("2026-10-31T15:00:00Z"),
-    call: async () => { controller.abort(); return { operation: "reservation_list" }; },
-    read: async () => { reads += 1; return { reservations: [], policies: [], sources: [], filters: {}, total: 0, truncated: false }; }
+    now: () => new Date("2026-12-14T15:00:00Z"),
+    call: async (payload) => {
+      const body = payload as Record<string, unknown>;
+      const claims = verifyToolToken(String(body.toolToken));
+      turnId = claims.turnId;
+      assert.equal(claims.userId, id);
+      assert.equal(body.hotelToday, "2026-12-14");
+      assert.equal(body.hasOpenReservation, true);
+      // O id da reserva aberta fica no turno, não vai para o agente.
+      assert.ok(!JSON.stringify({ ...body, toolToken: "" }).includes(id));
+      assert.equal(activeTurn(turnId)?.reservationId, id);
+      activeTurn(turnId)!.cards.push({ kind: "reservations", title: "Reserva aberta", items: [], total: 0 });
+      activeTurn(turnId)!.calls.push("open_reservation");
+      return { answer: "A reserva aberta não tem pendências.", tools: ["open_reservation"] };
+    }
   });
-  await assert.rejects(service({ id, email: "test@example.invalid", role: "receptionist" },
-    messageSchema.parse({ requestId: id, message: "liste", context: { screen: "reservas", revision: "1" } }), controller.signal));
-  assert.equal(reads, 0);
+  const { response, tools } = await service(user, ask({ reservationId: id }), new AbortController().signal);
+  assert.equal(response.answer, "A reserva aberta não tem pendências.");
+  assert.equal(response.cards.length, 1);
+  assert.deepEqual(tools, ["open_reservation"]);
+  assert.equal(activeTurn(turnId), undefined);
 });
 
-test("fonte inventada pelo modelo é recusada e IDs não entram no planejador", async () => {
+test("valor em dinheiro no texto do modelo é recusado e a pergunta é encerrada", async () => {
+  let turnId = "";
   const service = createAssistantService({
-    now: () => new Date("2026-10-31T15:00:00Z"),
-    call: async (path, payload) => {
-      assert.ok(!JSON.stringify(payload).includes(id));
-      return path === "plan" ? { operation: "help" } : { answer: "Não consultei registros.", sourceKeys: ["inventada"] };
-    },
-    read: async () => ({ reservations: [], policies: [], sources: [], filters: {}, total: 0, truncated: false })
+    now: () => new Date("2026-12-14T15:00:00Z"),
+    call: async (payload) => { turnId = verifyToolToken(String((payload as { toolToken: string }).toolToken)).turnId; return { answer: "O 102 sai por R$ 300.", tools: [] }; }
   });
-  await assert.rejects(service({ id, email: "test@example.invalid", role: "admin" },
-    messageSchema.parse({ requestId: id, message: "resuma", context: { screen: "reservas", revision: "1", reservationId: id } }), new AbortController().signal), /conferida/);
+  await assert.rejects(service(user, ask(), new AbortController().signal), /conferida/);
+  assert.equal(activeTurn(turnId), undefined);
+});
+
+test("cancelamento antes da resposta não devolve nada", async () => {
+  const controller = new AbortController();
+  const service = createAssistantService({
+    now: () => new Date("2026-12-14T15:00:00Z"),
+    call: async () => { controller.abort(); return { answer: "ok", tools: [] }; }
+  });
+  await assert.rejects(service(user, ask(), controller.signal));
 });

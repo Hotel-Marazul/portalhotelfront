@@ -67,6 +67,8 @@ export interface ReservationInitialValues {
   conversationName?: string;
   adults?: number;
   childAges?: number[];
+  // Atalho do assistente: só vale se o quarto estiver livre nas datas.
+  roomId?: string;
 }
 
 interface ModalNovaReservaProps {
@@ -158,13 +160,16 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
   const initialParty = initialValues?.adults !== undefined || initialValues?.childAges !== undefined
     ? JSON.stringify({ adults: initialValues.adults, childAges: initialValues.childAges })
     : null;
+  const initialRoomId = initialValues?.roomId ?? null;
+  const [pendingRoomId, setPendingRoomId] = useState<string | null>(null);
   useEffect(() => {
     if (!open) return;
     setSelectedClient(initialClient);
     if (initialCheckIn !== null) setCheckInDate(new Date(initialCheckIn));
     if (initialCheckOut !== null) setCheckOutDate(new Date(initialCheckOut));
     if (initialParty) setCompanions(initialCompanions(JSON.parse(initialParty)));
-  }, [open, initialClient, initialCheckIn, initialCheckOut, initialParty]);
+    setPendingRoomId(initialRoomId);
+  }, [open, initialClient, initialCheckIn, initialCheckOut, initialParty, initialRoomId]);
 
   // Regras de idade e nomes das categorias: uma vez por abertura.
   useEffect(() => {
@@ -232,6 +237,13 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
   const selectedRoom = groups.flatMap((group) => group.rooms).find((room) => room.id === roomId) ?? null;
   const selectedGroup = groups.find((group) => group.rooms.some((room) => room.id === roomId)) ?? null;
 
+  // Quarto vindo do assistente: escolhido depois que a disponibilidade carrega, se estiver livre.
+  useEffect(() => {
+    if (!pendingRoomId || loadingAvailability || !availabilityCheckedAt) return;
+    if (groups.some((group) => group.rooms.some((room) => room.id === pendingRoomId))) setRoomId(pendingRoomId);
+    setPendingRoomId(null);
+  }, [pendingRoomId, loadingAvailability, availabilityCheckedAt, groups, setRoomId]);
+
   // Quarto que saiu da lista (outras datas, grupo maior) deixa de estar escolhido.
   useEffect(() => {
     if (roomId && !loadingAvailability && !selectedRoom) setRoomId("");
@@ -253,6 +265,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
 
   const handleClose = useCallback(() => {
     availabilityRequestId.current += 1;
+    setPendingRoomId(null);
     setSelectedClient(null);
     setCheckInDate(null);
     setCheckOutDate(null);

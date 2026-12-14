@@ -9,7 +9,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import apiClient from "../../services/api";
 import type { ReservationDto, ReservationStatus, ReservationsResponse } from "../../types/reservations";
 import ReservationDrawer from "../../components/reservations/ReservationDrawer";
-import ModalNovaReserva from "../../components/clientes/ModalNovaReserva";
+import ModalNovaReserva, { type ReservationInitialValues } from "../../components/clientes/ModalNovaReserva";
+import { newReservationFromQuery } from "../../components/nova-reserva/nova-reserva-data";
 import ReservationTimeline from "../../components/clientes/ReservationTimeline";
 import type { TimelineRoom } from "../../components/clientes/TimelineGrid";
 import ReservationsFiltersComponent from "../../components/reservations/ReservationsFilters";
@@ -226,13 +227,15 @@ function ReservationsPageContent() {
     return () => { active = false; };
   }, [reservaParam]);
 
-  // O Hoje abre a nova reserva por /reservas?nova=1.
+  // O Hoje abre a nova reserva por /reservas?nova=1; o assistente manda também quarto e datas.
   const novaParam = searchParams.get("nova");
+  const [newReservationValues, setNewReservationValues] = useState<ReservationInitialValues | undefined>(undefined);
   useEffect(() => {
     if (novaParam !== "1") return;
+    setNewReservationValues(newReservationFromQuery(searchParams));
     setCreating(true);
     router.replace("/reservas", { scroll: false });
-  }, [novaParam, router]);
+  }, [novaParam, router, searchParams]);
 
   const refreshAll = useCallback(() => {
     if (agendaPeriod) void loadAgendaReservations(agendaFetchRange(agendaPeriod.start, agendaPeriod.days));
@@ -312,9 +315,11 @@ function ReservationsPageContent() {
 
       <ModalNovaReserva
         open={creating}
-        onClose={() => setCreating(false)}
+        initialValues={newReservationValues}
+        onClose={() => { setCreating(false); setNewReservationValues(undefined); }}
         onSuccess={() => {
           setCreating(false);
+          setNewReservationValues(undefined);
           refreshAll();
         }}
       />

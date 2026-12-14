@@ -5,11 +5,21 @@ export interface AssistantFilters {
 }
 export interface ScreenContext { screen: AssistantScreen; reservationId?: string; whatsappConversationId?: string; filters: AssistantFilters }
 export interface RequestContext extends ScreenContext { revision: string }
+// Cartões montados pelo backend com o que as ferramentas do agente devolveram.
+export interface AssistantRoomRef { id: string; label: string; capacity: number }
+export interface AssistantReservationLine {
+  id: string; guest: string; room: string; checkIn: string; checkOut: string; status: string; people: number;
+  balanceDue?: number; notes?: string;
+}
+export type AssistantCard =
+  | { kind: "availability"; checkIn: string; checkOut: string; nights: number; guests: number;
+      categories: Array<{ name: string; rooms: AssistantRoomRef[] }>;
+      partial: Array<{ room: AssistantRoomRef; category: string; freeNights: string[] }> }
+  | { kind: "day"; date: string; isToday: boolean; arrivals: AssistantReservationLine[]; departures: AssistantReservationLine[];
+      staying: AssistantReservationLine[]; toClean: string[]; maintenance: string[] }
+  | { kind: "reservations"; title: string; items: AssistantReservationLine[]; total: number };
 export interface AssistantReply {
-  quickReplyDraft?: { shortcut: string; title: string; body: string };
-  conversationId: string; requestId: string; contextRevision: string; answer: string;
-  sources: Array<{ key: string; title: string; href: string; observedAt: string }>;
-  consultedFilters: AssistantFilters; truncated: boolean;
+  conversationId: string; requestId: string; contextRevision: string; answer: string; cards: AssistantCard[];
 }
 
 const LABELS: Record<AssistantScreen, string> = { reservas: "Agenda", dashboard: "Hoje", gestao: "Gestão",
@@ -29,16 +39,32 @@ export function contextRevision(context: ScreenContext): string {
   for (const char of JSON.stringify(sorted)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return (hash >>> 0).toString(16);
 }
-export function filterLabel(filters: AssistantFilters): string {
-  return [filters.checkInFrom && `Entrada: ${filters.checkInFrom}${filters.checkInTo ? ` a ${filters.checkInTo}` : " em diante"}`,
-    filters.checkOutFrom && `Saída: ${filters.checkOutFrom}${filters.checkOutTo ? ` a ${filters.checkOutTo}` : " em diante"}`,
-    !filters.checkInFrom && filters.checkInTo && `Entrada até ${filters.checkInTo}`,
-    !filters.checkOutFrom && filters.checkOutTo && `Saída até ${filters.checkOutTo}`,
-    filters.status && `Status: ${filters.status.join(", ") || "nenhum selecionado"}`,
-    filters.search && `Busca: ${filters.search}`, filters.roomId && "Quarto filtrado"].filter(Boolean).join(" · ");
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** 2027-01-05 → 05/01 (ou 05/01/2027 com o ano). */
+export function shortDate(value: string, withYear = false) {
+  if (!DAY.test(value)) return value;
+  const [year, month, day] = value.split("-");
+  return withYear ? `${day}/${month}/${year}` : `${day}/${month}`;
 }
 
-// Links vêm do backend, mas a navegação também valida a allowlist no browser.
-export function safeSourceHref(href: string): string | null {
-  return /^\/whatsapp\?c=[0-9a-f-]{36}$/i.test(href) || href === "/reservas" || href === "/whatsapp/base" || /^\/reservas\?reserva=[0-9a-f-]{36}$/i.test(href) ? href : null;
+/** Atalho "Nova reserva": abre o modal com quarto e datas; quem salva é a recepção. */
+export function newReservationHref(roomId: string, checkIn: string, checkOut: string): string | null {
+  if (!UUID.test(roomId) || !DAY.test(checkIn) || !DAY.test(checkOut) || checkOut <= checkIn) return null;
+  return `/reservas?${new URLSearchParams({ nova: "1", quarto: roomId, entrada: checkIn, saida: checkOut })}`;
+}
+
+export function reservationHref(id: string): string | null {
+  return UUID.test(id) ? `/reservas?reserva=${id}` : null;
+}
+
+/** Noites livres seguidas viram um período: [05, 06] → entrada 05, saída 07. */
+export function firstFreeStretch(nights: string[]): { checkIn: string; checkOut: string } | null {
+  const sorted = [...nights].filter((night) => DAY.test(night)).sort();
+  if (!sorted.length) return null;
+  const next = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  let end = sorted[0];
+  for (const night of sorted.slice(1)) { if (night !== next(end)) break; end = night; }
+  return { checkIn: sorted[0], checkOut: next(end) };
 }

@@ -82,7 +82,7 @@ export default function AssistantWidget() {
       <form onSubmit={send} className="flex flex-col gap-2 border-t border-rule p-3">
         <label htmlFor="hotel-assistant-question" className="sr-only">Pergunte à IA</label>
         <textarea ref={input} id="hotel-assistant-question" rows={2} maxLength={2000} value={text} onChange={event => setText(event.target.value)}
-          placeholder="Pergunte sobre o hotel ou peça uma resposta rápida…" className="w-full resize-none rounded-control border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
+          placeholder="Ex.: quais quartos tenho livres dia 5 de janeiro?" className="w-full resize-none rounded-control border border-border bg-surface px-3 py-2 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
           onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} />
         <div className="flex items-center justify-between gap-3"><span className="text-[10px] text-fg-3">Revise as respostas. Shift + Enter: nova linha.</span>
           {busy ? <Button size="sm" variant="outline" onClick={cancel}>Interromper</Button> : <Button size="sm" variant="primary" type="submit" disabled={!text.trim()}><Send aria-hidden="true" />Perguntar</Button>}
