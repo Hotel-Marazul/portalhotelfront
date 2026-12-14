@@ -459,7 +459,7 @@ export default function ReservationDrawer({
       onCheckOut: setCheckOutDate,
       onMealPlan: setMealPlan,
       ratePlan,
-      onRatePlan: (value: RatePlanSelection) => { setRatePlan(value); if(value) { setDailyRateOverride(""); setClearDailyRateOverride(true); } },
+      onRatePlan: setRatePlan,
       onDailyRate: (value: string) => { setDailyRateOverride(value); setClearDailyRateOverride(false); },
       onDiscount: setDiscountAmount,
       onReason: setPriceOverrideReason,

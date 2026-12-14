@@ -118,13 +118,23 @@ export interface MoveDetail {
   checkOutDate: string;
   version: number;
   guests: Array<{ name: string; age: number | null; pricingRuleId?: string | null }>;
-  pricing?: { mealPlan?: "breakfast" | "half_board"; dailyRate: number | null; ratePlan?: { id: string; version: number }; priceSource: "catalog" | "manual"; discountAmount: number; overrideReason?: string } | null;
+  pricing?: {
+    mealPlan?: "breakfast" | "half_board"; dailyRate: number | null; ratePlan?: { id: string; version: number };
+    priceSource: "catalog" | "manual"; discountAmount: number; overrideReason?: string;
+    additionalDailyTotal?: number; additionalStayTotal?: number; nights?: number;
+  } | null;
 }
 
 /**
  * Corpo do PUT que só troca o quarto. Em outra categoria, a diária reservada vira
  * diária manual com o motivo da troca: o hóspede não paga diferente por um encaixe.
+ * A diária manual é o total do quarto, então leva junto os adicionais por idade.
  */
+function roomDailyTotal(pricing: NonNullable<MoveDetail["pricing"]>) {
+  const perStay = (pricing.additionalStayTotal ?? 0) / Math.max(1, pricing.nights ?? 1);
+  return Math.round(((pricing.dailyRate ?? 0) + (pricing.additionalDailyTotal ?? 0) + perStay) * 100) / 100;
+}
+
 export function buildMovePayload(
   detail: MoveDetail,
   target: { id: string; categoryId: string; label: string },
@@ -145,7 +155,7 @@ export function buildMovePayload(
     ...(pricing?.ratePlan ? { ratePlanId: pricing.ratePlan.id, ratePlanVersion: pricing.ratePlan.version } : {}),
     mealPlan: pricing?.mealPlan ?? "breakfast",
     guests: detail.guests.map((guest) => ({ name: guest.name, age: guest.age, pricingRuleId: guest.pricingRuleId ?? null })),
-    ...(keepRate ? { dailyRateOverride: pricing!.dailyRate } : {}),
+    ...(keepRate ? { dailyRateOverride: roomDailyTotal(pricing!) } : {}),
     ...(discount > 0 ? { discountAmount: discount } : {}),
     ...(reason ? { priceOverrideReason: reason } : {}),
   };

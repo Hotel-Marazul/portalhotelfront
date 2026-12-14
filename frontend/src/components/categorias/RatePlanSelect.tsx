@@ -9,7 +9,7 @@ const dayMonth = (date: string | null) => date ? `${date.slice(8,10)}/${date.sli
 export function periodLabel(p: Pick<RatePlan,'validFrom'|'validUntil'>) {
   return `pacote só com entrada ${dayMonth(p.validFrom)} e saída ${dayMonth(p.validUntil)}`;
 }
-export type RatePlanSelection = { id: string; version: number; name?: string } | null;
+export type RatePlanSelection = { id: string; version: number; name?: string; billingMode?: 'daily' | 'package' } | null;
 export default function RatePlanSelect({ value, onChange, checkIn, checkOut, mealPlan, categoryId, disabled }: {
   value: RatePlanSelection; onChange: (value: RatePlanSelection) => void;
   checkIn?: string | null; checkOut?: string | null; mealPlan: string; categoryId?: string; disabled?: boolean;
@@ -26,7 +26,7 @@ export default function RatePlanSelect({ value, onChange, checkIn, checkOut, mea
   return <Field label="Tarifa da reserva" hint="Escolha a tarifa padrão ou uma tarifa especial. A diária especial vale em qualquer data; o pacote, só nas datas dele.">
     <Select value={selected} disabled={disabled || plans.loading} onChange={e=>{
       const plan=options.find(p=>`${p.id}:${p.version}`===e.target.value);
-      onChange(plan ? { id:plan.id,version:plan.version,name:plan.name } : null);
+      onChange(plan ? { id:plan.id,version:plan.version,name:plan.name,billingMode:plan.billingMode } : null);
     }}>
       <option value="">Tarifa padrão da categoria</option>
       {value && !hasSelected && <option value={selected}>{value.name ?? 'Tarifa salva'} · confira disponibilidade / versão</option>}

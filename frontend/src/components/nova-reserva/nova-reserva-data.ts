@@ -145,6 +145,11 @@ export interface AvailableRoom {
 /** Pessoas além da capacidade do quarto, em colchão extra (igual ao backend). */
 export const EXTRA_BED_LIMIT = 2;
 
+/** Rótulo do valor manual: diária total do quarto, ou total do pacote. */
+export const manualRateLabel = (billingMode?: "daily" | "package") =>
+  billingMode === "package" ? "Total do pacote" : "Diária total do quarto";
+export const MANUAL_RATE_HINT = "Já inclui todos os hóspedes: não soma adicional por idade.";
+
 export const extraBedsLabel = (count: number) => `+${count} ${count === 1 ? "colchão" : "colchões"}`;
 
 export interface RoomGroup {

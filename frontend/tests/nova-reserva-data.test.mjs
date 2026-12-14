@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildGuests, clientPayload, excludedRoomsMessage, extraBedsLabel, formatDocument, groupRooms, hasPriceAdjustment,
+  buildGuests, clientPayload, excludedRoomsMessage, extraBedsLabel, formatDocument, manualRateLabel, groupRooms, hasPriceAdjustment,
   parsePriceAdjustment, peopleSummary, periodError, validateClientForm, emptyClientForm,
 } from '../src/components/nova-reserva/nova-reserva-data.ts';
 
@@ -102,4 +102,10 @@ test('diária ao lado dos quartos segue tarifa, alimentação e ocupação', asy
   const planRates = [{ categoryId: 'std', mealPlan: 'half_board', occupancy: 'couple', amount: 583 }];
   assert.deepEqual(groupDailyRate(standard, { mealPlan: 'half_board', single: false, planRates }), { amount: 583, occupancy: 'couple' });
   assert.deepEqual(groupDailyRate(luxo, { mealPlan: 'half_board', single: false, planRates }), { amount: null, occupancy: 'couple' });
+});
+
+test('valor manual: diária total do quarto, ou total do pacote', () => {
+  assert.equal(manualRateLabel(), 'Diária total do quarto');
+  assert.equal(manualRateLabel('daily'), 'Diária total do quarto');
+  assert.equal(manualRateLabel('package'), 'Total do pacote');
 });

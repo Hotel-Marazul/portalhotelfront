@@ -65,6 +65,12 @@ test('moving within the same category only changes the room and keeps meal plan,
   });
 });
 
+test('moving to another category keeps the whole room total: age additions go into the manual daily rate', () => {
+  const pricing = { ...detail.pricing, dailyRate: 583, additionalDailyTotal: 100, additionalStayTotal: 50, nights: 2 };
+  const body = buildMovePayload({ ...detail, pricing }, { id: 'r102', categoryId: 'std', label: '102' }, { categoryId: 'luxo', label: '205' });
+  assert.equal(body.dailyRateOverride, 583 + 100 + 25);
+});
+
 test('moving to another category keeps the booked daily rate with a reason; discount survives', () => {
   const body = buildMovePayload({ ...detail, pricing: { ...detail.pricing, discountAmount: 50 } }, { id: 'r102', categoryId: 'std', label: '102' }, { categoryId: 'luxo', label: '205' });
   assert.equal(body.dailyRateOverride, 583);

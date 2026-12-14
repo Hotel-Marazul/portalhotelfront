@@ -10,6 +10,7 @@ import Button from "../ui/Button";
 import DatePicker from "../ui/DatePicker";
 import Field from "../ui/Field";
 import Input from "../ui/Input";
+import { MANUAL_RATE_HINT, manualRateLabel } from "../nova-reserva/nova-reserva-data";
 import Select from "../ui/Select";
 import { priceLines } from "./reserva-data";
 
@@ -129,7 +130,8 @@ export default function ReservaResumo({ reservation, pricing, edit }: Props) {
         )}
         {!edit && pricing?.priceSource === "manual" && (
           <p className="m-0 text-xs leading-relaxed text-warn-fg">
-            Diária ajustada para {formatCurrency(pricing.dailyRate ?? 0)}{pricing.overrideReason ? `: “${pricing.overrideReason}”.` : "."}
+            {pricing.dailyRate === null ? "Total do pacote ajustado para " : "Diária total do quarto ajustada para "}
+            {formatCurrency(pricing.dailyRate ?? pricing.baseTotal ?? 0)}{pricing.overrideReason ? `: “${pricing.overrideReason}”.` : "."}
           </p>
         )}
         {!edit && pricing?.priceSource !== "manual" && pricing?.overrideReason && (
@@ -139,8 +141,9 @@ export default function ReservaResumo({ reservation, pricing, edit }: Props) {
 
       {edit && (
         <div className="grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
-          <Field label="Diária aplicada (opcional)" hint="Vazia usa a tarifa da categoria; preenchida vale somente para esta reserva.">
-            <Input disabled={Boolean(edit.ratePlan)} type="number" min={0.01} step="0.01" className="[&_input]:font-mono" value={edit.dailyRateOverride} onChange={(event) => edit.onDailyRate(event.target.value)} />
+          <Field label={`${manualRateLabel(edit.ratePlan?.billingMode ?? (edit.ratePlan ? reservation.pricing?.ratePlan?.billingMode : undefined))} (opcional)`}
+            hint={`${MANUAL_RATE_HINT} Vazio usa a tarifa; preenchido vale só para esta reserva.`}>
+            <Input type="number" min={0.01} step="0.01" className="[&_input]:font-mono" value={edit.dailyRateOverride} onChange={(event) => edit.onDailyRate(event.target.value)} />
           </Field>
           <Field label="Desconto total (opcional)">
             <Input type="number" min={0} step="0.01" className="[&_input]:font-mono" value={edit.discountAmount} onChange={(event) => edit.onDiscount(event.target.value)} />

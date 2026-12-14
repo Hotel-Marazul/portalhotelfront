@@ -85,6 +85,13 @@ de pessoas é `1 + guests.length` e pode passar da capacidade do quarto em até
 hóspede adicional pela regra de idade (decisão de 14/12/2026, change
 `allow-extra-beds`). A nova reserva mostra "+N colchão" no quarto. A consulta de
 disponibilidade da IA do WhatsApp continua presa à capacidade.
+
+A diária manual (`dailyRateOverride`) é o total por noite do quarto para o grupo
+todo: com ela, os adicionais por idade não são somados (a ocupação e as regras
+de idade continuam registradas e validadas). Vale com ou sem tarifa especial; no
+pacote, o valor manual é o total do pacote, mantidas as datas e o mínimo de
+noites. O motivo do ajuste é obrigatório. Decisão de 14/12/2026, change
+`manual-rate-as-room-total`.
 A regra de preço de cada adicional pago precisa existir e ser compatível com a
 idade.
 

@@ -35,6 +35,8 @@ import {
   excludedRoomsMessage,
   extraBedsLabel,
   groupRooms,
+  MANUAL_RATE_HINT,
+  manualRateLabel,
   groupDailyRate,
   COUPLE_MIN_AGE,
   type CategoryRates,
@@ -443,7 +445,7 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
             >
               Quarto e alimentação
             </SectionTitle>
-            {!deferDetails && <RatePlanSelect value={ratePlan} onChange={value=>{ setRatePlan(value); if(value) setAdjustment(prev=>({...prev,dailyRateOverride:""})); }} checkIn={checkIn} checkOut={checkOut} mealPlan={mealPlan} categoryId={selectedRoom?.categoryId ?? undefined} disabled={loading} />}
+            {!deferDetails && <RatePlanSelect value={ratePlan} onChange={setRatePlan} checkIn={checkIn} checkOut={checkOut} mealPlan={mealPlan} categoryId={selectedRoom?.categoryId ?? undefined} disabled={loading} />}
             {roomTakenMessage && <p role="alert" className="m-0 text-[13px] font-medium text-danger">{roomTakenMessage}</p>}
             <RoomPicker
               groups={groups}
@@ -473,9 +475,9 @@ export default function ModalNovaReserva({ open, onClose, onSuccess, initialValu
               <ChevronDown aria-hidden="true" className="size-3.5 text-fg-3 transition-transform group-open:rotate-180" />
             </summary>
             <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <Field label="Diária aplicada">
-                <Input inputMode="decimal" placeholder="vazio = tarifa da categoria" className="[&_input]:font-mono" value={adjustment.dailyRateOverride}
-                  disabled={loading || Boolean(ratePlan)} onChange={(event) => setAdjustmentField("dailyRateOverride", event.target.value)} />
+              <Field label={manualRateLabel(ratePlan?.billingMode)} hint={MANUAL_RATE_HINT}>
+                <Input inputMode="decimal" placeholder={ratePlan ? "vazio = valor da tarifa" : "vazio = tarifa da categoria"} className="[&_input]:font-mono" value={adjustment.dailyRateOverride}
+                  disabled={loading} onChange={(event) => setAdjustmentField("dailyRateOverride", event.target.value)} />
               </Field>
               <Field label="Desconto total">
                 <Input inputMode="decimal" placeholder="R$ 0,00" className="[&_input]:font-mono" value={adjustment.discountAmount}
