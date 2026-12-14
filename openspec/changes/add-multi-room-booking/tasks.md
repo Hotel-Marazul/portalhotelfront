@@ -5,4 +5,5 @@
 
 ## Entrega
 - [ ] 4. Rodar `openspec-observe` e `openspec-verify`.
-- [ ] 5. Publicar em produção.
+- [x] 5. Publicar em produção.
+  - 2026-12-14: pipeline 3196777574, deploy até 740bb1e (vários quartos, acompanhantes e CEP juntos).
