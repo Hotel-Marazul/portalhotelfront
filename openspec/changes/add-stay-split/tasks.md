@@ -7,4 +7,4 @@
 
 ## Entrega
 - [x] 6. Rodar `openspec-observe` e `openspec-verify`.
-- [ ] 7. Publicar em produção.
+- [x] 7. Publicar em produção.
