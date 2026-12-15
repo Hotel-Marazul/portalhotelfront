@@ -172,6 +172,23 @@ acomodam até quatro pessoas, conforme confirmação do hotel em 2026-10-27. `co
 `room_inventory_numbers` impede cadastrar o 116 como outra unidade, inclusive
 em escritas concorrentes. Recepção e agenda exibem `displayNumber=115/116`.
 
+### Tarifa das festas no orçamento do WhatsApp (2026-12-15)
+
+Uma tarifa especial de diária pode ter período das festas (`festive_from` a
+`festive_until`, datas de entrada, inclusivas) e "fim de semana de até N
+diárias" (`weekend_max_nights`), cadastrados na tela de tarifas. O orçamento do
+WhatsApp usa a tarifa especial quando a entrada cai no período das festas (vale
+para a estadia inteira, mesmo que a saída passe do período) ou quando a estadia
+tem até N diárias e inclui a noite de sexta ou de sábado. Terça a quinta e
+estadias maiores usam a tarifa padrão. Isso só escolhe a tarifa da cotação
+sugerida; a reserva continua com a tarifa que a recepção escolher.
+
+A sugestão mostra a diária detalhada: valor do casal (ou solteiro) + cada
+adicional (ex.: criança de 11 anos R$ 120,00), a diária total e, por fim, o
+total das diárias. Adicional por estadia aparece como "por estadia" e criança
+grátis como "não paga". Até duas opções; o número de quartos livres só aparece
+quando sobram 1 ou 2. Com preço, a sugestão pode ter até 450 caracteres.
+
 ## Pagamentos
 
 Todo pagamento positivo exige chave de idempotência UUID. A reserva é bloqueada
