@@ -3,4 +3,4 @@
 - [x] 2. Frontend: árvore da estadia e frase da divisão, datas com dia da semana, quadro da estadia e preço detalhado no Resumo, com teste.
 
 ## Entrega
-- [ ] 3. Rodar `openspec-verify`.
+- [x] 3. Rodar `openspec-verify`.

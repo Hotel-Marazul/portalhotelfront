@@ -511,6 +511,7 @@ function reservationPricingToDto(
  * reserva antiga sem regra): aí o Resumo mostra só a soma.
  */
 function storedAdditionalGuests(
+  reservationId: string,
   pricing: ReturnType<typeof reservationPricingToDto>,
   guests: GuestRow[]
 ) {
@@ -540,6 +541,9 @@ function storedAdditionalGuests(
     const matches = sum("per_daily") === moneyToCents(pricing.additionalDailyTotal) && sum("per_stay") === moneyToCents(pricing.additionalStayTotal ?? 0);
     return matches ? charges : [];
   } catch {
+    // Acompanhante pago sem regra, ou idade fora da regra (reserva antiga): o Resumo mostra só a soma.
+    // Sem a mensagem do erro, que leva o nome do hóspede.
+    console.warn(JSON.stringify({ event: "reservation_guest_charges_unavailable", reservationId }));
     return [];
   }
 }
@@ -582,7 +586,7 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
     splitInto: reservation.split_into ?? [],
     pricing,
     /** Adicionais por hóspede; vazio quando a conta não bate com o gravado. */
-    additionalGuests: storedAdditionalGuests(pricing, reservationGuests),
+    additionalGuests: storedAdditionalGuests(reservation.id, pricing, reservationGuests),
     room:
       reservation.room_number !== null
         ? {
