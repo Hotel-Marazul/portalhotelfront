@@ -118,6 +118,12 @@ test("tarifas sazonais: cotação, gravação, replay, snapshot e WhatsApp no Po
     // Sem valor especial para a categoria ou o regime: tabela padrão.
     assert.equal(weekend.prices.find((price) => price.categoryName === simples.name && price.mealPlan === "half_board")?.ratePlan, null);
     assert.equal(weekend.prices.find((price) => price.categoryName === categories[1].name && price.mealPlan === "breakfast")?.ratePlan, null);
+    // Hóspede pediu o Simples: ele vem primeiro, e as outras categorias com vaga continuam para a alternativa.
+    const asked = await buildConversationFacts(randomUUID(), { checkIn: "2027-01-15", checkOut: "2027-01-17", adults: 2, childrenAges: [8], requests: [`categoria: ${simples.name}`] });
+    assert.equal(asked.booking.category?.id, simples.id);
+    assert.equal(asked.prices[0].categoryName, simples.name);
+    assert.equal(asked.availability[0].category, simples.name);
+    assert.deepEqual(new Set(asked.prices.map((price) => price.categoryName)), new Set(categories.map((category) => category.name)));
     // Cinco diárias em fevereiro: tabela padrão.
     const longStay = await buildConversationFacts(randomUUID(), { checkIn: "2027-02-08", checkOut: "2027-02-13", adults: 2, childrenAges: [8] });
     const longSimples = longStay.prices.find((price) => price.categoryName === simples.name && price.mealPlan === "breakfast");

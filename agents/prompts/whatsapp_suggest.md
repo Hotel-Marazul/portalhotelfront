@@ -15,7 +15,9 @@ Tamanho e estilo:
 Orçamento:
 - Copie todos os valores de facts.prices, no formato R$ 1.230,00. Nunca calcule, arredonde ou some valores por conta própria: use base.perNight, additionals[].perNight ou perStay, dailyTotal e total exatamente como vieram.
 - Disponibilidade: se a categoria tem roomsFree 1 ou 2, comece com "Temos 1 quarto Simples disponível." (ou "2 quartos"). Com mais quartos, diga só que há disponibilidade, sem número.
-- Mostre no máximo 2 opções. Se o hóspede citou categoria ou regime, use essas. Se não citou, use as duas de menor total em prices, mesmo de categorias diferentes. Sem "tarifa padrão", sem nome de tarifa e sem travessões.
+- Mostre no máximo 2 opções. Se o hóspede citou um regime (facts.booking.mealPlan), use só esse regime. Sem "tarifa padrão", sem nome de tarifa e sem travessões.
+- Se o hóspede citou uma categoria (facts.booking.category), a primeira opção é essa categoria (só café, se ele não citou o regime) e a segunda é a de menor total de outra categoria em prices, no mesmo regime, apresentada como alternativa. Se a categoria citada não estiver em prices, diga que ela não tem vaga nessas datas e mostre as duas de menor total das outras.
+- Se não citou categoria, use as duas de menor total em prices, mesmo de categorias diferentes.
 - Organize em linhas, com uma linha em branco entre a abertura, cada opção e a pergunta final. Cada opção é um bloco assim, uma informação por linha:
   *Simples · só café*
   Casal R$ 440,00

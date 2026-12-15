@@ -183,6 +183,12 @@ tem até N diárias e inclui a noite de sexta ou de sábado. Terça a quinta e
 estadias maiores usam a tarifa padrão. Isso só escolhe a tarifa da cotação
 sugerida; a reserva continua com a tarifa que a recepção escolher.
 
+Quando o hóspede pede uma categoria ("o simples, por favor"), a sugestão cota
+essa categoria e mais uma alternativa: a de menor total de outra categoria com
+vaga, no mesmo regime. Se a pedida não tiver vaga, diz isso e mostra as duas
+mais baratas das outras (pedido de 2026-12-15). Nenhuma categoria é escondida
+por ter sido pedida outra.
+
 A sugestão mostra a diária detalhada: valor do casal (ou solteiro) + cada
 adicional (ex.: criança de 11 anos R$ 120,00), a diária total e, por fim, o
 total das diárias. Adicional por estadia aparece como "por estadia" e criança

@@ -61,7 +61,11 @@ export async function buildConversationFacts(conversationId: string, reading: Re
     `SELECT id, name, price::text, single_price::text, couple_price::text, half_board_price::text, single_half_board_price::text, rate_valid_from::text, rate_valid_until::text, tariff_catalog_code FROM categories WHERE active ORDER BY name`
   );
   const booking = bookingDecisions(reading.requests ?? [], categories);
-  const selectedCategories = booking.category ? categories.filter((category) => category.id === booking.category!.id) : categories;
+  // Categoria pedida pelo hóspede vem primeiro; as outras com vaga continuam, para o agente
+  // oferecer uma alternativa (pedido de 15/12/2026: só a pedida escondia as outras com vaga).
+  const orderedCategories = booking.category
+    ? [...categories.filter((category) => category.id === booking.category!.id), ...categories.filter((category) => category.id !== booking.category!.id)]
+    : categories;
   const rulesRows = await query<{
     id: string; description: string; min_age: number; max_age: number; price: string; half_board_price: string | null; billing_basis: "per_stay" | "per_daily"; catalog_code: string | null;
   }>("SELECT id, description, min_age, max_age, price::text, half_board_price::text, billing_basis, catalog_code FROM pricing_rules ORDER BY catalog_code NULLS LAST, min_age");
@@ -92,13 +96,13 @@ export async function buildConversationFacts(conversationId: string, reading: Re
       const rooms = await findAvailableRooms(checkIn, checkOut, reading.adults + reading.childrenAges.length);
       const roomsByCategory = new Map<string, number>();
       for (const room of rooms) roomsByCategory.set(room.category_id, (roomsByCategory.get(room.category_id) ?? 0) + 1);
-      availability = selectedCategories
-        .filter((category) => booking.category || roomsByCategory.has(category.id))
+      availability = orderedCategories
+        .filter((category) => category.id === booking.category?.id || roomsByCategory.has(category.id))
         .map((category) => ({ category: category.name, roomsFree: roomsByCategory.get(category.id) ?? 0 }));
       // Diária especial pelo período das festas ou pelo fim de semana curto; senão, tabela padrão.
       const special = quotedRatePlan(ratePlans, reading.checkIn, reading.checkOut);
       const packages = ratePlans.filter((plan) => plan.active && plan.billingMode === "package");
-      for (const category of selectedCategories.filter((item) => roomsByCategory.has(item.id))) {
+      for (const category of orderedCategories.filter((item) => roomsByCategory.has(item.id))) {
         const categoryRules = rules.filter((_, index) => rulesRows[index].catalog_code === category.tariff_catalog_code);
         const guests = pricingGuests(reading, categoryRules);
         const price = (mealPlan: "breakfast" | "half_board", ratePlan: (typeof ratePlans)[number] | undefined) => calculateReservationPricing({
