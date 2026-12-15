@@ -19,6 +19,8 @@ const GREETING = "🌊 Olá! Você está falando com o Hotel Marazul!\n\nEm inst
 test("mensagem automática do WhatsApp Business não conta como resposta da recepção", async () => {
   assert.match(env.DB_NAME, /test/, "Execute somente em banco de testes.");
   await initializeDatabase();
+  const previousEnabled = env.WHATSAPP_ENABLED;
+  env.WHATSAPP_ENABLED = true;
   const adminId = randomUUID();
   const receptionId = randomUUID();
   await pool.query(`INSERT INTO users (id, name, email, password_hash, role) VALUES ($1, 'Gerente', $2, 'x', 'admin'), ($3, 'Recepção', $4, 'x', 'receptionist')`,
@@ -114,6 +116,7 @@ test("mensagem automática do WhatsApp Business não conta como resposta da rece
     assert.equal(stillTagged.rows[0].total, 2);
     replyId = undefined;
   } finally {
+    env.WHATSAPP_ENABLED = previousEnabled;
     await new Promise<void>((resolve) => server.close(() => resolve()));
     if (replyId) await pool.query("DELETE FROM whatsapp_automatic_replies WHERE id = $1", [replyId]);
     await pool.query("DELETE FROM whatsapp_contacts WHERE remote_jid = $1", [remoteJid]);
