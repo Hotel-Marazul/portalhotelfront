@@ -122,8 +122,12 @@ export interface ReservationDto {
     id: string;
     totalPrice: number;
     balanceDue: number;
-    reservations: Array<{ id: string; roomLabel: string; status: ReservationStatus; totalPrice: number; balanceDue: number }>;
+    reservations: Array<{ id: string; roomLabel: string; checkInDate?: string; checkOutDate?: string; status: ReservationStatus; totalPrice: number; balanceDue: number }>;
   } | null;
+  /** Parte de uma estadia dividida: saiu da reserva indicada. */
+  splitFromReservationId?: string | null;
+  /** Partes criadas a partir desta reserva (vazio se não foi dividida). */
+  splitInto?: string[];
   pricing?: ReservationPricingDto | null;
   room?: {
     displayNumber?: string;

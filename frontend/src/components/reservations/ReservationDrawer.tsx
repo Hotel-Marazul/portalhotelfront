@@ -4,7 +4,7 @@ import { useAssistantScreen } from "../assistant/AssistantProvider";
 import type { ScreenContext } from "../assistant/assistant-context";
 import type { RatePlanSelection } from "../categorias/RatePlanSelect";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, Split } from "lucide-react";
 import apiClient from "../../services/api";
 import type { GuestForm, PricingRule, ReservationDto, ReservationPaymentDto, ReservationStatus } from "../../types/reservations";
 import { apiErrorMessage } from "../../utils/api-error";
@@ -27,6 +27,8 @@ import GuestListEditor from "./GuestListEditor";
 import ReservaHistorico from "../reserva/ReservaHistorico";
 import ReservaConsumos from "../consumos/ReservaConsumos";
 import ReservaGrupo from "../reserva/ReservaGrupo";
+import DividirEstadia, { type SplitFooterState } from "../reserva/DividirEstadia";
+import { canSplitStay, shortDate } from "../reserva/dividir-estadia-data";
 import ReservaObservacoes from "../reserva/ReservaObservacoes";
 import ReservaPagamentos, { type PaymentFormState } from "../reserva/ReservaPagamentos";
 import ReservaResumo, { type MealPlan } from "../reserva/ReservaResumo";
@@ -84,6 +86,9 @@ export default function ReservationDrawer({
   const wide = useMediaQuery("(min-width: 1000px)");
   useEffect(() => { if (wide && tab === "pagamentos") setTab("resumo"); }, [wide, tab]);
   const [editing, setEditing] = useState(mode === "edit");
+  // Painel "Dividir estadia" no lugar das abas.
+  const [splitting, setSplitting] = useState(false);
+  const [splitFooter, setSplitFooter] = useState<SplitFooterState>({ ready: false, submitting: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,6 +136,7 @@ export default function ReservationDrawer({
   useEffect(() => {
     setTab(initialTab ?? "resumo");
     setEditing(mode === "edit" || initialTab === "hospedes");
+    setSplitting(false);
     setPricingRules(null);
     reversalAttempts.current.clear();
   }, [reservationId, mode, initialTab]);
@@ -251,6 +257,8 @@ export default function ReservationDrawer({
   const step = nextStep(status);
   const showBalanceWarning = needsBalanceWarning(status, summary?.balance);
   const people = 1 + (editing ? guests.length : current.guests.length);
+  // Só com o detalhe carregado (acompanhantes e preço completos).
+  const canSplit = !editing && !!detail && canSplitStay(current, user?.role);
   const clientName = current.client?.fullName || current.client?.name || "Reserva";
   const roomNumber = current.room?.displayNumber ?? (current.room?.number !== undefined ? String(current.room.number) : null);
 
@@ -532,7 +540,14 @@ export default function ReservationDrawer({
             <ReservationStatusChip status={status} />
           </span>
         )}
-        footer={editing ? (
+        footer={splitting ? (
+          <>
+            <Button variant="ghost" disabled={splitFooter.submitting} onClick={() => setSplitting(false)}>Cancelar</Button>
+            <Button variant="primary" disabled={!splitFooter.ready || splitFooter.submitting} onClick={() => splitFooter.submit?.()}>
+              {splitFooter.submitting ? "Dividindo…" : "Dividir estadia"}
+            </Button>
+          </>
+        ) : editing ? (
           <>
             <Button variant="ghost" disabled={loading} onClick={stopEditing}>Descartar</Button>
             <Button variant="primary" disabled={loading || !quote.pricing} onClick={() => void handleSave()}>
@@ -542,6 +557,16 @@ export default function ReservationDrawer({
         ) : undefined}
       >
         <div className="flex min-w-0 flex-1 flex-col px-6 py-5 min-[1000px]:min-h-0 min-[1000px]:overflow-y-auto">
+        {splitting ? (
+          <DividirEstadia
+            reservation={current}
+            onFooterChange={setSplitFooter}
+            onDone={(original) => {
+              setSplitting(false);
+              applyUpdatedReservation(original);
+            }}
+          />
+        ) : (
         <Tabs value={tab} onValueChange={(value) => setTab(value as TabKey)}>
           {/* Andamento, ações e abas ficam presos no topo enquanto o conteúdo rola. */}
           <div className="sticky -top-5 z-[2] -mx-6 -mt-5 mb-5 flex flex-col gap-3 bg-surface px-6 pt-4 max-[999px]:top-0">
@@ -558,8 +583,11 @@ export default function ReservationDrawer({
               ))}
             </ol>
             {status === "Cancelada" && <p className="m-0 text-xs text-danger">Reserva cancelada.</p>}
+            {current.splitFromReservationId && (
+              <p className="m-0 text-xs text-fg-2">Parte da estadia dividida em <span className="font-mono">{shortDate(current.checkInDate)}</span>.</p>
+            )}
 
-            {!editing && (step || canEdit(status) || canCancel(status)) && (
+            {!editing && (step || canEdit(status) || canCancel(status) || canSplit) && (
               <div className="flex flex-wrap gap-1.5">
                 {step && (
                   <Button variant="primary" size="sm" disabled={statusLoading} onClick={() => void handleNextStep()}>
@@ -570,6 +598,12 @@ export default function ReservationDrawer({
                   <Button size="sm" disabled={statusLoading} onClick={() => { setEditing(true); setTab("resumo"); }}>
                     <Pencil aria-hidden="true" />
                     Editar
+                  </Button>
+                )}
+                {canSplit && (
+                  <Button size="sm" disabled={statusLoading} onClick={() => { setSplitFooter({ ready: false, submitting: false }); setSplitting(true); }}>
+                    <Split aria-hidden="true" />
+                    Dividir estadia
                   </Button>
                 )}
                 {canCancel(status) && (
@@ -632,6 +666,7 @@ export default function ReservationDrawer({
             <ReservaHistorico audit={detail?.audit ?? reservation.audit} loading={paymentsLoading && !reservation.audit} />
           </TabsContent>
         </Tabs>
+        )}
         </div>
 
         {wide && (

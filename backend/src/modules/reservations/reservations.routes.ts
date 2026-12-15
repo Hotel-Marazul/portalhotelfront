@@ -1716,7 +1716,7 @@ async function splitReservationInTransaction(
   );
   const summary: SplitPartSummary[] = [{
     role: "original", id: original.id, roomId: originalRoom.id, roomLabel: splitRoomLabel(originalRoom), clientId: original.client_id ?? "",
-    checkInDate: original.check_in_date ?? "", checkOutDate: originalEnd.checkOutDate.toISOString(),
+    checkInDate: originalCheckIn.toISOString(), checkOutDate: originalEnd.checkOutDate.toISOString(),
     people: 1 + stored.length, status: statuses.original, pricing: pricingSummary(originalPrice.pricing)
   }];
 
