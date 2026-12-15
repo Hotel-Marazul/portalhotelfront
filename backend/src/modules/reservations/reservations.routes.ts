@@ -38,6 +38,7 @@ import {
   reservationQuoteSchema,
   reservationListQuerySchema,
   reservationNotesSchema,
+  splitHandoverSchema,
   splitReservationSchema,
   updateReservationSchema
 } from "./reservations.schema.js";
@@ -1858,6 +1859,62 @@ reservationsRouter.post(
   })
 );
 
+// Troca no dia: conclui a original hospedada e põe as partes como hospedadas, sem novo check-in.
+reservationsRouter.post(
+  "/reservations/:id/split/handover",
+  validate({ params: reservationIdSchema, body: splitHandoverSchema }),
+  asyncHandler(async (req, res) => {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const original = (await client.query<{ id: string; status: string; version: number; check_out_date: string }>(
+        `SELECT id, status, version, check_out_date::text AS check_out_date FROM reservations WHERE id = $1 FOR UPDATE`,
+        [req.params.id]
+      )).rows[0];
+      if (!original) throw new HttpError(404, "Reserva não encontrada.");
+      if (original.version !== req.body.version) {
+        throw new HttpError(409, "A reserva foi alterada por outra operação. Atualize os dados e tente novamente.");
+      }
+      if (original.status !== "EmAndamento") throw new HttpError(409, "A troca só acontece com os hóspedes hospedados.");
+      const parts = (await client.query<{ id: string; status: string; version: number }>(
+        `SELECT id, status, version FROM reservations
+         WHERE split_from_reservation_id = $1 AND status IN ('Pendente', 'Confirmada')
+         ORDER BY created_at, id FOR UPDATE`,
+        [original.id]
+      )).rows;
+      if (parts.length === 0) throw new HttpError(409, "Esta reserva não tem troca de quarto pendente.");
+      if (formatHotelDate(new Date()) < formatHotelDate(new Date(original.check_out_date))) {
+        throw new HttpError(409, "A troca só pode ser feita a partir da data da divisão.");
+      }
+      const reason = "Troca de quarto da estadia dividida.";
+      await client.query(`UPDATE reservations SET status = 'Concluída', version = version + 1, updated_at = NOW() WHERE id = $1`, [original.id]);
+      await appendReservationEvent(client, {
+        reservationId: original.id, actorId: req.user?.id, actorType: "user", action: "status_transition",
+        previousState: { status: "EmAndamento", version: original.version },
+        nextState: { status: "Concluída", version: original.version + 1 }, reason
+      });
+      for (const part of parts) {
+        await client.query(`UPDATE reservations SET status = 'EmAndamento', version = version + 1, updated_at = NOW() WHERE id = $1`, [part.id]);
+        await appendReservationEvent(client, {
+          reservationId: part.id, actorId: req.user?.id, actorType: "user", action: "status_transition",
+          previousState: { status: part.status, version: part.version },
+          nextState: { status: "EmAndamento", version: part.version + 1 }, reason
+        });
+      }
+      await client.query("COMMIT");
+      res.json({
+        original: await getReservationDetailById(original.id),
+        parts: await Promise.all(parts.map((part) => getReservationDetailById(part.id)))
+      });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  })
+);
+
 reservationsRouter.put(
   ["/reservations/:id", "/Reservations/:id"],
   validate({ params: reservationIdSchema, body: updateReservationSchema }),
@@ -2452,8 +2509,14 @@ reservationsRouter.get(
     }>(
       `
         SELECT
-          COUNT(*) FILTER (WHERE status <> 'Cancelada' AND check_in_date >= $3::timestamptz AND check_in_date < $4::timestamptz)::int AS check_ins_hoje,
-          COUNT(*) FILTER (WHERE status <> 'Cancelada' AND check_out_date >= $3::timestamptz AND check_out_date < $4::timestamptz)::int AS check_outs_hoje,
+          -- Troca de quarto de estadia dividida não é chegada (partes) nem saída (original).
+          COUNT(*) FILTER (WHERE status <> 'Cancelada' AND split_from_reservation_id IS NULL
+            AND check_in_date >= $3::timestamptz AND check_in_date < $4::timestamptz)::int AS check_ins_hoje,
+          COUNT(*) FILTER (WHERE status <> 'Cancelada' AND check_out_date >= $3::timestamptz AND check_out_date < $4::timestamptz
+            AND NOT EXISTS (
+              SELECT 1 FROM reservations part
+              WHERE part.split_from_reservation_id = reservations.id AND part.status <> 'Cancelada'
+            ))::int AS check_outs_hoje,
           COUNT(*) FILTER (
             WHERE status = ANY($2::text[])
               AND NOT (status IN ('Pendente', 'Confirmada') AND check_out_date < CURRENT_TIMESTAMP)

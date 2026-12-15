@@ -113,8 +113,10 @@ export async function dayTool(turn: AssistantTurn, raw: unknown) {
     maintenance = rooms.filter((room) => room.status === MAINTENANCE).map(roomLabel);
     toClean = rooms.filter((room) => room.status !== MAINTENANCE && room.housekeeping_status === "precisa_limpar").map(roomLabel);
   }
-  const card: AssistantCard = { kind: "day", date, isToday, arrivals: arrivals.items.map((r) => line(r)),
-    departures: departures.items.map((r) => line(r)), staying: staying.items.map((r) => line(r)), toClean, maintenance };
+  // Troca de quarto de estadia dividida não é chegada (partes) nem saída (original).
+  const card: AssistantCard = { kind: "day", date, isToday,
+    arrivals: arrivals.items.filter((r) => !r.splitFromReservationId).map((r) => line(r)),
+    departures: departures.items.filter((r) => r.splitInto.length === 0).map((r) => line(r)), staying: staying.items.map((r) => line(r)), toClean, maintenance };
   const model = { date, isToday, arrivals: card.arrivals.map(modelLine), departures: card.departures.map(modelLine),
     staying: card.staying.map(modelLine), ...(isToday ? { roomsToClean: toClean, roomsInMaintenance: maintenance } : {}) };
   return { model, card };

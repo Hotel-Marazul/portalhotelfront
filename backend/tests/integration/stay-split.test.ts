@@ -233,6 +233,30 @@ test("dividir estadia: troca de quarto, saída, diária manual, pacote e hósped
     assert.equal(laterSplit.status, 201, JSON.stringify(laterSplit.body));
     assert.equal((laterSplit.body as SplitBody).original.status, "EmAndamento");
     assert.deepEqual((laterSplit.body as SplitBody).parts.map((part) => part.status), ["Confirmada", "Confirmada"]);
+
+    // Troca antes da data: recusada.
+    const laterOriginal = (laterSplit.body as SplitBody).original;
+    assert.equal((await call(`/reservations/${laterOriginal.id}/split/handover`, "POST", { version: laterOriginal.version })).status, 409);
+
+    // Chega o dia (simulado trazendo a data da divisão para hoje): a troca conclui a original e hospeda as partes.
+    const partIds = (laterSplit.body as SplitBody).parts.map((part) => part.id);
+    await pool.query(`UPDATE reservations SET check_out_date = check_out_date - INTERVAL '1 day' WHERE id = $1`, [laterOriginal.id]);
+    await pool.query(`UPDATE reservations SET check_in_date = check_in_date - INTERVAL '1 day' WHERE id = ANY($1::uuid[])`, [partIds]);
+
+    // Painel do dia: nem as partes que entram hoje nem as originais que saem hoje contam.
+    const counter = await call("/reservations/counter-summary");
+    assert.equal(counter.status, 200, JSON.stringify(counter.body));
+    const counts = counter.body as { checkInsHoje: number; checkOutsHoje: number };
+    assert.deepEqual([counts.checkInsHoje, counts.checkOutsHoje], [0, 0]);
+
+    assert.equal((await call(`/reservations/${laterOriginal.id}/split/handover`, "POST", { version: laterOriginal.version + 5 })).status, 409);
+    const handover = await call(`/reservations/${laterOriginal.id}/split/handover`, "POST", { version: laterOriginal.version });
+    assert.equal(handover.status, 200, JSON.stringify(handover.body));
+    const handed = handover.body as { original: Detail; parts: Detail[] };
+    assert.equal(handed.original.status, "Concluída");
+    assert.deepEqual(handed.parts.map((part) => part.status), ["EmAndamento", "EmAndamento"]);
+    // Feita a troca, não há mais nada a trocar.
+    assert.equal((await call(`/reservations/${laterOriginal.id}/split/handover`, "POST", { version: handed.original.version })).status, 409);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     await pool.end();
