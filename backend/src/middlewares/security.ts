@@ -31,10 +31,12 @@ export function registerSecurityMiddlewares(app: Express): void {
     }
     whatsappPortalLimit(req, res, next);
   });
+  // Janela de 1 minuto: quem estoura volta a usar o portal em segundos, não em 15 minutos.
+  // O login tem limitador próprio contra força bruta.
   app.use(
     rateLimit({
-      windowMs: 15 * 60 * 1000,
-      limit: 2000,
+      windowMs: 60 * 1000,
+      limit: 300,
       standardHeaders: "draft-7",
       legacyHeaders: false,
       // As consultas do agente têm limite próprio por pergunta.
