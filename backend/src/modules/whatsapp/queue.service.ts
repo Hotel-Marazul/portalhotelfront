@@ -381,7 +381,8 @@ export async function getConversationDetail(conversationId: string, userId: stri
     )
     : [];
   const outbound = await query<{ exists: boolean }>(
-    "SELECT EXISTS (SELECT 1 FROM whatsapp_messages WHERE conversation_id = $1 AND direction = 'outbound') AS exists",
+    // A saudação automática não é o primeiro contato da recepção.
+    "SELECT EXISTS (SELECT 1 FROM whatsapp_messages WHERE conversation_id = $1 AND direction = 'outbound' AND NOT automatic) AS exists",
     [conversationId]
   );
 

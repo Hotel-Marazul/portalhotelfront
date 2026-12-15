@@ -5,8 +5,11 @@ import { recordAudit } from "../audit/audit.service.js";
 import type { AuditActor } from "../audit/audit.types.js";
 import { HttpError } from "../../utils/http-error.js";
 
-/** Mesma regra no cadastro e na comparação: sem espaços nas pontas e espaços repetidos viram um. */
-export const NORMALIZE_SQL = (expression: string) => `regexp_replace(btrim(${expression}), '\\s+', ' ', 'g')`;
+/**
+ * Mesma regra no cadastro e na comparação: espaços, tabs e quebras de linha repetidos viram um
+ * espaço, e as pontas saem (btrim depois, porque btrim sozinho só tira espaço).
+ */
+export const NORMALIZE_SQL = (expression: string) => `btrim(regexp_replace(${expression}, '\\s+', ' ', 'g'))`;
 
 export const MAX_AUTOMATIC_REPLIES = 20;
 

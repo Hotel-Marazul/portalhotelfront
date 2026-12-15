@@ -77,10 +77,15 @@ test("mensagem automática do WhatsApp Business não conta como resposta da rece
     await pool.query("UPDATE whatsapp_episodes SET first_response_at = NULL WHERE conversation_id = (SELECT id FROM whatsapp_conversations WHERE contact_id = (SELECT id FROM whatsapp_contacts WHERE remote_jid = $1))", [remoteJid]);
     // Hóspede escreve; a saudação sai sozinha (com uma quebra de linha a mais) e a conversa continua aguardando.
     await ingestWebhookPayload(message(false, "Oi, tem quarto?", 10), "Marazul");
-    await ingestWebhookPayload(message(true, GREETING.replace("\n\n", "\n \n\n"), 12), "Marazul");
+    // Quebra de linha a mais no meio e nas pontas; a Evolution entrega a mesma mensagem duas vezes.
+    const greeting = message(true, `\n${GREETING.replace("\n\n", "\n \n\n")}\n`, 12);
+    await ingestWebhookPayload(greeting, "Marazul");
+    await ingestWebhookPayload(greeting, "Marazul");
     const afterGreeting = await state();
     assert.ok(afterGreeting);
     assert.deepEqual([afterGreeting.awaiting, afterGreeting.unread, afterGreeting.first_response], [true, 1, false]);
+    const detail = await call(`/whatsapp/conversations/${afterGreeting.id}`);
+    assert.equal(detail.body.isFirstOutbound, true, "a saudação não conta como primeiro contato");
     const timeline = await call(`/whatsapp/conversations/${afterGreeting.id}/messages`);
     const items = timeline.body.items.filter((item: { kind: string }) => item.kind === "message");
     assert.deepEqual(items.map((item: { automatic: boolean }) => item.automatic), [true, false, true]);

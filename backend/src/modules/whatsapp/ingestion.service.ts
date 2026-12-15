@@ -267,15 +267,16 @@ async function ingestOutbound(
   episodeId: string,
   options: IngestOptions
 ) {
-  const existing = await client.query<{ id: string }>(
-    `SELECT id FROM whatsapp_messages
+  const existing = await client.query<{ id: string; automatic: boolean }>(
+    `SELECT id, automatic FROM whatsapp_messages
      WHERE provider_message_id = $1
      FOR UPDATE`,
     [event.providerMessageId]
   );
 
   // Saudação do WhatsApp Business: entra na conversa, mas a recepção ainda não respondeu.
-  let automatic = false;
+  // Reentrega da mesma mensagem (reenvio da Evolution, importação do histórico) mantém a marca.
+  let automatic = existing.rows[0]?.automatic === true;
   if (existing.rows[0]) {
     await setMessageStatus(client, existing.rows[0].id, "sent");
   } else {
