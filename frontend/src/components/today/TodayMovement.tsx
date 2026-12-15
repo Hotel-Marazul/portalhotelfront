@@ -12,7 +12,7 @@ import { ReservationStatusChip } from "../ui/StatusChip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/Tabs";
 import { cx } from "../ui/cx";
 import { housekeepingLabel, housekeepingNeedsAttention, type HousekeepingStatus } from "../quartos/housekeeping";
-import { nextAction, reservationPeople, type MovementTab } from "./today-data";
+import { departureAction, nextAction, reservationPeople, splitNote, type MovementTab, type RowAction } from "./today-data";
 
 export interface MovementList {
   status: "loading" | "error" | "ready";
@@ -24,6 +24,10 @@ interface TodayMovementProps {
   busyId: string | null;
   onCheckIn: (reservation: ReservationDto) => void;
   onCheckOut: (reservation: ReservationDto) => void;
+  /** Original dividida: conclui a original e põe as partes como hospedadas. */
+  onHandover: (reservation: ReservationDto) => void;
+  /** Partes de divisão que entram hoje (fora das chegadas), para a ação e o quarto da troca. */
+  splitParts?: ReservationDto[];
   /** Limpeza por id de quarto; nas chegadas, mostra se o quarto está pronto. */
   cleaning?: Record<string, HousekeepingStatus>;
 }
@@ -49,9 +53,11 @@ function sortRows(tab: MovementTab, items: ReservationDto[]) {
     || (a.room?.number ?? 0) - (b.room?.number ?? 0));
 }
 
+const ACTION_LABEL: Record<Exclude<RowAction, "open">, string> = { checkin: "Check-in", checkout: "Check-out", handover: "Fazer a troca" };
+
 const thClass = "sticky top-0 z-[1] bg-surface py-2 text-left text-xs font-medium text-fg-3";
 
-function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut, cleaning, onConsumption }: Omit<TodayMovementProps, "lists"> & {
+function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut, onHandover, splitParts, cleaning, onConsumption }: Omit<TodayMovementProps, "lists"> & {
   tab: MovementTab; list: MovementList; empty: string; error: string;
   /** Hospedados: lançar consumo sem abrir a reserva. */
   onConsumption?: (reservation: ReservationDto, name: string) => void;
@@ -84,7 +90,8 @@ function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut,
       </thead>
       <tbody>
         {sortRows(tab, list.items).map((reservation) => {
-          const action = nextAction(tab, reservation.status);
+          const action = tab === "departures" ? departureAction(reservation, splitParts) : nextAction(tab, reservation.status);
+          const note = tab === "departures" ? splitNote(reservation, splitParts) : null;
           const done = isDone(tab, reservation.status);
           const people = reservationPeople(reservation);
           const name = reservation.client?.fullName ?? reservation.client?.name ?? "Hóspede";
@@ -105,7 +112,7 @@ function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut,
               <td className="py-2.5">
                 <span className="flex flex-col">
                   <span className={cx("font-mono text-[13px]", done && "text-fg-2")}>{roomLabel(reservation)}</span>
-                  {roomState ? (
+                  {note ? <span className="text-xs text-fg-3">{note}</span> : roomState ? (
                     <span className={cx("text-xs", housekeepingNeedsAttention(roomState) ? "font-medium text-warn-fg" : "text-fg-3")}>
                       Quarto {housekeepingLabel(roomState).toLowerCase()}
                     </span>
@@ -126,10 +133,10 @@ function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut,
                   <Button
                     size="sm"
                     disabled={busy}
-                    onClick={() => (action === "checkin" ? onCheckIn(reservation) : onCheckOut(reservation))}
-                    aria-label={`${action === "checkin" ? "Check-in" : "Check-out"} de ${name}`}
+                    onClick={() => (action === "checkin" ? onCheckIn(reservation) : action === "handover" ? onHandover(reservation) : onCheckOut(reservation))}
+                    aria-label={`${ACTION_LABEL[action]} de ${name}`}
                   >
-                    {busy ? "Aguarde…" : action === "checkin" ? "Check-in" : "Check-out"}
+                    {busy ? "Aguarde…" : ACTION_LABEL[action]}
                   </Button>
                 )}
                 </span>
@@ -143,7 +150,7 @@ function MovementTable({ tab, list, empty, error, busyId, onCheckIn, onCheckOut,
 }
 
 // Chegadas, saídas e hospedados com a ação do próximo passo na própria linha.
-export default function TodayMovement({ lists, busyId, onCheckIn, onCheckOut, cleaning }: TodayMovementProps) {
+export default function TodayMovement({ lists, busyId, onCheckIn, onCheckOut, onHandover, splitParts, cleaning }: TodayMovementProps) {
   const [tab, setTab] = useState<MovementTab>("arrivals");
   const [consumption, setConsumption] = useState<{ reservationId: string; guestName: string; roomLabel: string } | null>(null);
 
@@ -165,7 +172,7 @@ export default function TodayMovement({ lists, busyId, onCheckIn, onCheckOut, cl
           <TabsContent key={item.key} value={item.key} className="overflow-x-auto min-[900px]:min-h-0 min-[900px]:flex-1 min-[900px]:overflow-auto">
             <MovementTable
               tab={item.key} list={lists[item.key]} empty={item.empty} error={item.error} busyId={busyId}
-              onCheckIn={onCheckIn} onCheckOut={onCheckOut} cleaning={cleaning}
+              onCheckIn={onCheckIn} onCheckOut={onCheckOut} onHandover={onHandover} splitParts={splitParts} cleaning={cleaning}
               onConsumption={(reservation, name) => setConsumption({ reservationId: reservation.id, guestName: name, roomLabel: `Quarto ${roomLabel(reservation)}` })}
             />
           </TabsContent>

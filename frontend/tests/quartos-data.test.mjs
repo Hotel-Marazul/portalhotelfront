@@ -119,3 +119,18 @@ test('limpeza: filtro pega quem precisa ou está em limpeza, e manutenção esco
   assert.equal(housekeepingOf(rooms[4], false), null);
   assert.equal(housekeepingLabel('limpo'), 'Pronto');
 });
+
+test('a split part is not an arrival: the room stays occupied or free, never "Chega hoje"', () => {
+  const original = { ...res('o', '104', 'EmAndamento', '2026-10-24', '2026-10-27', 'Costa'), splitInto: ['p1', 'p2'] };
+  const stays = { ...res('p1', '104', 'Confirmada', '2026-10-27', '2026-10-30', 'Costa'), splitFromReservationId: 'o' };
+  const moves = { ...res('p2', '106', 'Confirmada', '2026-10-27', '2026-10-30', 'Lima'), splitFromReservationId: 'o' };
+  const same = roomToday(room('104'), [original, stays, moves], TODAY);
+  assert.equal(same.kind, 'staying');
+  assert.equal(same.detail, 'Costa até 30 out');
+  assert.equal(same.arriving, false);
+  const other = roomToday(room('106'), [original, stays, moves], TODAY);
+  assert.equal(other.kind, 'free');
+  assert.equal(other.arriving, false);
+  // Troca feita: a parte hospedada ocupa o quarto normalmente.
+  assert.equal(roomToday(room('106'), [{ ...moves, status: 'EmAndamento' }], TODAY).kind, 'staying');
+});

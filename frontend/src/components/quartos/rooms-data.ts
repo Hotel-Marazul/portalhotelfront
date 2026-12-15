@@ -23,6 +23,8 @@ export interface ReservationLike {
   checkInDate: string;
   checkOutDate: string;
   client?: { name?: string; fullName?: string } | null;
+  /** Parte de uma estadia dividida: entra pela troca da original, não como chegada. */
+  splitFromReservationId?: string | null;
 }
 
 export type RoomTodayKind = "maintenance" | "staying" | "leaving" | "arriving" | "awaiting" | "free";
@@ -57,13 +59,20 @@ export function isMaintenance(room: Pick<RoomLike, "status">) {
 export function roomToday(room: RoomLike, reservations: ReservationLike[], today: string): RoomToday {
   const mine = reservations.filter((reservation) => reservation.roomId === room.id);
   const stay = mine.find((reservation) => reservation.status === "EmAndamento");
-  const arrival = mine.find((reservation) => BOOKED.has(reservation.status) && day(reservation.checkInDate) === today);
+  const arrival = mine.find((reservation) =>
+    BOOKED.has(reservation.status) && day(reservation.checkInDate) === today && !reservation.splitFromReservationId);
+  // Divisão que continua neste quarto: quem fica segue hospedado, sem "sai hoje".
+  const continuing = stay && mine.find((reservation) =>
+    BOOKED.has(reservation.status) && reservation.splitFromReservationId === stay.id && day(reservation.checkInDate) === today);
   const awaiting = mine.find((reservation) =>
     BOOKED.has(reservation.status) && day(reservation.checkInDate) < today && day(reservation.checkOutDate) > today);
   const flags = { staying: Boolean(stay), arriving: Boolean(arrival) };
 
   if (isMaintenance(room)) {
     return { kind: "maintenance", label: "Manutenção", detail: arrival ? `${guestName(arrival)} chega hoje` : "Fora da venda", ...flags };
+  }
+  if (stay && continuing) {
+    return { kind: "staying", label: "Hospedado", detail: `${guestName(continuing)} até ${formatDayMonth(continuing.checkOutDate)}`, ...flags };
   }
   if (stay) {
     const checkOut = day(stay.checkOutDate);

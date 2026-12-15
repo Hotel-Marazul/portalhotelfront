@@ -18,7 +18,7 @@ import { CommandBarTrigger } from "../../components/command/CommandBar";
 import RoomsNow, { type RoomSummary } from "../../components/today/RoomsNow";
 import TodayMovement, { type MovementList } from "../../components/today/TodayMovement";
 import TodoList from "../../components/today/TodoList";
-import { arrivalsInUnreadyRooms, buildTodoItems, indicatorState, movementCounts, type IndicatorState } from "../../components/today/today-data";
+import { arrivalsInUnreadyRooms, buildTodoItems, indicatorState, isSplitPart, movementCounts, withoutSplitParts, type IndicatorState } from "../../components/today/today-data";
 import { housekeepingOf, type HousekeepingStatus } from "../../components/quartos/housekeeping";
 import { isMaintenance } from "../../components/quartos/rooms-data";
 import type { Room } from "../../utils/models";
@@ -60,7 +60,14 @@ export default function TodayPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [checkoutWithBalance, setCheckoutWithBalance] = useState<{ reservation: ReservationDto; balance: number } | null>(null);
 
-  const lists = { arrivals: movementList(arrivals), departures: movementList(departures), staying: movementList(staying) };
+  const arrivalList = movementList(arrivals);
+  // Partes de divisão entram pela troca da original, não como chegada; ficam à parte para a linha da saída.
+  const splitParts = arrivalList.items.filter(isSplitPart);
+  const lists = {
+    arrivals: { ...arrivalList, items: withoutSplitParts(arrivalList.items) },
+    departures: movementList(departures),
+    staying: movementList(staying),
+  };
   const counts = movementCounts({ arrivals: lists.arrivals.items, departures: lists.departures.items, staying: lists.staying.items });
   const waitingState = indicatorState(waiting);
   const roomsState = indicatorState(rooms);
@@ -130,6 +137,20 @@ export default function TodayPage() {
     }
   }
 
+  // Troca da estadia dividida: conclui a original e põe as partes como hospedadas, sem pedir dados de check-in.
+  async function handleHandover(reservation: ReservationDto) {
+    setBusyId(reservation.id);
+    try {
+      await apiClient.post(`/api/reservations/${reservation.id}/split/handover`, { version: reservation.version });
+      toast.success("Troca feita.");
+      refreshMovement();
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Não foi possível fazer a troca."));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   const firstName = user ? displayName(user).split(" ")[0] : "";
 
   return (
@@ -157,7 +178,7 @@ export default function TodayPage() {
       </KpiRow>
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-10 min-[900px]:min-h-0 min-[900px]:flex-1 min-[1100px]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <TodayMovement lists={lists} busyId={busyId} onCheckIn={(reservation) => void transition(reservation, "EmAndamento")} onCheckOut={(reservation) => void handleCheckOut(reservation)} cleaning={cleaning} />
+        <TodayMovement lists={lists} busyId={busyId} onCheckIn={(reservation) => void transition(reservation, "EmAndamento")} onCheckOut={(reservation) => void handleCheckOut(reservation)} onHandover={(reservation) => void handleHandover(reservation)} splitParts={splitParts} cleaning={cleaning} />
         <div className="flex min-h-0 min-w-0 flex-col gap-7">
           <RoomsNow status={kpiStatus(roomsState)} summary={roomsState.kind === "ready" ? roomsState.data : null} />
           <TodoList items={todo} loading={counter.loading || rooms.loading || queue.loading} />

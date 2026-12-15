@@ -64,3 +64,39 @@ test('"A fazer" lists today\'s arrivals whose room is not ready, ignoring unknow
     '2 chegadas de hoje com o quarto ainda não pronto',
   ]);
 });
+
+test('split parts are not arrivals: out of the tab, the counts and the unready rooms', async () => {
+  const { withoutSplitParts, arrivalsInUnreadyRooms } = await import('../src/components/today/today-data.ts');
+  const arrivals = [
+    { id: 'a1', status: 'Confirmada', room: { id: 'r1' }, splitFromReservationId: null },
+    { id: 'p1', status: 'Confirmada', room: { id: 'r2' }, splitFromReservationId: 'o1' },
+  ];
+  assert.deepEqual(withoutSplitParts(arrivals).map(r => r.id), ['a1']);
+  assert.equal(movementCounts({ arrivals: withoutSplitParts(arrivals), departures: [], staying: [] }).arrivals, 1);
+  assert.equal(arrivalsInUnreadyRooms(arrivals, { r1: 'limpo', r2: 'precisa_limpar' }), 0);
+});
+
+test('a split original leaving today offers the handover until every part is in', async () => {
+  const { departureAction } = await import('../src/components/today/today-data.ts');
+  const original = { id: 'o1', status: 'EmAndamento', splitInto: ['p1', 'p2'] };
+  const parts = [{ id: 'p1', status: 'Confirmada' }, { id: 'p2', status: 'EmAndamento' }];
+  assert.equal(departureAction(original, parts), 'handover');
+  // Sem as partes na lista, ainda é troca: a original só sai pela troca.
+  assert.equal(departureAction(original), 'handover');
+  assert.equal(departureAction(original, parts.map(p => ({ ...p, status: 'EmAndamento' }))), 'checkout');
+  // Troca feita: a original concluída segue a regra normal.
+  assert.equal(departureAction({ ...original, status: 'Concluída' }, parts), 'open');
+  assert.equal(departureAction({ id: 'x', status: 'EmAndamento', splitInto: [] }), 'checkout');
+});
+
+test('a split original says where the stay continues', async () => {
+  const { splitNote } = await import('../src/components/today/today-data.ts');
+  const original = { id: 'o1', status: 'EmAndamento', splitInto: ['p1', 'p2'] };
+  assert.equal(splitNote({ id: 'x', status: 'EmAndamento', splitInto: [] }), null);
+  assert.equal(splitNote(original), 'troca de quarto');
+  assert.equal(splitNote(original, [{ id: 'p1', status: 'Confirmada', room: { number: 104 } }, { id: 'zz', status: 'Confirmada', room: { number: 999 } }]), 'continua no 104');
+  assert.equal(splitNote(original, [
+    { id: 'p1', status: 'Confirmada', room: { number: 101, displayNumber: '101' } },
+    { id: 'p2', status: 'Confirmada', room: { number: 104 } },
+  ]), 'continua no 101 e 104');
+});
