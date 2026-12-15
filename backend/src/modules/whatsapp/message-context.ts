@@ -56,7 +56,8 @@ export function selectAiReadingMessages(newestFirst: TriageAgentMessage[]): Tria
 
 export async function loadAiConversationMessages(conversationId: string, options: { includeHistoricalBookings?: boolean } = {}): Promise<TriageAgentMessage[]> {
   const rows = await query<TriageAgentMessage>(
-    `SELECT direction, body AS text,
+    `SELECT direction,
+            CASE WHEN automatic THEN '[Mensagem automática do WhatsApp] ' || body ELSE body END AS text,
             to_char(sent_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') AS "sentAt",
             CASE WHEN media_type = 'text' THEN NULL ELSE media_type END AS media
      FROM whatsapp_messages WHERE conversation_id = $1

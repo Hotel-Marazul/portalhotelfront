@@ -30,6 +30,8 @@ import {
 } from "./learning.service.js";
 import { runLearningProposals } from "./proposals.job.js";
 import { getWhatsappConfiguration } from "./configuration.service.js";
+import { addAutomaticReply, listAutomaticReplies, removeAutomaticReply } from "./automatic-replies.service.js";
+import { auditActor } from "../audit/audit.service.js";
 import { requestConversationReanalysis } from "./triage.worker.js";
 import { HistorySyncBusyError, runHistorySync } from "./history-sync.service.js";
 import { createEvolutionClient, EvolutionError } from "./evolution-client.js";
@@ -102,6 +104,34 @@ whatsappRouter.get(
   asyncHandler(async (_req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.json(await getWhatsappConfiguration());
+  })
+);
+
+whatsappRouter.get(
+  "/automatic-replies",
+  requireRole("admin"),
+  asyncHandler(async (_req, res) => {
+    res.json({ items: await listAutomaticReplies() });
+  })
+);
+
+whatsappRouter.post(
+  "/automatic-replies",
+  requireRole("admin"),
+  validate({ body: z.object({ text: z.string().trim().min(1, "Cole o texto da mensagem automática.").max(1000, "Use até 1.000 caracteres.") }).strict() }),
+  asyncHandler(async (req, res) => {
+    const result = await addAutomaticReply(req.body.text, auditActor(req));
+    res.status(201).json(result);
+  })
+);
+
+whatsappRouter.delete(
+  "/automatic-replies/:id",
+  requireRole("admin"),
+  validate({ params: whatsappContactIdSchema }),
+  asyncHandler(async (req, res) => {
+    await removeAutomaticReply(req.params.id, auditActor(req));
+    res.status(204).send();
   })
 );
 

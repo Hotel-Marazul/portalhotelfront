@@ -9,6 +9,7 @@ import {
   type DeliveryStatus,
   type ParsedEvolutionEvent
 } from "./evolution-parser.js";
+import { isAutomaticReply } from "./automatic-replies.service.js";
 import { scoreConversation } from "./scoring.js";
 
 interface ConversationRow {
@@ -273,6 +274,8 @@ async function ingestOutbound(
     [event.providerMessageId]
   );
 
+  // Saudação do WhatsApp Business: entra na conversa, mas a recepção ainda não respondeu.
+  let automatic = false;
   if (existing.rows[0]) {
     await setMessageStatus(client, existing.rows[0].id, "sent");
   } else {
@@ -295,19 +298,29 @@ async function ingestOutbound(
       );
     } else {
       const messageId = randomUUID();
+      automatic = await isAutomaticReply(client, event.body);
       await client.query(
         `INSERT INTO whatsapp_messages
            (id, conversation_id, episode_id, provider_message_id, direction, origin,
-            media_type, body, status, sent_at, media_meta)
-         VALUES ($1, $2, $3, $4, 'outbound', 'phone', $5, $6, 'sent', $7, $8::jsonb)`,
+            media_type, body, status, sent_at, media_meta, automatic)
+         VALUES ($1, $2, $3, $4, 'outbound', 'phone', $5, $6, 'sent', $7, $8::jsonb, $9)`,
         [messageId, conversation.id, episodeId, event.providerMessageId, event.mediaType, event.body, event.sentAt,
-          mediaMetaJson(event)]
+          mediaMetaJson(event), automatic]
       );
       if (!options.historical) await enqueueMedia(client, messageId, event.mediaType);
     }
   }
 
   const isOutOfOrder = conversation.last_message_at !== null && event.sentAt < conversation.last_message_at;
+  if (automatic) {
+    await client.query(
+      `UPDATE whatsapp_conversations
+       SET last_message_at = CASE WHEN last_message_at IS NULL OR last_message_at < $1 THEN $1 ELSE last_message_at END
+       WHERE id = $2`,
+      [event.sentAt, conversation.id]
+    );
+    return;
+  }
   if (!isOutOfOrder) {
     await client.query(
       `UPDATE whatsapp_conversations
@@ -394,7 +407,7 @@ export async function settleImportedConversation(
      WHERE contact.remote_jid = $1
        AND c.awaiting_since IS NULL
        AND m.sent_at > COALESCE(
-         (SELECT MAX(o.sent_at) FROM whatsapp_messages o WHERE o.conversation_id = c.id AND o.direction = 'outbound'),
+         (SELECT MAX(o.sent_at) FROM whatsapp_messages o WHERE o.conversation_id = c.id AND o.direction = 'outbound' AND NOT o.automatic),
          '-infinity'::timestamptz
        )
      GROUP BY c.id, contact.kind, contact.client_id

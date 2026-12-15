@@ -111,6 +111,8 @@ export interface TimelineMessage {
   id: string;
   direction: MessageDirection;
   origin: string;
+  /** Saudação do WhatsApp Business: não conta como resposta da recepção. */
+  automatic?: boolean;
   body: string;
   mediaType: string;
   status: string;
@@ -145,6 +147,12 @@ export interface Suggestion {
   text: string;
   basis: string[];
   replyToMessageId: string;
+}
+
+export interface WhatsappAutomaticReply {
+  id: string;
+  text: string;
+  createdAt: string;
 }
 
 export type MessageOrigin =

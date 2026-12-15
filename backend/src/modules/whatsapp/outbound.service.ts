@@ -216,7 +216,7 @@ export async function sendMessage(input: SendMessageInput) {
                 m.failure_reason, m.sent_at::text, u.name AS sent_by, m.client_request_id
          FROM whatsapp_messages m
          LEFT JOIN users u ON u.id = m.sent_by_user_id
-         WHERE m.conversation_id = $1 AND m.direction = 'outbound'
+         WHERE m.conversation_id = $1 AND m.direction = 'outbound' AND NOT m.automatic
            AND m.sent_at > COALESCE((SELECT sent_at FROM whatsapp_messages WHERE id = $2), '-infinity'::timestamptz)
          ORDER BY m.sent_at DESC, m.id DESC
          LIMIT 1`,

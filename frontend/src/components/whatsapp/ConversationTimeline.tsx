@@ -62,7 +62,7 @@ const ConversationTimeline = forwardRef<HTMLDivElement, ConversationTimelineProp
               ? <p className="m-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{item.body}</p>
               : !media && <p className="m-0 text-fg-2 italic">{mediaLabel(item.mediaType)}</p>}
             <span className="inline-flex items-center gap-1.5 self-end text-[11px] text-fg-3">
-              {outbound && <span>{item.origin === "phone" ? "Pelo celular" : item.sentBy ?? "Portal"}</span>}
+              {outbound && <span>{item.automatic ? "Automática" : item.origin === "phone" ? "Pelo celular" : item.sentBy ?? "Portal"}</span>}
               <time dateTime={item.sentAt} className="font-mono">{timeFormat(item.sentAt)}</time>
               <DeliveryIcon mark={deliveryMark(item.direction, item.status)} />
             </span>

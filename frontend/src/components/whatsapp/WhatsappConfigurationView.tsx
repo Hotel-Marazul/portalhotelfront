@@ -4,6 +4,7 @@ import { Check, RefreshCw, X } from "lucide-react";
 import type { WhatsappConfiguration } from "../../types/whatsapp";
 import Button from "../ui/Button";
 import { cx } from "../ui/cx";
+import AutomaticReplies from "./AutomaticReplies";
 
 interface Props {
   configuration: WhatsappConfiguration;
@@ -178,6 +179,7 @@ export default function WhatsappConfigurationView(props: Props) {
           <dt className="text-fg-3">Retenção</dt>
           <dd className="m-0">Conversas guardadas por {configuration.data.retentionMonths} meses</dd>
         </dl>
+        <AutomaticReplies />
       </section>
 
       <section aria-labelledby="canal-titulo" className={cx(columnClass, "gap-1.5")}>

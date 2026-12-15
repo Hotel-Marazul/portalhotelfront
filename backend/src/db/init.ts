@@ -356,6 +356,15 @@ async function createWhatsappTables() {
     CREATE INDEX IF NOT EXISTS idx_whatsapp_messages_timeline
       ON whatsapp_messages (conversation_id, sent_at DESC, id DESC);
     ALTER TABLE whatsapp_messages ADD COLUMN IF NOT EXISTS media_meta JSONB NULL;
+    -- Mensagem que o WhatsApp Business envia sozinho (saudação): não conta como resposta da recepção.
+    ALTER TABLE whatsapp_messages ADD COLUMN IF NOT EXISTS automatic BOOLEAN NOT NULL DEFAULT FALSE;
+    CREATE TABLE IF NOT EXISTS whatsapp_automatic_replies (
+      id UUID PRIMARY KEY,
+      text TEXT NOT NULL CHECK (char_length(text) BETWEEN 1 AND 1000),
+      normalized_text TEXT NOT NULL UNIQUE,
+      created_by_user_id UUID NULL REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
     CREATE INDEX IF NOT EXISTS idx_whatsapp_messages_media_recent
       ON whatsapp_messages (sent_at DESC)
       WHERE media_type IN ('image', 'audio', 'video', 'document', 'sticker');

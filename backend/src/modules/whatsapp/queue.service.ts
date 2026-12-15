@@ -458,6 +458,7 @@ interface MessageRow {
   id: string;
   direction: "inbound" | "outbound";
   origin: string;
+  automatic: boolean;
   body: string;
   media_type: string;
   status: string;
@@ -539,7 +540,7 @@ export async function getConversationMessages(
   }
   params.push(limit + 1);
   const rows = await query<MessageRow>(
-    `SELECT m.id, m.direction, m.origin, m.body, m.media_type, m.status,
+    `SELECT m.id, m.direction, m.origin, m.automatic, m.body, m.media_type, m.status,
             m.failure_reason, m.sent_at::text, u.name AS sent_by,
             m.media_meta, media.status AS media_status, media.mimetype AS media_mimetype
      FROM whatsapp_messages m
@@ -592,6 +593,7 @@ export async function getConversationMessages(
       id: message.id,
       direction: message.direction,
       origin: message.origin,
+      automatic: message.automatic,
       body: message.body,
       mediaType: message.media_type,
       media: timelineMedia(message.id, message.media_type, message.media_meta, message.media_status, message.media_mimetype),

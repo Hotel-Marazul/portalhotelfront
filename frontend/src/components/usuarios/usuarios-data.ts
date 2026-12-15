@@ -83,6 +83,8 @@ export const AUDIT_ACTION_LABELS = {
   expense_voided: "Despesa anulada",
   consumption_item_changed: "Item de consumo alterado",
   client_updated: "Hóspede alterado",
+  whatsapp_automatic_reply_added: "Mensagem automática cadastrada",
+  whatsapp_automatic_reply_removed: "Mensagem automática removida",
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_ACTION_LABELS;
@@ -240,6 +242,9 @@ export function describeAuditEvent(event: AuditEventDto): string {
       return [String(details.supplier ?? ""), describeChanges(details.changes)].filter(Boolean).join(" · ");
     case "expense_voided":
       return [String(details.supplier ?? ""), formatValue("amount", details.amount), typeof details.reason === "string" ? `“${details.reason}”` : ""].filter(Boolean).join(" · ");
+    case "whatsapp_automatic_reply_added":
+    case "whatsapp_automatic_reply_removed":
+      return typeof details.preview === "string" ? `“${details.preview}”` : "";
     default:
       return "";
   }
