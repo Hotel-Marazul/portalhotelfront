@@ -6,5 +6,5 @@
 - [x] 4.1. Logar a sugestão recusada (`whatsapp_suggestion_rejected`, conversa e motivo), achado do `openspec-observe`, com teste.
 
 ## Entrega
-- [ ] 5. Rodar `openspec-observe` e `openspec-verify`.
+- [x] 5. Rodar `openspec-observe` e `openspec-verify`.
 - [ ] 6. Cadastrar na produção o período das festas e o fim de semana de até 3 diárias na tarifa "Natal e Ano Novo 2026/2027" e publicar.
