@@ -4,5 +4,5 @@
 - [x] 3. Registrar a decisão em `.mente/tecnico/` e o termo "mensagem automática" em `.mente/dominio/`.
 
 ## Entrega
-- [ ] 4. Rodar `openspec-observe` e `openspec-verify`.
+- [x] 4. Rodar `openspec-observe` e `openspec-verify`.
 - [ ] 5. Publicar e cadastrar na produção os 3 textos de saudação.
