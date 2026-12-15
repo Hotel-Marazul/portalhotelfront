@@ -548,7 +548,8 @@ function storedAdditionalGuests(
   }
 }
 
-function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]) {
+// `withCharges`: só o detalhe da reserva aberta monta os adicionais por hóspede (listas e grupo não).
+function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[], withCharges = false) {
   const guestsByReservation = new Map<string, GuestRow[]>();
 
   for (const guest of guests) {
@@ -586,7 +587,7 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
     splitInto: reservation.split_into ?? [],
     pricing,
     /** Adicionais por hóspede; vazio quando a conta não bate com o gravado. */
-    additionalGuests: storedAdditionalGuests(reservation.id, pricing, reservationGuests),
+    ...(withCharges ? { additionalGuests: storedAdditionalGuests(reservation.id, pricing, reservationGuests) } : {}),
     room:
       reservation.room_number !== null
         ? {
@@ -637,7 +638,7 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
   });
 }
 
-async function getReservationsByIds(reservationIds?: string[]) {
+async function getReservationsByIds(reservationIds?: string[], withCharges = false) {
   const filtered = reservationIds?.filter(Boolean) ?? [];
   const hasFilter = filtered.length > 0;
 
@@ -725,7 +726,7 @@ async function getReservationsByIds(reservationIds?: string[]) {
     [ids]
   );
 
-  return reservationRowsToDto(reservationRows, guestRows);
+  return reservationRowsToDto(reservationRows, guestRows, withCharges);
 }
 
 function paymentRowsToDto(payments: PaymentRow[]): ReservationPayment[] {
@@ -788,8 +789,8 @@ async function getConsumptionTotalsByIds(reservationIds: string[]) {
   return new Map(rows.map((row) => [row.reservation_id, moneyToCents(row.consumptions_total)]));
 }
 
-export async function getReservationDetailsByIds(reservationIds: string[]) {
-  const reservations = await getReservationsByIds(reservationIds);
+export async function getReservationDetailsByIds(reservationIds: string[], withCharges = false) {
+  const reservations = await getReservationsByIds(reservationIds, withCharges);
   if (reservations.length === 0) {
     return [];
   }
@@ -823,7 +824,7 @@ export async function getReservationDetailsByIds(reservationIds: string[]) {
 }
 
 export async function getReservationDetailById(reservationId: string) {
-  const [reservation] = await getReservationDetailsByIds([reservationId]);
+  const [reservation] = await getReservationDetailsByIds([reservationId], true);
   if (!reservation) return null;
   return { ...reservation, group: await getBookingGroupSummary(reservation.bookingGroupId) };
 }

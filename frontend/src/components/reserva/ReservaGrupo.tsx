@@ -64,6 +64,10 @@ function StayItem({ node, currentId, depth }: { node: StayNode; currentId: strin
 export default function ReservaGrupo({ group, currentId, clientName }: { group: Group; currentId: string; clientName?: string }) {
   const tree = stayTree(group.reservations);
   const overview = stayOverview(group.reservations);
+  const cancelled = group.reservations.filter((item) => item.status === "Cancelada").length;
+  const active = group.reservations.length - cancelled;
+  // O total e o saldo não contam as canceladas.
+  const countLabel = `${active} ${active === 1 ? "reserva" : "reservas"}${cancelled ? `, sem ${cancelled} ${cancelled === 1 ? "cancelada" : "canceladas"}` : ""}`;
   const paid = group.paidTotal ?? Math.max(0, group.totalPrice - group.balanceDue);
   const title = [
     clientName ? `Estadia de ${clientName}` : "Estadia",
@@ -77,7 +81,7 @@ export default function ReservaGrupo({ group, currentId, clientName }: { group: 
         {tree.map((node) => <StayItem key={node.item.id} node={node} currentId={currentId} depth={0} />)}
       </ul>
       <dl className="m-0 ml-[13px] grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-t border-rule pt-2 text-[13px]">
-        <dt className="font-semibold">Total da estadia <span className="font-normal text-fg-3">· {group.reservations.length} reservas</span></dt>
+        <dt className="font-semibold">Total da estadia <span className="font-normal text-fg-3">· {countLabel}</span></dt>
         <dd className="m-0 text-right font-mono font-medium">{formatCurrency(group.totalPrice)}</dd>
         <dt className="text-fg-2">Pago</dt>
         <dd className="m-0 text-right font-mono">{formatCurrency(paid)}</dd>

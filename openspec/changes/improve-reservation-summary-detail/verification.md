@@ -28,11 +28,11 @@ Resultado: OK
 | Operação | Falha logada | Dado sensível fora | Auditoria | Status |
 |---|---|---|---|---|
 | GET /reservations/:id (adicionais por hóspede) | conta impossível (sem regra, idade fora) → `reservation_guest_charges_unavailable` com reservationId; conta que não bate é esperada (regra alterada) e não loga | sem a mensagem do erro (leva nome do hóspede); CPF continua mascarado | só leitura, nada a auditar | OK |
-| Itens do grupo (campos novos) | mesmos erros da rota de detalhe | nenhum campo sensível novo | só leitura | OK |
+| Itens do grupo (campos novos) | não montam adicionais por hóspede (só a reserva aberta), então não logam | nenhum campo sensível novo | só leitura | OK |
 
 - Erro provocado: `npm run test:integration:db -- stay-split` (acompanhante pago sem regra) → `{"event":"reservation_guest_charges_unavailable","reservationId":"779bacd9-…"}`
 
 ## Ressalvas
 - Tela não aberta no navegador; layout conferido só por tipos, lint e funções puras.
 - Consumos na linha do grupo sem teste com consumo lançado.
-- O log de fallback sai duas vezes por abertura (reserva e item do grupo).
+- Os adicionais por hóspede só vêm no detalhe da reserva aberta e nas respostas de alteração; listas, grupo e ferramentas do assistente não os montam nem logam.
