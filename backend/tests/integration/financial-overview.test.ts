@@ -127,15 +127,21 @@ test("resumo: recebido das reservas da temporada e a receber", async () => {
   // Reserva legada paga a mais não deixa o a receber negativo.
   const overpaid = await reservationFixture("2041-01-20T17:00:00Z", "Concluída", 100);
   await payment(overpaid, 150, "2041-01-20T18:00:00Z");
+  // Estadia dividida (mesmo grupo): o sinal maior que a diária da original abate o saldo das partes.
+  const splitOriginal = await reservationFixture("2041-01-26T17:00:00Z", "Confirmada", 670);
+  const splitStay = await reservationFixture("2041-01-27T17:00:00Z", "Confirmada", 860);
+  const splitMove = await reservationFixture("2041-01-27T17:00:00Z", "Confirmada", 860);
+  await pool.query("UPDATE reservations SET booking_group_id = $1 WHERE id = ANY($2::uuid[])", [randomUUID(), [splitOriginal, splitStay, splitMove]]);
+  await payment(splitOriginal, 1000, "2041-01-02T12:00:00Z");
 
   assert.equal((await api(`/finance/summary?seasonId=${season.id}`, "admin")).status, 403);
   const response = await api(`/finance/summary?seasonId=${season.id}`);
   assert.equal(response.status, 200);
   const summary = await response.json() as { season: { id: string }; received: number; receivable: number; reservations: number };
   assert.equal(summary.season.id, season.id);
-  assert.equal(summary.received, 300 + 60 + 200 + 150, "sinal, estorno, cancelada e paga a mais");
-  assert.equal(summary.receivable, (1000 - 300) + (500 - 60), "só as não canceladas, sem negativo");
-  assert.equal(summary.reservations, 3);
+  assert.equal(summary.received, 300 + 60 + 200 + 150 + 1000, "sinal, estorno, cancelada, paga a mais e sinal do grupo");
+  assert.equal(summary.receivable, (1000 - 300) + (500 - 60) + (670 + 860 + 860 - 1000), "só as não canceladas, sem negativo, grupo compensado");
+  assert.equal(summary.reservations, 6);
 
   assert.equal((await api(`/finance/summary?seasonId=${randomUUID()}`)).status, 404);
   assert.equal((await api("/finance/summary?seasonId=nao-e-uuid")).status, 400);

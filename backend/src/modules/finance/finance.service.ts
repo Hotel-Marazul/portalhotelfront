@@ -17,12 +17,13 @@ async function resolveSeason(seasonId: string | undefined): Promise<Season | nul
 /**
  * Reservas da temporada: check-in (no fuso do hotel) dentro de [início, fim).
  * Recebido: tudo o que foi pago nelas, estornos descontados, em qualquer data,
- * inclusive nas canceladas. A receber: saldo das não canceladas (diárias mais consumos), nunca negativo.
+ * inclusive nas canceladas. A receber: saldo das não canceladas (diárias mais consumos), nunca negativo,
+ * somado por conta: reservas do mesmo grupo (vários quartos, estadia dividida) se compensam, como no saldo do grupo.
  */
 async function reservationTotals(season: Season) {
   const result = await pool.query<{ received: string; receivable: string; reservations: string }>(
     `WITH season_reservations AS (
-       SELECT r.id, r.status, r.total_price
+       SELECT r.id, r.status, r.total_price, COALESCE(r.booking_group_id, r.id) AS account_id
        FROM reservations r
        WHERE (r.check_in_date AT TIME ZONE $3)::date >= $1::date
          AND (r.check_in_date AT TIME ZONE $3)::date < $2::date
@@ -32,13 +33,22 @@ async function reservationTotals(season: Season) {
        FROM reservation_payments p
        JOIN season_reservations sr ON sr.id = p.reservation_id
        GROUP BY p.reservation_id
+     ),
+     balances AS (
+       SELECT sr.account_id, sr.status, COALESCE(paid.paid, 0) AS paid,
+              sr.total_price + COALESCE(ct.consumptions_total, 0) - COALESCE(paid.paid, 0) AS balance
+       FROM season_reservations sr
+       LEFT JOIN paid ON paid.reservation_id = sr.id
+       LEFT JOIN reservation_consumption_totals ct ON ct.reservation_id = sr.id
+     ),
+     accounts AS (
+       SELECT GREATEST(0, SUM(balance)) AS receivable
+       FROM balances WHERE status <> 'Cancelada'
+       GROUP BY account_id
      )
-     SELECT COALESCE(SUM(paid.paid), 0)::text AS received,
-            COALESCE(SUM(GREATEST(0, sr.total_price + COALESCE(ct.consumptions_total, 0) - COALESCE(paid.paid, 0))) FILTER (WHERE sr.status <> 'Cancelada'), 0)::text AS receivable,
-            COUNT(*) FILTER (WHERE sr.status <> 'Cancelada')::text AS reservations
-     FROM season_reservations sr
-     LEFT JOIN paid ON paid.reservation_id = sr.id
-     LEFT JOIN reservation_consumption_totals ct ON ct.reservation_id = sr.id`,
+     SELECT COALESCE((SELECT SUM(paid) FROM balances), 0)::text AS received,
+            COALESCE((SELECT SUM(receivable) FROM accounts), 0)::text AS receivable,
+            (SELECT COUNT(*) FROM balances WHERE status <> 'Cancelada')::text AS reservations`,
     [season.startsOn, season.endsOn, env.HOTEL_TIMEZONE]
   );
   const row = result.rows[0];

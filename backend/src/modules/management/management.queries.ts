@@ -75,8 +75,14 @@ export interface BalanceRow {
 
 /** Saldo (diárias mais consumos, menos pagamentos líquidos de estornos) das reservas com saldo positivo. */
 export async function balances(reservationIds: string[] | null): Promise<BalanceRow[]> {
-  const rows = await query<{ id: string; balance: string; check_out: string; overdue: boolean; client_name: string; room_number: number }>(
-    `SELECT r.id,
+  const rows = await query<{ id: string; group_id: string | null; balance: string; check_out: string; overdue: boolean; client_name: string; room_number: number }>(
+    `WITH listed AS (
+       SELECT r.id, r.booking_group_id
+       FROM reservations r
+       WHERE r.status = ANY($2::text[])
+         AND ($3::uuid[] IS NULL OR r.id = ANY($3::uuid[]))
+     )
+     SELECT r.id, r.booking_group_id::text AS group_id,
             (r.total_price + COALESCE(MAX(ct.consumptions_total), 0) - COALESCE(SUM(p.amount), 0))::text AS balance,
             to_char(r.check_out_date AT TIME ZONE $1, 'YYYY-MM-DD') AS check_out,
             r.check_out_date < CURRENT_TIMESTAMP AS overdue,
@@ -89,20 +95,35 @@ export async function balances(reservationIds: string[] | null): Promise<Balance
      -- Uma linha por reserva na view: não multiplica os pagamentos.
      LEFT JOIN reservation_consumption_totals ct ON ct.reservation_id = r.id
      WHERE r.status = ANY($2::text[])
-       AND ($3::uuid[] IS NULL OR r.id = ANY($3::uuid[]))
+       -- As listadas e, para compensar o grupo, as outras reservas dos grupos delas.
+       AND (r.id IN (SELECT id FROM listed)
+         OR r.booking_group_id IN (SELECT booking_group_id FROM listed WHERE booking_group_id IS NOT NULL))
      GROUP BY r.id, c.full_name, rm.number
-     HAVING r.total_price + COALESCE(MAX(ct.consumptions_total), 0) - COALESCE(SUM(p.amount), 0) > 0
-     ORDER BY r.check_out_date`,
+     ORDER BY r.check_out_date, r.id`,
     [HOTEL_TIMEZONE, BLOCKING_RESERVATION_STATUSES, reservationIds]
   );
-  return rows.map((row) => ({
-    id: row.id,
-    balance: Number(row.balance),
-    checkOut: row.check_out,
-    overdue: row.overdue,
-    clientName: row.client_name,
-    roomNumber: row.room_number
-  }));
+  // Pago a mais numa reserva do grupo (ex.: sinal na original de uma estadia dividida) abate
+  // o saldo das outras do mesmo grupo, a começar pela que sai primeiro.
+  const credit = new Map<string, number>();
+  for (const row of rows) {
+    const balance = Number(row.balance);
+    if (row.group_id && balance < 0) credit.set(row.group_id, (credit.get(row.group_id) ?? 0) - balance);
+  }
+  const wanted = reservationIds ? new Set(reservationIds) : null;
+  const result: BalanceRow[] = [];
+  for (const row of rows) {
+    let balance = Number(row.balance);
+    if (balance <= 0) continue;
+    const available = row.group_id ? credit.get(row.group_id) ?? 0 : 0;
+    if (available > 0) {
+      const used = Math.min(available, balance);
+      credit.set(row.group_id!, available - used);
+      balance = Math.round((balance - used) * 100) / 100;
+    }
+    if (balance <= 0 || (wanted && !wanted.has(row.id))) continue;
+    result.push({ id: row.id, balance, checkOut: row.check_out, overdue: row.overdue, clientName: row.client_name, roomNumber: row.room_number });
+  }
+  return result;
 }
 
 /** Mês (YYYY-MM) da primeira reserva não cancelada, ou null sem reservas. */

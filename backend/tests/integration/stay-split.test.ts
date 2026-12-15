@@ -8,6 +8,7 @@ import { pool } from "../../src/db/client.js";
 import { initializeDatabase } from "../../src/db/init.js";
 import { formatHotelDate } from "../../src/utils/reservation.js";
 import { signAccessToken } from "../../src/utils/jwt.js";
+import { balances } from "../../src/modules/management/management.queries.js";
 
 type Guest = { id: string; name: string; age: number };
 type Detail = {
@@ -129,6 +130,10 @@ test("dividir estadia: troca de quarto, saída, diária manual, pacote e hósped
     assert.equal(group?.totalPrice, 2390);
     assert.equal(group?.balanceDue, 1390);
     assert.ok(group?.reservations.every((item) => item.checkInDate && item.checkOutDate));
+    // Gestão (a receber): o sinal de 1000 na original abate as partes; a original não aparece devendo.
+    const owed = await balances([stay.id, ...result.parts.map((part) => part.id)]);
+    assert.equal(owed.reduce((sum, row) => sum + row.balance, 0), 1390);
+    assert.ok(!owed.some((row) => row.id === stay.id));
 
     // Repetido: mesmas reservas; com outro conteúdo, 409.
     const replay = await call(`/reservations/${stay.id}/split`, "POST", request);
