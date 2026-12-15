@@ -26,6 +26,7 @@ test("sugestão viva é reutilizada e conversa respondida não gera nova chamada
   const readingId = randomUUID();
   const messageId = randomUUID();
   let calls = 0;
+  let reply = [{ text: "Olá!", gap: false }, { text: "[confirmar data]", gap: true }];
   const payloads: Array<{ hotelKnowledge: { facts: Array<{ key: string; value: string }> } }> = [];
   const agent = await listen(createServer(async (req, res) => {
     let body = "";
@@ -34,7 +35,7 @@ test("sugestão viva é reutilizada e conversa respondida não gera nova chamada
     calls += 1;
     res.setHeader("content-type", "application/json");
     res.end(JSON.stringify({
-      parts: [{ text: "Olá!", gap: false }, { text: "[confirmar data]", gap: true }],
+      parts: reply,
       basis: ["contexto", "política"]
     }));
   }));
@@ -84,6 +85,20 @@ test("sugestão viva é reutilizada e conversa respondida não gera nova chamada
     assert.equal(calls, 2);
     assert.deepEqual(payloads[1].hotelKnowledge.facts, [{ key: "cafe", value: "8h" }]);
 
+    // Valor que não está na cotação: a sugestão é recusada e o motivo vai para o log.
+    reply = [{ text: "A diária fica R$ 999,99.", gap: false }];
+    await pool.query("UPDATE whatsapp_hotel_facts SET value='9h', version=version+1 WHERE key='cafe'");
+    const warnings: string[] = [];
+    const originalWarn = console.warn;
+    console.warn = (line: string) => { warnings.push(String(line)); };
+    try {
+      assert.equal(await getOrCreateSuggestion(conversationId), null);
+    } finally {
+      console.warn = originalWarn;
+    }
+    assert.equal(calls, 3);
+    assert.deepEqual(warnings.map((line) => JSON.parse(line)), [{ event: "whatsapp_suggestion_rejected", conversationId, reason: "invalid_price" }]);
+
     await requestConversationReanalysis(conversationId);
     const queued = await query<{ triage_status: string }>(
       "SELECT triage_status FROM whatsapp_conversations WHERE id=$1",
@@ -96,11 +111,11 @@ test("sugestão viva é reutilizada e conversa respondida não gera nova chamada
     );
     assert.deepEqual(invalidated.map(({ status }) => status).sort(), ["superseded", "superseded"]);
     assert.equal(await getOrCreateSuggestion(conversationId), null);
-    assert.equal(calls, 2);
+    assert.equal(calls, 3);
 
     await pool.query("UPDATE whatsapp_conversations SET awaiting_since = NULL WHERE id = $1", [conversationId]);
     assert.equal(await getOrCreateSuggestion(conversationId), null);
-    assert.equal(calls, 2);
+    assert.equal(calls, 3);
   } finally {
     await new Promise<void>((resolve) => agent.close(() => resolve()));
     await pool.query("DELETE FROM whatsapp_contacts WHERE id = $1", [contactId]);

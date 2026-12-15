@@ -175,7 +175,11 @@ export async function getOrCreateSuggestion(conversationId: string) {
     return mapSuggestion({ id, parts: response.parts, text: validated.text, basis: response.basis, reply_to_message_id: row.last_inbound_id });
   } catch (error) {
     await db.query("ROLLBACK");
-    if (error instanceof SuggestionError) return null;
+    if (error instanceof SuggestionError) {
+      // Sem isto, um valor que não bate com a cotação some como 204 sem pista.
+      console.warn(JSON.stringify({ event: "whatsapp_suggestion_rejected", conversationId, reason: error.code }));
+      return null;
+    }
     throw error;
   } finally {
     db.release();
