@@ -24,5 +24,17 @@ export async function migrateRatePlansSchema() {
   ALTER TABLE rate_plans ADD CONSTRAINT rate_plans_dates_by_mode CHECK (
     (billing_mode = 'daily' AND valid_from IS NULL AND valid_until IS NULL)
     OR (billing_mode = 'package' AND valid_from IS NOT NULL AND valid_until IS NOT NULL)
+  );
+  -- Quando o agente do WhatsApp cota a diária especial (add-whatsapp-detailed-quote). Não mudam o preço da reserva.
+  ALTER TABLE rate_plans
+    ADD COLUMN IF NOT EXISTS festive_from DATE NULL,
+    ADD COLUMN IF NOT EXISTS festive_until DATE NULL,
+    ADD COLUMN IF NOT EXISTS weekend_max_nights INTEGER NULL;
+  ALTER TABLE rate_plans DROP CONSTRAINT IF EXISTS rate_plans_quote_rules;
+  ALTER TABLE rate_plans ADD CONSTRAINT rate_plans_quote_rules CHECK (
+    ((festive_from IS NULL) = (festive_until IS NULL))
+    AND (festive_until IS NULL OR festive_until >= festive_from)
+    AND (weekend_max_nights IS NULL OR weekend_max_nights BETWEEN 1 AND 14)
+    AND (billing_mode = 'daily' OR (festive_from IS NULL AND weekend_max_nights IS NULL))
   );`);
 }
