@@ -5,4 +5,4 @@
 
 ## Entrega
 - [x] 4. Rodar `openspec-observe` e `openspec-verify`.
-- [ ] 5. Publicar e cadastrar na produção os 3 textos de saudação.
+- [x] 5. Publicar e cadastrar na produção os 3 textos de saudação (15/12: lidos das mensagens reais pelo md5, cadastrados pelo serviço; 1.322 mensagens antigas marcadas, 3 eventos no histórico).
