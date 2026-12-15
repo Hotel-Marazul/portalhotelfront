@@ -559,6 +559,7 @@ async function migrateReservationPricingSchema() {
       ADD COLUMN IF NOT EXISTS details_pending BOOLEAN NOT NULL DEFAULT FALSE,
       ADD COLUMN IF NOT EXISTS notes TEXT NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS booking_group_id UUID NULL,
+      ADD COLUMN IF NOT EXISTS split_from_reservation_id UUID NULL REFERENCES reservations(id) ON UPDATE CASCADE ON DELETE RESTRICT,
       ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   `);
 
@@ -567,6 +568,13 @@ async function migrateReservationPricingSchema() {
     CREATE INDEX IF NOT EXISTS reservations_booking_group_idx
       ON reservations (booking_group_id)
       WHERE booking_group_id IS NOT NULL
+  `);
+
+  // Partes de uma estadia dividida apontam para a reserva de onde saíram (add-stay-split).
+  await pool.query(`
+    CREATE INDEX IF NOT EXISTS reservations_split_from_idx
+      ON reservations (split_from_reservation_id)
+      WHERE split_from_reservation_id IS NOT NULL
   `);
 
   await pool.query(`

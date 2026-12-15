@@ -38,8 +38,10 @@ import {
   reservationQuoteSchema,
   reservationListQuerySchema,
   reservationNotesSchema,
+  splitReservationSchema,
   updateReservationSchema
 } from "./reservations.schema.js";
+import { planSplitSides, splitStatuses } from "./split.js";
 import { canTransitionReservation, normalizeReservationStatus, transitionTimingError } from "../../utils/reservation-lifecycle.js";
 import { canManage, type UserRole } from "../../types/auth.js";
 import { auditActor, recordAudit } from "../audit/audit.service.js";
@@ -60,6 +62,8 @@ interface ReservationRow {
   details_pending: boolean;
   notes: string;
   booking_group_id: string | null;
+  split_from_reservation_id: string | null;
+  split_into: string[] | null;
   pricing_snapshot: ReservationPricingResult | null;
   pricing_input_hash: string | null;
   rate_type: "single" | "couple" | null;
@@ -375,6 +379,8 @@ async function resolveReservationPricingSnapshot(params: {
   body: PricingAdjustmentBody;
   existing?: ReservationReferenceRow;
   pricedByUserId?: string;
+  /** Divisão de estadia: a estadia inteira já cumpriu o mínimo de noites da tarifa. */
+  relaxMinimumNights?: boolean;
 }) {
   const ratePlanId = params.body.ratePlanId === undefined ? params.existing?.pricing_snapshot?.ratePlan?.id : params.body.ratePlanId;
   const ratePlanVersion = params.body.ratePlanVersion ?? params.existing?.pricing_snapshot?.ratePlan?.version;
@@ -419,7 +425,10 @@ async function resolveReservationPricingSnapshot(params: {
     dailyRateOverride,
     discountAmount,
     mealPlan,
-    ratePlan: ratePlanId ? await loadRatePlan(ratePlanId, ratePlanVersion, params.db) : undefined
+    ratePlan: ratePlanId
+      ? await loadRatePlan(ratePlanId, ratePlanVersion, params.db)
+        .then((plan) => (params.relaxMinimumNights ? { ...plan, minimumNights: 0 } : plan))
+      : undefined
   });
 
   const hasManualAdjustment = pricing.priceSource === "manual" || pricing.discountAmount > 0;
@@ -522,6 +531,9 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
     detailsPending: reservation.details_pending,
     notes: reservation.notes ?? "",
     bookingGroupId: reservation.booking_group_id ?? null,
+    // Divisão de estadia: de qual reserva esta saiu, e em quais esta foi dividida.
+    splitFromReservationId: reservation.split_from_reservation_id ?? null,
+    splitInto: reservation.split_into ?? [],
     pricing: reservationPricingToDto(reservation),
     room:
       reservation.room_number !== null
@@ -589,6 +601,9 @@ async function getReservationsByIds(reservationIds?: string[]) {
         r.details_pending,
         r.notes,
         r.booking_group_id,
+        r.split_from_reservation_id::text AS split_from_reservation_id,
+        (SELECT array_agg(part.id::text ORDER BY part.created_at, part.room_id <> r.room_id, part.id) FROM reservations part
+         WHERE part.split_from_reservation_id = r.id) AS split_into,
         r.rate_type, r.pricing_snapshot, r.pricing_input_hash,
         r.base_daily_rate::text AS base_daily_rate,
         r.night_count,
@@ -776,17 +791,23 @@ async function getBookingGroupSummary(bookingGroupId: string | null) {
   const items = members.map((member) => ({
     id: member.id,
     roomLabel: member.room?.displayNumber ?? "",
+    checkInDate: member.checkInDate,
+    checkOutDate: member.checkOutDate,
     status: member.status,
     totalPrice: centsToMoney(moneyToCents(member.totalPrice) + moneyToCents(member.consumptionsTotal)),
-    balanceDue: member.balanceDue
+    balanceDue: member.balanceDue,
+    paidCents: member.payments.reduce((sum, payment) => sum + moneyToCents(payment.amount), 0)
   }));
   // Quarto cancelado continua na lista, mas não entra no total nem no saldo do grupo.
   const counted = items.filter((item) => item.status !== "Cancelada");
+  const totalCents = counted.reduce((sum, item) => sum + moneyToCents(item.totalPrice), 0);
+  // O pago a mais numa reserva abate o saldo das outras (ex.: sinal na original de uma estadia dividida).
+  const paidCents = counted.reduce((sum, item) => sum + item.paidCents, 0);
   return {
     id: bookingGroupId,
-    reservations: items,
-    totalPrice: centsToMoney(counted.reduce((sum, item) => sum + moneyToCents(item.totalPrice), 0)),
-    balanceDue: centsToMoney(counted.reduce((sum, item) => sum + moneyToCents(item.balanceDue), 0))
+    reservations: items.map(({ paidCents: _paid, ...item }) => item),
+    totalPrice: centsToMoney(totalCents),
+    balanceDue: centsToMoney(Math.max(0, totalCents - paidCents))
   };
 }
 
@@ -1097,6 +1118,9 @@ export async function listReservationsRead(rawQuery: unknown) {
             r.total_price::text AS total_price,
             r.notes,
             r.booking_group_id,
+            r.split_from_reservation_id::text AS split_from_reservation_id,
+            (SELECT array_agg(part.id::text ORDER BY part.created_at, part.room_id <> r.room_id, part.id) FROM reservations part
+             WHERE part.split_from_reservation_id = r.id) AS split_into,
             r.rate_type, r.pricing_snapshot, r.pricing_input_hash,
             r.base_daily_rate::text AS base_daily_rate,
             r.night_count,
@@ -1466,6 +1490,374 @@ reservationsRouter.post(
   })
 );
 
+// ---------------------------------------------------------------------------
+// Divisão de estadia (add-stay-split): a original fica até a data, com todos;
+// quem fica e quem muda de quarto ganham reservas próprias, no mesmo grupo.
+// ---------------------------------------------------------------------------
+
+type SplitBody = z.output<typeof splitReservationSchema>;
+type SplitPriceAdjustment = NonNullable<SplitBody["prices"]["original"]>;
+
+interface SplitOriginalRow extends ReservationReferenceRow {
+  booking_group_id: string | null;
+  notes: string;
+}
+
+interface SplitPartSummary {
+  role: "original" | "stay" | "move";
+  id: string | null;
+  roomId: string;
+  roomLabel: string;
+  clientId: string;
+  checkInDate: string;
+  checkOutDate: string;
+  people: number;
+  status: string;
+  pricing: Pick<ReservationPricingResult, "rateType" | "dailyRate" | "nights" | "additionalDailyTotal" | "subtotal" | "discountAmount" | "totalPrice" | "priceSource">;
+}
+
+const ROOM_FOR_RESERVATION_SELECT = `SELECT rm.id, rm.category_id, rm.capacity, rm.daily_price::text AS daily_price, rm.status,
+        rm.number, rm.connected_room_number,
+        c.single_price::text AS single_price, c.couple_price::text AS couple_price,
+        c.half_board_price::text AS half_board_price, c.single_half_board_price::text AS single_half_board_price, c.rate_valid_from::text, c.rate_valid_until::text, c.tariff_catalog_code,
+        rm.active AND c.active AS bookable
+ FROM rooms rm
+ INNER JOIN categories c ON c.id = rm.category_id`;
+
+type SplitRoomRow = RoomForReservationRow & { number: number; connected_room_number: number | null };
+
+function splitRoomLabel(room: SplitRoomRow) {
+  return room.connected_room_number ? `${room.number}/${room.connected_room_number}` : String(room.number);
+}
+
+/** Preço de um pedaço da estadia, herdando tarifa, alimentação e diária manual da original. */
+async function priceSplitPiece(client: PoolClient, params: {
+  room: SplitRoomRow;
+  companions: ResolvedCompanion[];
+  checkInDate: Date;
+  checkOutDate: Date;
+  original: SplitOriginalRow;
+  adjustment?: SplitPriceAdjustment;
+  isOriginal: boolean;
+  actorId?: string;
+  /** Versão atual da tarifa especial da original (a gravada pode ter mudado depois). */
+  ratePlanVersion?: number;
+}) {
+  const guests = params.companions.map((companion) => companion.guest);
+  const pricingRuleIds = Array.from(new Set(guests.map((guest) => guest.pricingRuleId).filter((id): id is string => Boolean(id))));
+  const priceRuleRows = await client.query<PricingRuleRow>(
+    `SELECT id, name, description, min_age, max_age, price::text AS price, half_board_price::text AS half_board_price, billing_basis, catalog_code
+     FROM pricing_rules
+     WHERE id = ANY($1::uuid[]) OR catalog_code = $2`,
+    [pricingRuleIds, params.room.tariff_catalog_code]
+  );
+  applyCatalogGuestRules(guests, params.room, priceRuleRows.rows);
+  const pricingRules = mapPricingRules(priceRuleRows.rows);
+  validateReservationGuests(guests, params.room.capacity, pricingRules);
+  // O desconto fica na original; as partes começam sem desconto, salvo se a recepção informar.
+  const body: PricingAdjustmentBody = {
+    ...params.adjustment,
+    ...(params.ratePlanVersion ? { ratePlanVersion: params.ratePlanVersion } : {}),
+    discountAmount: params.adjustment?.discountAmount ?? (params.isOriginal ? undefined : 0)
+  };
+  return resolveReservationPricingSnapshot({
+    db: client,
+    room: params.room,
+    guests,
+    pricingRules,
+    checkInDate: params.checkInDate,
+    checkOutDate: params.checkOutDate,
+    body,
+    existing: params.original,
+    pricedByUserId: params.actorId,
+    relaxMinimumNights: true
+  });
+}
+
+function pricingSummary(pricing: ReservationPricingResult): SplitPartSummary["pricing"] {
+  const { rateType, dailyRate, nights, additionalDailyTotal, subtotal, discountAmount, totalPrice, priceSource } = pricing;
+  return { rateType, dailyRate, nights, additionalDailyTotal, subtotal, discountAmount, totalPrice, priceSource };
+}
+
+/**
+ * Faz a divisão na transação aberta por quem chama. Com `dryRun`, só calcula (quem chama desfaz).
+ * `replayed` = o mesmo pedido já tinha sido gravado.
+ */
+async function splitReservationInTransaction(
+  client: PoolClient,
+  reservationId: string,
+  body: SplitBody,
+  actor: { id?: string },
+  options: { dryRun?: boolean } = {}
+): Promise<{ replayed: boolean; bookingGroupId: string; originalId: string; partIds: string[]; summary: SplitPartSummary[] }> {
+  await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [body.idempotencyKey]);
+  const original = (await client.query<SplitOriginalRow>(
+    `SELECT id, room_id, client_id::text AS client_id, details_pending, rate_type, base_daily_rate::text AS base_daily_rate,
+            discount_amount::text AS discount_amount, price_source, price_override_reason, priced_by,
+            pricing_snapshot, pricing_input_hash, status, version, total_price::text AS total_price,
+            check_in_date::text AS check_in_date, check_out_date::text AS check_out_date,
+            booking_group_id::text AS booking_group_id, notes
+     FROM reservations WHERE id = $1 FOR UPDATE`,
+    [reservationId]
+  )).rows[0];
+  if (!original) throw new HttpError(404, "Reserva não encontrada.");
+
+  const fingerprint = requestFingerprint({ reservationId, ...body });
+  const stayKey = derivedUuid(body.idempotencyKey, "split:stay");
+  const moveKey = derivedUuid(body.idempotencyKey, "split:move");
+  if (!options.dryRun) {
+    const previous = (await client.query<{ id: string; idempotency_fingerprint: string | null; booking_group_id: string }>(
+      `SELECT id, idempotency_fingerprint, booking_group_id::text AS booking_group_id FROM reservations
+       WHERE idempotency_key = ANY($1::uuid[]) ORDER BY idempotency_key <> $2, id`,
+      [[stayKey, moveKey], stayKey]
+    )).rows;
+    if (previous.length > 0) {
+      if (previous.some((row) => row.idempotency_fingerprint !== fingerprint)) {
+        throw new HttpError(409, "A chave de idempotência já foi usada com dados diferentes.");
+      }
+      return { replayed: true, bookingGroupId: previous[0].booking_group_id, originalId: original.id, partIds: previous.map((row) => row.id), summary: [] };
+    }
+  }
+
+  if (original.version !== body.version) {
+    throw new HttpError(409, "A reserva foi alterada por outra operação. Atualize os dados e tente novamente.");
+  }
+  const today = formatHotelDate(new Date());
+  const statuses = splitStatuses(normalizeReservationStatus(original.status ?? "") ?? "", body.splitDate, today);
+  if (original.details_pending) {
+    throw new HttpError(409, "Complete preço, alimentação e ocupação antes de dividir a estadia.");
+  }
+  if (original.pricing_snapshot?.ratePlan?.billingMode === "package") {
+    throw new HttpError(409, "Reserva de pacote tem datas fixas e não pode ser dividida. Troque a tarifa antes.");
+  }
+  const originalCheckIn = new Date(original.check_in_date ?? "");
+  const originalCheckOut = new Date(original.check_out_date ?? "");
+  if (!(formatHotelDate(originalCheckIn) < body.splitDate && body.splitDate < formatHotelDate(originalCheckOut))) {
+    throw new HttpError(400, "A data da divisão precisa ficar depois da entrada e antes da saída.");
+  }
+  const partPeriod = resolveReservationStayPeriod({
+    checkInRaw: body.splitDate, checkOutRaw: formatHotelDate(originalCheckOut), requireCheckIn: true
+  });
+  const originalEnd = resolveReservationStayPeriod({
+    checkInRaw: formatHotelDate(originalCheckIn), checkOutRaw: body.splitDate, requireCheckIn: true
+  });
+  if (!partPeriod || !originalEnd) throw new HttpError(400, "Data da divisão inválida.");
+
+  // Tarifa especial editada depois da reserva: vale a versão atual, que a prévia mostra.
+  const ratePlanId = original.pricing_snapshot?.ratePlan?.id;
+  const ratePlanVersion = ratePlanId
+    ? (await client.query<{ version: number }>(`SELECT version FROM rate_plans WHERE id = $1`, [ratePlanId])).rows[0]?.version
+    : undefined;
+
+  const destinationRoomId = body.destination.kind === "room" ? body.destination.roomId : null;
+  if (destinationRoomId === original.room_id) {
+    throw new HttpError(400, "Escolha outro quarto para quem muda.");
+  }
+  const roomIds = [original.room_id, ...(destinationRoomId ? [destinationRoomId] : [])].sort();
+  for (const roomId of roomIds) {
+    await client.query(`SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, [roomId]);
+  }
+  const rooms = new Map((await client.query<SplitRoomRow>(
+    `${ROOM_FOR_RESERVATION_SELECT} WHERE rm.id = ANY($1::uuid[]) ORDER BY rm.id FOR UPDATE OF rm`, [roomIds]
+  )).rows.map((room) => [room.id, room]));
+  const originalRoom = rooms.get(original.room_id);
+  if (!originalRoom) throw new HttpError(404, "Quarto da reserva não encontrado.");
+  const destinationRoom = destinationRoomId ? rooms.get(destinationRoomId) : undefined;
+  if (destinationRoomId) {
+    if (!destinationRoom) throw new HttpError(404, "Quarto de destino não encontrado.");
+    if (isMaintenanceRoomStatus(destinationRoom.status)) throw new HttpError(400, "Quarto de destino em manutenção.");
+    assertBookable(destinationRoom, undefined);
+  }
+
+  const stored = (await client.query<StoredCompanion & { pricing_rule_id: string | null }>(
+    `SELECT ${STORED_COMPANION_COLUMNS}, pricing_rule_id FROM reservation_guests
+     WHERE reservation_id = $1 ORDER BY created_at ASC`,
+    [original.id]
+  )).rows;
+  const sides = planSplitSides(stored, body, original.client_id ?? "");
+  const newHolder = sides.stay.newHolder ?? sides.move?.newHolder ?? null;
+  if (newHolder) {
+    const holderRow = (await client.query<ClientReferenceRow>(`SELECT id, active FROM clients WHERE id = $1`, [newHolder.clientId])).rows[0];
+    if (!holderRow) throw new HttpError(404, "Cadastro do novo titular não encontrado.");
+    assertBookable(originalRoom, holderRow, { room_id: originalRoom.id });
+  }
+
+  const keep = (row: (typeof stored)[number]): ResolvedCompanion => ({
+    existing: true,
+    guest: { id: row.id, reservationId: original.id, name: row.name, age: row.age, pricingRuleId: row.pricing_rule_id },
+    identity: storedToIdentity(row)
+  });
+  // Na parte nova o acompanhante ganha id novo e leva a identificação já conferida.
+  const copy = (row: (typeof stored)[number]): ResolvedCompanion => ({
+    existing: false,
+    guest: { id: randomUUID(), reservationId: "", name: row.name, age: row.age, pricingRuleId: row.pricing_rule_id },
+    identity: storedToIdentity(row)
+  });
+
+  // 1. A original termina na data da divisão, com todo mundo.
+  const originalPrice = await priceSplitPiece(client, {
+    room: originalRoom, companions: stored.map(keep), checkInDate: originalCheckIn, checkOutDate: originalEnd.checkOutDate,
+    original, adjustment: body.prices.original, isOriginal: true, actorId: actor.id, ratePlanVersion
+  });
+  const bookingGroupId = original.booking_group_id ?? derivedUuid(body.idempotencyKey, "split:group");
+  await client.query(
+    `UPDATE reservations
+     SET check_out_date = $2, status = $3, total_price = $4, rate_type = $5, base_daily_rate = $6, night_count = $7,
+         additional_daily_total = $8, subtotal_price = $9, price_source = $10, discount_amount = $11,
+         price_override_reason = $12, priced_by = $13, pricing_snapshot = $14, pricing_input_hash = $15,
+         booking_group_id = $16, version = version + 1, updated_at = NOW()
+     WHERE id = $1 AND version = $17`,
+    [original.id, originalEnd.checkOutDate.toISOString(), statuses.original, originalPrice.pricing.totalPrice,
+      originalPrice.pricing.rateType, originalPrice.pricing.dailyRate, originalPrice.pricing.nights,
+      originalPrice.pricing.additionalDailyTotal, originalPrice.pricing.subtotal, originalPrice.pricing.priceSource,
+      originalPrice.pricing.discountAmount, originalPrice.overrideReason, originalPrice.pricedBy,
+      JSON.stringify(originalPrice.pricing), originalPrice.inputHash, bookingGroupId, original.version]
+  );
+  const summary: SplitPartSummary[] = [{
+    role: "original", id: original.id, roomId: originalRoom.id, roomLabel: splitRoomLabel(originalRoom), clientId: original.client_id ?? "",
+    checkInDate: original.check_in_date ?? "", checkOutDate: originalEnd.checkOutDate.toISOString(),
+    people: 1 + stored.length, status: statuses.original, pricing: pricingSummary(originalPrice.pricing)
+  }];
+
+  // 2. Partes: quem fica no quarto e, com quarto de destino, quem muda.
+  const pieces: Array<{ role: "stay" | "move"; room: SplitRoomRow; side: typeof sides.stay; key: string; adjustment?: SplitPriceAdjustment }> = [
+    { role: "stay", room: originalRoom, side: sides.stay, key: stayKey, adjustment: body.prices.stay },
+    ...(sides.move && destinationRoom ? [{ role: "move" as const, room: destinationRoom, side: sides.move, key: moveKey, adjustment: body.prices.move }] : [])
+  ];
+  const partIds: string[] = [];
+  for (const piece of pieces) {
+    const conflict = await client.query<{ id: string }>(
+      `SELECT id FROM reservations
+       WHERE room_id = $1 AND status = ANY($4::text[])
+         AND check_in_date < $3::timestamptz AND check_out_date > $2::timestamptz
+       LIMIT 1`,
+      [piece.room.id, partPeriod.checkInDate.toISOString(), partPeriod.checkOutDate.toISOString(), BLOCKING_RESERVATION_STATUSES]
+    );
+    if ((conflict.rowCount ?? 0) > 0) {
+      throw new HttpError(409, `O quarto ${splitRoomLabel(piece.room)} já tem reserva entre ${body.splitDate} e a saída.`);
+    }
+    const companions = piece.side.companions.map(copy);
+    const clientId = piece.side.newHolder?.clientId ?? original.client_id ?? "";
+    let priced: Awaited<ReturnType<typeof priceSplitPiece>>;
+    try {
+      priced = await priceSplitPiece(client, {
+        room: piece.room, companions, checkInDate: partPeriod.checkInDate, checkOutDate: partPeriod.checkOutDate,
+        original, adjustment: piece.adjustment, isOriginal: false, actorId: actor.id, ratePlanVersion
+      });
+    } catch (error) {
+      if (error instanceof HttpError) throw new HttpError(error.statusCode, `Quarto ${splitRoomLabel(piece.room)}: ${error.message}`, error.details);
+      throw error;
+    }
+    const id = randomUUID();
+    const { pricing } = priced;
+    await client.query(
+      `INSERT INTO reservations (
+         id, room_id, client_id, check_in_date, check_out_date, status, total_price,
+         rate_type, base_daily_rate, night_count, additional_daily_total, subtotal_price,
+         price_source, discount_amount, price_override_reason, priced_by,
+         idempotency_key, idempotency_fingerprint, pricing_snapshot, pricing_input_hash, details_pending, notes,
+         booking_group_id, split_from_reservation_id
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, FALSE, $21, $22, $23)`,
+      [id, piece.room.id, clientId, partPeriod.checkInDate.toISOString(), partPeriod.checkOutDate.toISOString(), statuses.parts,
+        pricing.totalPrice, pricing.rateType, pricing.dailyRate, pricing.nights, pricing.additionalDailyTotal, pricing.subtotal,
+        pricing.priceSource, pricing.discountAmount, priced.overrideReason, priced.pricedBy,
+        piece.key, fingerprint, JSON.stringify(pricing), priced.inputHash, original.notes ?? "", bookingGroupId, original.id]
+    );
+    await insertCompanions(client, id, companions.map((companion) => ({ ...companion, guest: { ...companion.guest, reservationId: id } })));
+    await appendReservationEvent(client, {
+      reservationId: id,
+      actorId: actor.id,
+      actorType: "user",
+      action: "created",
+      nextState: { status: statuses.parts, version: 1, totalPrice: pricing.totalPrice, splitFromReservationId: original.id },
+      reason: `Divisão da estadia em ${body.splitDate}.`,
+      correlationId: body.idempotencyKey
+    });
+    partIds.push(id);
+    summary.push({
+      role: piece.role, id, roomId: piece.room.id, roomLabel: splitRoomLabel(piece.room), clientId,
+      checkInDate: partPeriod.checkInDate.toISOString(), checkOutDate: partPeriod.checkOutDate.toISOString(),
+      people: 1 + companions.length, status: statuses.parts, pricing: pricingSummary(pricing)
+    });
+  }
+
+  await appendReservationEvent(client, {
+    reservationId: original.id,
+    actorId: actor.id,
+    actorType: "user",
+    action: "split",
+    previousState: {
+      checkOutDate: original.check_out_date, status: original.status,
+      totalPrice: original.total_price ? Number(original.total_price) : undefined, version: original.version
+    },
+    nextState: {
+      checkOutDate: originalEnd.checkOutDate.toISOString(), status: statuses.original, totalPrice: originalPrice.pricing.totalPrice,
+      version: original.version! + 1, splitDate: body.splitDate, partIds, bookingGroupId, requestFingerprint: fingerprint
+    },
+    reason: `Divisão da estadia em ${body.splitDate}.`,
+    correlationId: body.idempotencyKey
+  });
+  if (statuses.original !== original.status) {
+    await appendReservationEvent(client, {
+      reservationId: original.id,
+      actorId: actor.id,
+      actorType: "user",
+      action: "status_transition",
+      previousState: { status: original.status, version: original.version! + 1 },
+      nextState: { status: statuses.original, version: original.version! + 1 },
+      reason: "Divisão de estadia: os hóspedes seguem nas reservas novas.",
+      correlationId: body.idempotencyKey
+    });
+  }
+
+  return { replayed: false, bookingGroupId, originalId: original.id, partIds, summary };
+}
+
+reservationsRouter.post(
+  "/reservations/:id/split/preview",
+  validate({ params: reservationIdSchema, body: splitReservationSchema }),
+  asyncHandler(async (req, res) => {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await splitReservationInTransaction(client, req.params.id, req.body, { id: req.user?.id }, { dryRun: true });
+      // Nada da prévia fica gravado.
+      await client.query("ROLLBACK");
+      const [original, ...parts] = result.summary;
+      res.json({ original, parts });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  })
+);
+
+reservationsRouter.post(
+  "/reservations/:id/split",
+  validate({ params: reservationIdSchema, body: splitReservationSchema }),
+  asyncHandler(async (req, res) => {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await splitReservationInTransaction(client, req.params.id, req.body, { id: req.user?.id });
+      await client.query("COMMIT");
+      const original = await getReservationDetailById(result.originalId);
+      const parts = await Promise.all(result.partIds.map((id) => getReservationDetailById(id)));
+      res.status(result.replayed ? 200 : 201).json({
+        bookingGroupId: result.bookingGroupId, original, parts, ...(result.replayed ? { idempotent: true } : {})
+      });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  })
+);
+
 reservationsRouter.put(
   ["/reservations/:id", "/Reservations/:id"],
   validate({ params: reservationIdSchema, body: updateReservationSchema }),
@@ -1479,14 +1871,17 @@ reservationsRouter.put(
                 discount_amount::text AS discount_amount, price_source,
                 price_override_reason, priced_by, pricing_snapshot, pricing_input_hash, status, version,
                 total_price::text AS total_price,
-                check_in_date::text AS check_in_date, check_out_date::text AS check_out_date
+                check_in_date::text AS check_in_date, check_out_date::text AS check_out_date,
+                (split_from_reservation_id IS NOT NULL OR EXISTS (
+                  SELECT 1 FROM reservations part WHERE part.split_from_reservation_id = reservations.id
+                )) AS split_piece
          FROM reservations
          WHERE id = $1
          LIMIT 1
          FOR UPDATE`,
         [req.params.id]
       );
-      const existingReservation = existingRows.rows[0];
+      const existingReservation = existingRows.rows[0] as (ReservationReferenceRow & { split_piece?: boolean }) | undefined;
       if (!existingReservation) throw new HttpError(404, "Reserva nao encontrada.");
       const operationFingerprint = requestFingerprint(req.body);
       if (req.body.idempotencyKey) {
@@ -1630,7 +2025,9 @@ reservationsRouter.put(
         checkOutDate,
         body: req.body,
         existing: existingReservation,
-        pricedByUserId: req.user?.id
+        pricedByUserId: req.user?.id,
+        // Pedaço de estadia dividida: o mínimo de noites já valeu para a estadia inteira.
+        relaxMinimumNights: existingReservation.split_piece === true
       });
       const { pricing, overrideReason, pricedBy, inputHash } = pricingSnapshot;
 

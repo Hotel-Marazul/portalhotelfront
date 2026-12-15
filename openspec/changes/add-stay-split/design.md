@@ -45,7 +45,7 @@ Coluna `reservations.split_from_reservation_id UUID NULL REFERENCES reservations
 6. Partes: acompanhantes copiados com identificação (nascimento, CPF, documento, vínculo e autorização conferida) e ids novos; evento `created` com `reason` "Divisão da reserva …".
 
 ### 4. Preço
-Cada parte usa `resolveReservationPricingSnapshot` com a original como `existing`: mesma tarifa (id e versão), mesma alimentação, mesma diária manual (se houver) e o motivo. O mínimo de noites da tarifa não é exigido nas partes (a estadia inteira já o cumpriu): a rota passa a tarifa com `minimumNights` zerado; o cálculo central não muda. O desconto fica na original; nas partes é 0, salvo se vier em `prices`. Desconto maior que o subtotal da parte recusa (400), como hoje.
+Cada parte usa `resolveReservationPricingSnapshot` com a original como `existing`: mesma tarifa especial, mesma alimentação, mesma diária manual (se houver) e o motivo. Como na edição, os valores são os de hoje: a tarifa da categoria atual e, se a tarifa especial foi editada depois da reserva, a versão atual dela (a prévia mostra o resultado antes de gravar). O mínimo de noites da tarifa não é exigido nas partes (a estadia inteira já o cumpriu): a rota passa a tarifa com `minimumNights` zerado; o cálculo central não muda. O desconto fica na original; nas partes é 0, salvo se vier em `prices`. Desconto maior que o subtotal da parte recusa (400), como hoje.
 
 ### 5. Status
 - Original Pendente ou Confirmada: as partes nascem com o mesmo status. A permissão de criar Confirmada (só gerente) não se aplica, porque a original já passou por ela.
@@ -56,7 +56,7 @@ Cada parte usa `resolveReservationPricingSnapshot` com a original como `existing
 `POST /api/reservations/:id/split/handover` (corpo `{ version }`) na original Hospedada, a partir da data da divisão: numa transação, conclui a original e põe Hospedadas as partes Confirmadas ou Pendentes, sem pedir de novo dados de check-in (os hóspedes já fizeram o check-in na original). No painel "Hoje", a original aparece nas saídas com a ação "Fazer a troca" e as partes não aparecem nas chegadas. `counter-summary` deixa de contar partes como check-in e originais divididas como check-out.
 
 ### 7. Leitura
-Detalhe e lista ganham `splitFromReservationId` e, na original, `splitInto: [id…]`. Cada item de `group.reservations` ganha `checkInDate` e `checkOutDate`, porque o mesmo quarto pode aparecer duas vezes no grupo.
+Detalhe e lista ganham `splitFromReservationId` e, na original, `splitInto: [id…]`. Cada item de `group.reservations` ganha `checkInDate` e `checkOutDate`, porque o mesmo quarto pode aparecer duas vezes no grupo. O saldo do grupo passa a ser o total do grupo menos tudo o que foi pago nele: o sinal maior que a diária que ficou na original abate o saldo das partes (antes, o saldo de cada reserva era somado sem crédito).
 
 ### 8. Idempotência
 As chaves das partes saem da chave do pedido (`derivedUuid(key, "split:stay" | "split:move")`). Repetir o mesmo pedido devolve `200` com as mesmas reservas; com dados diferentes, `409`.

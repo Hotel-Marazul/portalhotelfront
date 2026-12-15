@@ -247,3 +247,32 @@ export const reservationListQuerySchema = z.object({
     }
   }
 });
+
+// Divisão de estadia: ajuste de preço de cada parte (ausente = herda da original).
+const splitPriceSchema = z.object({
+  dailyRateOverride: positiveMoneySchema.optional(),
+  discountAmount: moneySchema.optional(),
+  priceOverrideReason: z.string().trim().min(3).max(500).optional()
+}).strict();
+
+export const splitReservationSchema = z.object({
+  version: versionSchema,
+  idempotencyKey: uuidSchema,
+  splitDate: civilDateSchema,
+  holderMoves: z.boolean().default(false),
+  movingGuestIds: z.array(uuidSchema).max(100).default([]),
+  destination: z.discriminatedUnion("kind", [
+    z.object({ kind: z.literal("room"), roomId: uuidSchema }),
+    z.object({ kind: z.literal("leave") })
+  ]),
+  newHolder: z.object({ clientId: uuidSchema, guestId: uuidSchema }).optional(),
+  prices: z.object({
+    original: splitPriceSchema.optional(),
+    stay: splitPriceSchema.optional(),
+    move: splitPriceSchema.optional()
+  }).default({})
+});
+
+export const splitHandoverSchema = z.object({
+  version: versionSchema
+});
