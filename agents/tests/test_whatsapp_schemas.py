@@ -128,17 +128,17 @@ def _suggestion(parts: list[dict]) -> dict:
 
 
 def test_suggestion_cut_at_sentence_end() -> None:
-    from whatsapp.suggest import SUGGESTION_MAX_CHARS, normalize_suggestion_output
+    from whatsapp.suggest import QUOTE_MAX_CHARS, normalize_suggestion_output
 
     long_text = (
         "Olá, Ana! Para esse período temos o Simples só café por R$ 1.120,00 e o Standard só café por R$ 1.186,00. "
         "Também há meia pensão em todas as categorias, com valores um pouco maiores que os de só café. "
         "Se preferir, posso enviar as demais opções de Luxo e Super Luxo. "
-    )
-    assert len(long_text) > 250
+    ) * 2
+    assert len(long_text) > QUOTE_MAX_CHARS
     result = normalize_suggestion_output(_suggestion([{"text": long_text}, {"text": "[categoria desejada]", "gap": True}]))
     text = "".join(part.text for part in result.parts)
-    assert len(text) <= SUGGESTION_MAX_CHARS
+    assert len(text) <= QUOTE_MAX_CHARS
     assert text.rstrip().endswith((".", "?", "!"))
     assert "R$ 1.186,00." in text
     assert all(not part.gap or part.text == "[categoria desejada]" for part in result.parts)
@@ -169,3 +169,25 @@ def test_suggestion_without_sentence_end_uses_plain_cut() -> None:
 
     result = normalize_suggestion_output(_suggestion([{"text": "a" * 400}]))
     assert len(result.parts[0].text) == SUGGESTION_MAX_CHARS
+
+
+def test_quote_with_price_keeps_up_to_450_chars() -> None:
+    from whatsapp.suggest import QUOTE_MAX_CHARS, SUGGESTION_MAX_CHARS, normalize_suggestion_output
+
+    quote = (
+        "Olá, Ana! Para 18/12 (sexta) a 20/12 (domingo), 2 diárias, temos 1 quarto Simples disponível. "
+        "Simples só café: casal R$ 484,00 + criança de 11 anos R$ 120,00 = R$ 604,00 por diária. "
+        "Total das 2 diárias: R$ 1.208,00. "
+        "Standard só café: casal R$ 520,00 + criança de 11 anos R$ 120,00 = R$ 640,00 por diária. "
+        "Total das 2 diárias: R$ 1.280,00. Qual prefere?"
+    )
+    assert SUGGESTION_MAX_CHARS < len(quote) <= QUOTE_MAX_CHARS
+    result = normalize_suggestion_output(_suggestion([{"text": quote}]))
+    assert "".join(part.text for part in result.parts) == quote
+
+
+def test_text_without_price_still_limited_to_200() -> None:
+    from whatsapp.suggest import SUGGESTION_MAX_CHARS, normalize_suggestion_output
+
+    result = normalize_suggestion_output(_suggestion([{"text": "Temos disponibilidade para esse período. " * 8}]))
+    assert len("".join(part.text for part in result.parts)) <= SUGGESTION_MAX_CHARS

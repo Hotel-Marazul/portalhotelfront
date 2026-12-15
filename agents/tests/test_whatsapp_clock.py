@@ -17,6 +17,7 @@ def test_clock_uses_hotel_day_and_offset_at_utc_midnight() -> None:
     assert context == {
         "hotelNow": "2026-12-31T22:30:00-03:00",
         "hotelToday": "2026-12-31",
+        "hotelWeekday": "quinta-feira",
         "timezone": "America/Sao_Paulo",
     }
 

@@ -18,6 +18,8 @@ def _dump(value: SuggestionResponse | dict[str, Any]) -> dict[str, Any]:
 
 
 SUGGESTION_MAX_CHARS = 200
+# Orçamento detalhado (diária base, adicionais, diária total e total) precisa de mais espaço.
+QUOTE_MAX_CHARS = 450
 _SENTENCE_END = (".", "?", "!")
 
 
@@ -68,7 +70,8 @@ def normalize_suggestion_output(value: SuggestionResponse | dict[str, Any]) -> S
             text = f"[{text.strip('[]')[:58]}]"
         if text:
             parts.append({"text": text, "gap": gap})
-    data["parts"] = _fit_parts(parts, SUGGESTION_MAX_CHARS)
+    has_price = any("R$" in part["text"] for part in parts)
+    data["parts"] = _fit_parts(parts, QUOTE_MAX_CHARS if has_price else SUGGESTION_MAX_CHARS)
     data["basis"] = [str(item)[:120] for item in data.get("basis", [])[:4]]
     return SuggestionResponse.model_validate(data)
 
