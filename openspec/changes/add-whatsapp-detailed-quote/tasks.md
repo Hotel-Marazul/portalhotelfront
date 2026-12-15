@@ -7,4 +7,5 @@
 
 ## Entrega
 - [x] 5. Rodar `openspec-observe` e `openspec-verify`.
-- [ ] 6. Cadastrar na produção o período das festas e o fim de semana de até 3 diárias na tarifa "Natal e Ano Novo 2026/2027" e publicar.
+- [x] 6. Publicar e cadastrar na produção o fim de semana de até 3 diárias na tarifa "Natal e Ano Novo 2026/2027" (15/12, conferido: 18–20/12 cota a tarifa; 15–17/12 a padrão).
+- [ ] 6.1. Cadastrar o período das festas na mesma tarifa (aguarda as datas do hotel).
