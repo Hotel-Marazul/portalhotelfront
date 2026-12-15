@@ -635,9 +635,10 @@ export default function ReservationDrawer({
           </div>
 
           <TabsContent value="resumo">
-            {current.group && <ReservaGrupo group={current.group} currentId={current.id} />}
+            {current.group && <ReservaGrupo group={current.group} currentId={current.id} clientName={current.client?.fullName || current.client?.name} />}
             <ReservaObservacoes reservationId={current.id} notes={current.notes ?? ""} onSaved={applyUpdatedReservation} />
-            <ReservaResumo reservation={current} pricing={editing ? quote.pricing : current.pricing} edit={resumoEdit} />
+            <ReservaResumo reservation={current} pricing={editing ? quote.pricing : current.pricing}
+              additionalGuests={editing ? quote.additionalGuests : current.additionalGuests ?? []} edit={resumoEdit} />
           </TabsContent>
 
           <TabsContent value="hospedes">

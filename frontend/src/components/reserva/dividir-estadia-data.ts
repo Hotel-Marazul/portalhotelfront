@@ -9,11 +9,16 @@ const ROLES = new Set(["receptionist", "admin", "platform_admin"]);
 
 type SplitSource = Pick<ReservationDto, "status" | "detailsPending" | "pricing" | "guests" | "checkInDate" | "checkOutDate">;
 
-/** AAAA-MM-DD → "26/12". */
-export function shortDate(value: string): string {
+/** Data do calendário do hotel (AAAA-MM-DD) de uma data da reserva. */
+export function calendarDate(value: string): string {
   // Postgres em texto ("2026-12-24 03:00:00+00") vira ISO: nem todo navegador lê o formato com espaço.
   const iso = value.replace(/^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2})/, "$1T$2").replace(/(T[\d:.]+[+-]\d{2})$/, "$1:00");
-  const calendar = toReservationCalendarDate(iso);
+  return toReservationCalendarDate(iso);
+}
+
+/** AAAA-MM-DD → "26/12". */
+export function shortDate(value: string): string {
+  const calendar = calendarDate(value);
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(calendar);
   return match ? `${match[3]}/${match[2]}` : "-";
 }

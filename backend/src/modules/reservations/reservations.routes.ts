@@ -850,6 +850,8 @@ async function getBookingGroupSummary(bookingGroupId: string | null) {
     people: 1 + member.guests.length,
     nights: member.pricing?.nights ?? null,
     rateType: member.pricing?.rateType ?? null,
+    priceSource: member.pricing?.priceSource ?? null,
+    billingMode: member.pricing?.ratePlan?.billingMode ?? null,
     dailyRate: member.pricing?.dailyRate ?? null,
     additionalDailyTotal: member.pricing?.additionalDailyTotal ?? 0,
     consumptionsTotal: member.consumptionsTotal,

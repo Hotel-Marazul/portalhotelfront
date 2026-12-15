@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   auditEntry, canCancel, canEdit, defaultPaymentStage, financialSummary, needsBalanceWarning, nextStep,
-  parseMoneyInput, priceLines, progressSteps, reversibleAmount, validatePaymentAmount, validateReservationEdit, validateReversal,
+  parseMoneyInput, progressSteps, reversibleAmount, validatePaymentAmount, validateReservationEdit, validateReversal,
 } from '../src/components/reserva/reserva-data.ts';
 
 test('a faixa de andamento marca os passos feitos, o atual e os que faltam', () => {
@@ -85,13 +85,6 @@ test('edição mantém as mensagens de antes, na mesma ordem', () => {
   assert.equal(validateReservationEdit({ ...base, dailyRateOverride: '448' }).error, 'Informe o motivo do ajuste manual de preço.');
   assert.deepEqual(validateReservationEdit({ ...base, dailyRateOverride: '448', priceOverrideReason: 'baixa temporada' }), { dailyRate: 448, discount: 0 });
   assert.deepEqual(validateReservationEdit({ ...base, hadPricing: false }), { dailyRate: undefined, discount: undefined });
-});
-
-test('preço detalhado marca a diária ajustada e mostra traço no que é zero', () => {
-  const lines = priceLines({ rateType: 'couple', dailyRate: 448, priceSource: 'manual', nights: 5, additionalDailyTotal: 0, additionalStayTotal: 0, discountAmount: 0 });
-  assert.deepEqual(lines[0], { label: '5 diárias · casal', value: 2240, adjusted: true });
-  assert.deepEqual(lines.slice(1).map(l => l.value), [null, null, null]);
-  assert.equal(priceLines({ rateType: 'single', dailyRate: 300, priceSource: 'catalog', nights: 1, additionalDailyTotal: 40, discountAmount: 20 })[3].value, -20);
 });
 
 test('a última alteração vira texto em português, sem inventar quem fez', () => {

@@ -89,6 +89,29 @@ export interface AdditionalGuestChargeDto {
   basis: "per_daily" | "per_stay";
 }
 
+/** Reserva do mesmo grupo, como o Resumo mostra (campos novos são opcionais em respostas antigas). */
+export interface ReservationGroupItemDto {
+  id: string;
+  roomLabel: string;
+  roomType?: string;
+  checkInDate?: string;
+  checkOutDate?: string;
+  status: ReservationStatus;
+  /** Diárias mais consumos. */
+  totalPrice: number;
+  balanceDue: number;
+  /** De qual reserva do grupo esta saiu numa divisão de estadia. */
+  splitFromReservationId?: string | null;
+  people?: number;
+  nights?: number | null;
+  rateType?: "single" | "couple" | null;
+  priceSource?: "catalog" | "manual" | null;
+  billingMode?: "daily" | "package" | null;
+  dailyRate?: number | null;
+  additionalDailyTotal?: number;
+  consumptionsTotal?: number;
+}
+
 export interface PricingRule {
   id: string;
   name: string;
@@ -121,9 +144,13 @@ export interface ReservationDto {
   group?: {
     id: string;
     totalPrice: number;
+    /** Pago em todas as reservas do grupo (sem as canceladas). */
+    paidTotal?: number;
     balanceDue: number;
-    reservations: Array<{ id: string; roomLabel: string; checkInDate?: string; checkOutDate?: string; status: ReservationStatus; totalPrice: number; balanceDue: number }>;
+    reservations: ReservationGroupItemDto[];
   } | null;
+  /** Adicionais por hóspede como foram cobrados; vazio quando a conta não bate com o gravado. */
+  additionalGuests?: AdditionalGuestChargeDto[];
   /** Parte de uma estadia dividida: saiu da reserva indicada. */
   splitFromReservationId?: string | null;
   /** Partes criadas a partir desta reserva (vazio se não foi dividida). */

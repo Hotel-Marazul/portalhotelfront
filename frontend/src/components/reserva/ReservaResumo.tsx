@@ -4,7 +4,7 @@ import RatePlanSelect, { type RatePlanSelection } from "../categorias/RatePlanSe
 import { formatReservationPickerDate } from "../../utils/reservation";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { ReservationDto, ReservationPricingDto } from "../../types/reservations";
+import type { AdditionalGuestChargeDto, ReservationDto, ReservationPricingDto } from "../../types/reservations";
 import { calculateNights, formatCurrency, formatNights, formatStayPeriod } from "../../utils/format";
 import Button from "../ui/Button";
 import DatePicker from "../ui/DatePicker";
@@ -12,7 +12,7 @@ import Field from "../ui/Field";
 import Input from "../ui/Input";
 import { MANUAL_RATE_HINT, manualRateLabel } from "../nova-reserva/nova-reserva-data";
 import Select from "../ui/Select";
-import { priceLines } from "./reserva-data";
+import { priceRows, type PriceRow } from "./resumo-data";
 
 export type MealPlan = "breakfast" | "half_board";
 
@@ -41,7 +41,55 @@ interface Props {
   reservation: ReservationDto;
   /** Preço exibido: o salvo, ou a cotação nova durante a edição. */
   pricing: ReservationPricingDto | null | undefined;
+  /** Adicionais por hóspede: os gravados, ou os da cotação durante a edição. */
+  additionalGuests?: AdditionalGuestChargeDto[];
   edit: ResumoEdit | null;
+}
+
+function PriceRowView({ row }: { row: PriceRow }) {
+  const money = (value: number) => (value < 0 ? `− ${formatCurrency(-value)}` : formatCurrency(value));
+  switch (row.kind) {
+    case "base":
+      return (<>
+        <dt>{row.label}{row.adjusted && <span className="text-warn"> · ajustada</span>}</dt>
+        <dd className="m-0 text-right font-mono">{formatCurrency(row.value)}</dd>
+      </>);
+    case "guest":
+      return (<>
+        <dt className="pl-3 text-fg-2">+ {row.label}{row.detail && <span className="text-[11px] text-fg-3"> ({row.detail})</span>}</dt>
+        <dd className="m-0 text-right font-mono">{row.value > 0 ? formatCurrency(row.value) : <span className="font-sans text-fg-3">não paga</span>}</dd>
+      </>);
+    case "empty":
+      return (<>
+        <dt className="text-fg-3">{row.label}</dt>
+        <dd className="m-0 text-right font-mono text-fg-3">—</dd>
+      </>);
+    case "perDaily":
+      return (<>
+        <dt className="border-t border-border-soft pt-1.5 font-semibold">= <span className="font-mono">{formatCurrency(row.value)}</span> por diária</dt>
+        <dd className="m-0 border-t border-border-soft pt-1.5" />
+      </>);
+    case "night":
+      return (<>
+        <dt className="text-fg-2"><span className="font-mono">{row.label}</span> {row.weekday}</dt>
+        <dd className="m-0 text-right font-mono">{formatCurrency(row.value)}</dd>
+      </>);
+    case "nightRange":
+      return (<>
+        <dt className="text-fg-2">{row.label}</dt>
+        <dd className="m-0 text-right font-mono">{formatCurrency(row.value)}</dd>
+      </>);
+    case "section":
+      return (<>
+        <dt className="pt-1 font-semibold">{row.label}</dt>
+        <dd className="m-0" />
+      </>);
+    case "line":
+      return (<>
+        <dt className="text-fg-2">{row.label}</dt>
+        <dd className="m-0 text-right font-mono">{money(row.value)}</dd>
+      </>);
+  }
 }
 
 const MEAL_LABELS: Record<MealPlan, string> = { breakfast: "Só café da manhã", half_board: "Meia pensão" };
@@ -55,13 +103,16 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export default function ReservaResumo({ reservation, pricing, edit }: Props) {
+export default function ReservaResumo({ reservation, pricing, additionalGuests = [], edit }: Props) {
   const room = reservation.room;
   const roomText = room ? [room.displayNumber ?? (room.number !== undefined ? String(room.number) : room.name), room.type].filter(Boolean) : [];
   const total = pricing?.totalPrice ?? reservation.totalPrice;
   const clientName = reservation.client?.fullName || reservation.client?.name;
   // O backend já devolve o CPF mascarado.
   const cpf = reservation.client?.cpf;
+  // Durante a edição as noites seguem as datas escolhidas.
+  const priceCheckIn = edit?.checkIn ? formatReservationPickerDate(edit.checkIn) : reservation.checkInDate;
+  const priceCheckOut = edit?.checkOut ? formatReservationPickerDate(edit.checkOut) : reservation.checkOutDate;
   const adjusting = edit && (edit.dailyRateOverride.trim() !== "" || Number(edit.discountAmount) > 0);
 
   return (
@@ -98,7 +149,9 @@ export default function ReservaResumo({ reservation, pricing, edit }: Props) {
       )}
 
       <section aria-labelledby="reserva-preco" className="flex flex-col gap-2 rounded-block bg-bg p-3.5">
-        <h3 id="reserva-preco" className="m-0 text-[13px] font-semibold text-fg-2">Preço</h3>
+        <h3 id="reserva-preco" className="m-0 text-[13px] font-semibold text-fg-2">
+          {reservation.group ? <>Preço desta reserva · Quarto <span className="font-mono">{roomText[0] ?? "—"}</span></> : "Preço"}
+        </h3>
         {reservation.detailsPending && (
           <p className="m-0 text-[13px] text-fg-2">Preço, alimentação e ocupação serão preenchidos no check-in.</p>
         )}
@@ -106,19 +159,11 @@ export default function ReservaResumo({ reservation, pricing, edit }: Props) {
         {edit && edit.quoteError && <p role="alert" className="m-0 text-[13px] text-danger">{edit.quoteError}</p>}
         {reservation.detailsPending ? null : pricing ? (
           <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 text-[13px]">
-            {priceLines(pricing).map((line, index) => (
-              <div key={line.label} className="contents">
-                <dt className={index === 0 ? "" : "text-fg-3"}>
-                  {index === 0 && pricing.dailyRate !== null ? <>{line.label} × <span className="font-mono">{formatCurrency(pricing.dailyRate ?? 0)}</span></> : line.label}
-                  {line.adjusted && <span className="text-warn"> · diária ajustada</span>}
-                </dt>
-                <dd className={line.value === null ? "m-0 text-right font-mono text-fg-3" : "m-0 text-right font-mono"}>
-                  {line.value === null ? "—" : formatCurrency(line.value)}
-                </dd>
-              </div>
+            {priceRows(pricing, additionalGuests, priceCheckIn, priceCheckOut).map((row, index) => (
+              <div key={index} className="contents"><PriceRowView row={row} /></div>
             ))}
-            <dt className="border-t border-border-soft pt-2 font-semibold">Total</dt>
-            <dd className="m-0 border-t border-border-soft pt-2 text-right font-mono font-medium">{formatCurrency(total)}</dd>
+            <dt className="border-t border-border-soft pt-2 font-semibold">Total{pricing.nights ? ` · ${pricing.nights} ${pricing.nights === 1 ? "diária" : "diárias"}` : ""}</dt>
+            <dd className="m-0 border-t border-border-soft pt-2 text-right font-mono font-semibold">{formatCurrency(total)}</dd>
           </dl>
         ) : (
           <>
