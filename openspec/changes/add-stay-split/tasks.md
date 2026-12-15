@@ -6,5 +6,5 @@
 - [x] 5. Registrar a decisão em `.mente/tecnico/` e a regra em `.mente/dominio/reservas-regras-negocio.md`.
 
 ## Entrega
-- [ ] 6. Rodar `openspec-observe` e `openspec-verify`.
+- [x] 6. Rodar `openspec-observe` e `openspec-verify`.
 - [ ] 7. Publicar em produção.
