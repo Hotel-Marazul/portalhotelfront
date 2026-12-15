@@ -106,6 +106,21 @@ não entra em grupo. Decisão de 14/12/2026, change `add-multi-room-booking`.
 A regra de preço de cada adicional pago precisa existir e ser compatível com a
 idade.
 
+Quando parte dos hóspedes muda de quarto ou vai embora no meio da estadia, a
+recepção **divide a estadia** no detalhe da reserva ("Dividir estadia"): escolhe a
+data, quem muda e para onde (outro quarto ou "Sai do hotel"). A original fica até a
+data com todos (mesmo número, pagamentos e histórico); quem fica no quarto e quem
+muda ganham reservas próprias a partir da data, no mesmo grupo. Cada parte paga
+pela própria ocupação (ex.: 4 adultos numa noite = casal + 2 adicionais; depois,
+casal em cada quarto). O lado sem o titular original tem como titular um dos
+próprios hóspedes. As partes herdam tarifa, alimentação e diária manual (que a
+recepção pode ajustar) sem exigir de novo o mínimo de noites; o desconto fica na
+original. Pacote não divide. Recepção e gerente dividem; as partes nascem com o
+status da original. Hospedada: com data até hoje, a original conclui e as partes
+já entram; com data futura, no dia a recepção clica em "Fazer a troca". A troca
+não é chegada nem saída no painel do dia. O saldo do grupo é o total do grupo
+menos tudo o que foi pago nele. Decisão de 15/12/2026, change `add-stay-split`.
+
 Os nomes dos acompanhantes são opcionais na reserva e na confirmação: omissão
 ou branco vira string vazia, sem gravar rótulos como se fossem nomes reais.
 A quantidade de acompanhantes e as idades usadas na precificação continuam
