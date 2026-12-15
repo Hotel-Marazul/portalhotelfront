@@ -5,6 +5,7 @@ import { env } from "../../config/env.js";
 import { pool, query } from "../../db/client.js";
 import { aiAvailability, suggestReplyWithAgents } from "./agents-client.js";
 import { buildConversationFacts } from "./facts.service.js";
+import { quotableAmounts } from "./quote.js";
 import { loadAiConversationMessages } from "./message-context.js";
 
 export class SuggestionError extends Error {
@@ -23,7 +24,7 @@ function priceValue(value: string): number {
   return Number(normalized);
 }
 
-export function validateSuggestionParts(parts: SuggestionPart[], facts: { prices?: Array<{ total?: string }> }) {
+export function validateSuggestionParts(parts: SuggestionPart[], facts: { prices?: Parameters<typeof quotableAmounts>[0] }) {
   if (parts.length === 0 || parts.length > 20) throw new SuggestionError("invalid_parts");
   const text = parts.map((part) => part.text).join("");
   if (text.length > 600) throw new SuggestionError("invalid_parts");
@@ -33,7 +34,8 @@ export function validateSuggestionParts(parts: SuggestionPart[], facts: { prices
       throw new SuggestionError("invalid_parts");
     }
   }
-  const prices = new Set((facts.prices ?? []).map((item) => Number(item.total).toFixed(2)));
+  // Totais e, quando os fatos trazem, a diária base, os adicionais e a diária total.
+  const prices = quotableAmounts(facts.prices ?? []);
   for (const match of text.matchAll(/R\$\s?[\d.]+,\d{2}/gi)) {
     if (!prices.has(priceValue(match[0]).toFixed(2))) throw new SuggestionError("invalid_price");
   }
@@ -161,7 +163,7 @@ export async function getOrCreateSuggestion(conversationId: string) {
       isFirstOutbound: false,
       messages
     });
-    const validated = validateSuggestionParts(response.parts, facts as { prices?: Array<{ total?: string }> });
+    const validated = validateSuggestionParts(response.parts, facts as { prices?: Parameters<typeof quotableAmounts>[0] });
     const id = randomUUID();
     await db.query(
       `INSERT INTO whatsapp_reply_suggestions

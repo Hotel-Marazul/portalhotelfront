@@ -98,6 +98,33 @@ test("tarifas sazonais: cotação, gravação, replay, snapshot e WhatsApp no Po
     assert.equal(available.status, 200);
     const quoted = available.body.find((room: { id: string }) => room.id === categories[0].roomId);
     assert.equal(quoted.pricingQuotes.half_board.totalPrice, 3190);
+
+    // Diária especial com fim de semana de até 3 diárias: sexta 15/01 a domingo 17/01 cota a especial, com a diária detalhada.
+    const simples = categories[3];
+    const plan = await request("/rate-plans", {
+      name: `Festas ${code}`, billingMode: "daily", minimumNights: 1, active: true, weekendMaxNights: 3,
+      festiveFrom: "2026-12-20", festiveUntil: "2027-01-05",
+      rates: [{ categoryId: simples.id, mealPlan: "breakfast", occupancy: "couple", amount: 484 }]
+    });
+    assert.equal(plan.status, 201, JSON.stringify(plan.body));
+    const weekend = await buildConversationFacts(randomUUID(), { checkIn: "2027-01-15", checkOut: "2027-01-17", adults: 2, childrenAges: [8] });
+    assert.equal(weekend.stay.checkInWeekday, "sexta-feira");
+    const weekendSimples = weekend.prices.find((price) => price.categoryName === simples.name && price.mealPlan === "breakfast");
+    assert.deepEqual(
+      [weekendSimples?.ratePlan, weekendSimples?.base, weekendSimples?.additionals, weekendSimples?.dailyTotal, weekendSimples?.total, weekendSimples?.roomsFree],
+      [`Festas ${code}`, { occupancy: "casal", perNight: "484.00" }, [{ label: "criança de 8 anos", perNight: "120.00" }], "604.00", "1208.00", 1],
+      JSON.stringify(weekend.prices)
+    );
+    // Sem valor especial para a categoria ou o regime: tabela padrão.
+    assert.equal(weekend.prices.find((price) => price.categoryName === simples.name && price.mealPlan === "half_board")?.ratePlan, null);
+    assert.equal(weekend.prices.find((price) => price.categoryName === categories[1].name && price.mealPlan === "breakfast")?.ratePlan, null);
+    // Cinco diárias em fevereiro: tabela padrão.
+    const longStay = await buildConversationFacts(randomUUID(), { checkIn: "2027-02-08", checkOut: "2027-02-13", adults: 2, childrenAges: [8] });
+    const longSimples = longStay.prices.find((price) => price.categoryName === simples.name && price.mealPlan === "breakfast");
+    assert.deepEqual([longSimples?.ratePlan, longSimples?.dailyTotal, longSimples?.total], [null, "560.00", "2800.00"]);
+    // Entrada nas festas com 6 diárias: especial na estadia inteira.
+    const festive = await buildConversationFacts(randomUUID(), { checkIn: "2026-12-28", checkOut: "2027-01-03", adults: 2, childrenAges: [8] });
+    assert.equal(festive.prices.find((price) => price.categoryName === simples.name && price.mealPlan === "breakfast")?.total, ((484 + 120) * 6).toFixed(2));
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
     await pool.end();

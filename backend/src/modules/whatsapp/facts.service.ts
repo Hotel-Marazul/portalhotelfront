@@ -4,6 +4,7 @@ import type { PricingRule, ReservationGuest } from "../../domain/models.js";
 import { query } from "../../db/client.js";
 import { findAvailableRooms } from "../rooms/availability.service.js";
 import { bookingDecisions } from "./booking-reading.js";
+import { quoteBreakdown, quotedRatePlan, weekdayName, type QuoteBreakdown } from "./quote.js";
 
 interface ReadingFactsInput {
   checkIn: string | null;
@@ -79,7 +80,11 @@ export async function buildConversationFacts(conversationId: string, reading: Re
   );
   const ratePlans = await listRatePlans();
   let availability: Array<{ category: string; roomsFree: number }> = [];
-  let prices: Array<{ category: string; total: string }> = [];
+  // `category` e `total` continuam para a fila e o painel; o resto detalha a diária para a sugestão.
+  let prices: Array<{
+    category: string; total: string; categoryName: string; mealPlan: "breakfast" | "half_board";
+    ratePlan: string | null; roomsFree: number; nights: number;
+  } & QuoteBreakdown> = [];
   if (reading.checkIn && reading.checkOut && reading.adults) {
     const checkIn = hotelCivilDateToUtc(reading.checkIn, 0);
     const checkOut = hotelCivilDateToUtc(reading.checkOut, 0);
@@ -90,33 +95,56 @@ export async function buildConversationFacts(conversationId: string, reading: Re
       availability = selectedCategories
         .filter((category) => booking.category || roomsByCategory.has(category.id))
         .map((category) => ({ category: category.name, roomsFree: roomsByCategory.get(category.id) ?? 0 }));
+      // Diária especial pelo período das festas ou pelo fim de semana curto; senão, tabela padrão.
+      const special = quotedRatePlan(ratePlans, reading.checkIn, reading.checkOut);
+      const packages = ratePlans.filter((plan) => plan.active && plan.billingMode === "package");
       for (const category of selectedCategories.filter((item) => roomsByCategory.has(item.id))) {
         const categoryRules = rules.filter((_, index) => rulesRows[index].catalog_code === category.tariff_catalog_code);
         const guests = pricingGuests(reading, categoryRules);
+        const price = (mealPlan: "breakfast" | "half_board", ratePlan: (typeof ratePlans)[number] | undefined) => calculateReservationPricing({
+          checkInDate: reading.checkIn!,
+          checkOutDate: reading.checkOut!,
+          guests,
+          pricingRules: categoryRules,
+          mealPlan,
+          ratePlan, categoryId: category.id,
+          halfBoardPrice: category.half_board_price == null ? null : Number(category.half_board_price),
+          singleHalfBoardPrice: category.single_half_board_price == null ? null : Number(category.single_half_board_price),
+          rateValidFrom: category.rate_valid_from,
+          rateValidUntil: category.rate_valid_until,
+          singlePrice: category.single_price ? Number(category.single_price) : null,
+          couplePrice: category.couple_price ? Number(category.couple_price) : null,
+          legacyDailyPrice: Number(category.price)
+        });
         for (const mealPlan of booking.mealPlan ? [booking.mealPlan] : ["breakfast", "half_board"] as const) {
-        // Diárias especiais não têm período: só a recepção escolhe quando aplicá-las, então a IA não as cota.
-        for (const ratePlan of [undefined, ...ratePlans.filter(p=>p.active && p.billingMode === "package")]) {
-        try {
-          const pricing = calculateReservationPricing({
-            checkInDate: reading.checkIn,
-            checkOutDate: reading.checkOut,
-            guests,
-            pricingRules: categoryRules,
-            mealPlan,
-            ratePlan, categoryId: category.id,
-            halfBoardPrice: category.half_board_price == null ? null : Number(category.half_board_price),
-            singleHalfBoardPrice: category.single_half_board_price == null ? null : Number(category.single_half_board_price),
-            rateValidFrom: category.rate_valid_from,
-            rateValidUntil: category.rate_valid_until,
-            singlePrice: category.single_price ? Number(category.single_price) : null,
-            couplePrice: category.couple_price ? Number(category.couple_price) : null,
-            legacyDailyPrice: Number(category.price)
-          });
-          prices.push({ category: `${category.name} — ${mealPlan === "breakfast" ? "só café" : "meia pensão"}${ratePlan ? ` — ${ratePlan.name} (${ratePlan.billingMode === "package" ? "pacote fechado" : "diária especial"})` : " — tarifa padrão"}`, total: pricing.totalPrice.toFixed(2) });
-        } catch {
-          // Incompatible periods and missing prices are omitted, never guessed.
-        }
-        }
+          const options: Array<(typeof ratePlans)[number] | undefined> = [special ?? undefined, ...packages];
+          for (const ratePlan of options) {
+            let pricing: ReturnType<typeof calculateReservationPricing>;
+            let quoted = ratePlan;
+            try {
+              pricing = price(mealPlan, ratePlan);
+            } catch {
+              // Diária especial sem valor para a categoria ou recusando a estadia: tabela padrão.
+              // Pacote com período incompatível ou preço ausente fica de fora, nunca é adivinhado.
+              if (!ratePlan || ratePlan.billingMode === "package") continue;
+              try {
+                pricing = price(mealPlan, undefined);
+                quoted = undefined;
+              } catch {
+                continue;
+              }
+            }
+            prices.push({
+              category: `${category.name} — ${mealPlan === "breakfast" ? "só café" : "meia pensão"}${quoted ? ` — ${quoted.name} (${quoted.billingMode === "package" ? "pacote fechado" : "diária especial"})` : " — tarifa padrão"}`,
+              total: pricing.totalPrice.toFixed(2),
+              categoryName: category.name,
+              mealPlan,
+              ratePlan: quoted?.name ?? null,
+              roomsFree: roomsByCategory.get(category.id) ?? 0,
+              nights: pricing.nights,
+              ...quoteBreakdown(pricing, guests, categoryRules, mealPlan)
+            });
+          }
         }
       }
     }
@@ -154,7 +182,9 @@ export async function buildConversationFacts(conversationId: string, reading: Re
         ? Math.max(0, Math.round((Date.parse(`${reading.checkOut}T00:00:00Z`) - Date.parse(`${reading.checkIn}T00:00:00Z`)) / 86_400_000))
         : null,
       adults: reading.adults,
-      childrenAges: reading.childrenAges
+      childrenAges: reading.childrenAges,
+      checkInWeekday: reading.checkIn ? weekdayName(reading.checkIn) : null,
+      checkOutWeekday: reading.checkOut ? weekdayName(reading.checkOut) : null
     },
     availability,
     operationalRooms: operational[0]?.count ?? 0,
