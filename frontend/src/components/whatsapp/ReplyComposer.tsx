@@ -27,6 +27,8 @@ interface ReplyComposerProps {
   onUseSuggestion: () => void;
   onDismissSuggestion: () => void;
   onReanalyzeSuggestion: () => void;
+  /** Null quando a conversa não tem mensagem do hóspede. */
+  onGenerateSuggestion: (() => void) | null;
   reanalyzing: boolean;
   showFirstContact: boolean;
   onInsertPrivacyNotice: (() => void) | null;
@@ -53,6 +55,11 @@ const ReplyComposer = forwardRef<HTMLDivElement, ReplyComposerProps>(function Re
           <RefreshCw aria-hidden="true" className="size-4 animate-spin" />
           Reanalisando a conversa com a IA…
         </p>
+      )}
+      {!suggestion && !props.reanalyzing && !text.trim() && props.onGenerateSuggestion && (
+        <button type="button" onClick={props.onGenerateSuggestion} className="inline-flex min-h-8 pointer-coarse:min-h-10 items-center gap-1.5 self-start rounded-control border border-accent-200 bg-accent-50 px-3 text-[13px] font-medium text-accent-700 transition-colors hover:bg-accent-100">
+          <Sparkles aria-hidden="true" className="size-3.5" /> Gerar sugestão
+        </button>
       )}
       {suggestion && (
         <section aria-label="Sugestão da IA" className="flex flex-col gap-2 rounded-block border border-accent-200 bg-accent-50 px-3.5 py-3">

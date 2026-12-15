@@ -58,7 +58,11 @@ function mapSuggestion(row: {
   };
 }
 
-export async function getOrCreateSuggestion(conversationId: string) {
+/**
+ * `manual`: a recepção pediu pelo botão "Gerar sugestão". Vale também para conversa que já não
+ * está aguardando (ex.: depois de uma resposta), e refaz a sugestão descartada.
+ */
+export async function getOrCreateSuggestion(conversationId: string, options: { manual?: boolean } = {}) {
   const availability = await aiAvailability();
   if (!availability.available) return null;
   const db = await pool.connect();
@@ -101,9 +105,9 @@ export async function getOrCreateSuggestion(conversationId: string) {
          WHERE conversation_id = conversation.id AND direction = 'inbound'
          ORDER BY sent_at DESC, id DESC LIMIT 1
        ) last_inbound ON TRUE
-       WHERE conversation.id = $1 AND conversation.awaiting_since IS NOT NULL
+       WHERE conversation.id = $1 AND ($2::boolean OR conversation.awaiting_since IS NOT NULL)
        LIMIT 1`,
-      [conversationId]
+      [conversationId, options.manual === true]
     );
     const row = context.rows[0];
     if (!row || !row.current_reading_id || !row.last_inbound_id || !row.reading_intent) {
@@ -127,7 +131,8 @@ export async function getOrCreateSuggestion(conversationId: string) {
        LIMIT 1`,
       [conversationId, row.last_inbound_id]
     );
-    if (live.rows[0] && (live.rows[0].status !== "shown" || live.rows[0].hotel_knowledge_snapshot === knowledgeSnapshot)) {
+    const redoDismissed = options.manual === true && live.rows[0]?.status === "dismissed";
+    if (live.rows[0] && !redoDismissed && (live.rows[0].status !== "shown" || live.rows[0].hotel_knowledge_snapshot === knowledgeSnapshot)) {
       await db.query("COMMIT");
       return live.rows[0].status === "shown" ? mapSuggestion(live.rows[0]) : null;
     }

@@ -227,6 +227,8 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
   const composerRef = useRef<HTMLDivElement>(null);
   const previousLastMessageId = useRef<string | null>(null);
   const loadedConversationRef = useRef<string | null>(null);
+  // "Gerar sugestão" pedido: busca a sugestão mesmo com a conversa já respondida.
+  const manualSuggestionRef = useRef(false);
 
   const loadConversation = useCallback(async () => {
     if (!conversationId) {
@@ -252,16 +254,26 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
         setTimeline((current) => mergeTimeline(current, messages.data.items));
       } else {
         loadedConversationRef.current = conversationId;
+        manualSuggestionRef.current = false;
         previousLastMessageId.current = null;
         setTimeline(dedupeDays(messages.data.items));
         setHasMoreMessages(messages.data.hasMore);
       }
       if (!text.trim() && !suggestionId) {
         try {
-          const suggestionResponse = await api.post<Suggestion>(`/api/whatsapp/conversations/${conversationId}/suggestion`);
+          const manual = manualSuggestionRef.current;
+          const suggestionResponse = await api.post<Suggestion>(
+            `/api/whatsapp/conversations/${conversationId}/suggestion`, manual ? { manual: true } : undefined
+          );
           setSuggestion(suggestionResponse.status === 200 ? suggestionResponse.data : null);
           setSuggestionVisible(true);
-          if (suggestionResponse.status === 200) setReanalyzing(false);
+          if (suggestionResponse.status === 200) {
+            setReanalyzing(false);
+            manualSuggestionRef.current = false;
+          } else if (manual && !["pending", "running"].includes(conversation.data.triageStatus)) {
+            manualSuggestionRef.current = false;
+            toast.info("Não há sugestão nova para a última mensagem do hóspede.");
+          }
         } catch {
           setSuggestion(null);
         }
@@ -381,6 +393,26 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
     }
   };
 
+  const generateSuggestion = async () => {
+    if (!conversationId || reanalyzing) return;
+    manualSuggestionRef.current = true;
+    setSuggestion(null);
+    setSuggestionId(null);
+    setSuggestionVisible(true);
+    setSuggestionCollapsed(false);
+    try {
+      // Reaproveita a leitura recente; só relê com a IA se a conversa mudou.
+      const response = await api.post<{ status: "cached" | "queued" | "in_progress" }>(
+        `/api/whatsapp/conversations/${conversationId}/reanalyze`, { ifStale: true }
+      );
+      if (response.data.status !== "cached") setReanalyzing(true);
+      void loadConversation();
+    } catch (requestError) {
+      manualSuggestionRef.current = false;
+      showError(errorMessage(requestError));
+    }
+  };
+
   const reanalyzeSuggestion = async () => {
     if (!conversationId || reanalyzing) return;
     setReanalyzing(true);
@@ -415,6 +447,7 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
   };
 
   // Trechos da sugestão usada que continuam no texto; o backend recusa o envio com eles.
+  const hasGuestMessage = timeline.some((item) => item.kind === "message" && item.direction === "inbound");
   const gaps = remainingGaps(text, suggestionId && suggestion?.id === suggestionId ? suggestion.parts : null);
 
   const pickQuickReply = async (reply: QuickReply, token: SlashToken) => {
@@ -644,6 +677,7 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
               onUseSuggestion={useSuggestion}
               onDismissSuggestion={() => void dismissSuggestion()}
               onReanalyzeSuggestion={() => void reanalyzeSuggestion()}
+              onGenerateSuggestion={hasGuestMessage ? () => void generateSuggestion() : null}
               reanalyzing={reanalyzing}
               showFirstContact={detail.isFirstOutbound}
               onInsertPrivacyNotice={privacyNotice ? () => {

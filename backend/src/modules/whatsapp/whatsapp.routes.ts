@@ -30,6 +30,7 @@ import {
 } from "./learning.service.js";
 import { runLearningProposals } from "./proposals.job.js";
 import { getWhatsappConfiguration } from "./configuration.service.js";
+import { aiAvailability } from "./agents-client.js";
 import { addAutomaticReply, listAutomaticReplies, removeAutomaticReply } from "./automatic-replies.service.js";
 import { auditActor } from "../audit/audit.service.js";
 import { requestConversationReanalysis } from "./triage.worker.js";
@@ -487,10 +488,10 @@ whatsappRouter.post(
 
 whatsappRouter.post(
   "/conversations/:id/suggestion",
-  validate({ params: whatsappContactIdSchema }),
+  validate({ params: whatsappContactIdSchema, body: z.object({ manual: z.boolean().optional() }).strict().default({}) }),
   asyncHandler(async (req, res, next) => {
     try {
-      const suggestion = await getOrCreateSuggestion(req.params.id);
+      const suggestion = await getOrCreateSuggestion(req.params.id, { manual: req.body.manual });
       if (!suggestion) {
         res.status(204).send();
         return;
@@ -514,7 +515,11 @@ whatsappRouter.post(
     if (result === "not_found") throw new HttpError(404, "Conversa não encontrada.");
     if (result === "not_waiting") throw new HttpError(409, "A conversa não está aguardando resposta.");
     if (result === "no_inbound") throw new HttpError(409, "A conversa ainda não tem mensagem recebida.");
-    if (result === "unavailable") throw new HttpError(503, "A IA não está disponível para reanálise.");
+    if (result === "unavailable") {
+      const { reason } = await aiAvailability();
+      throw new HttpError(503, reason === "daily_limit" ? "A IA atingiu o limite de uso de hoje."
+        : reason === "disabled" ? "A IA está desligada." : "A IA não está configurada.");
+    }
     res.status(result === "cached" ? 200 : 202).json({ status: result });
   })
 );
