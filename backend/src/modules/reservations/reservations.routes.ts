@@ -108,6 +108,9 @@ interface GuestRow {
   rule_description: string | null;
   rule_price: string | null;
   rule_half_board_price: string | null;
+  rule_min_age?: number | null;
+  rule_max_age?: number | null;
+  rule_billing_basis?: "per_daily" | "per_stay" | null;
 }
 
 interface PricingRuleRow {
@@ -502,6 +505,45 @@ function reservationPricingToDto(
   };
 }
 
+/**
+ * Quanto cada acompanhante paga, para o Resumo da reserva: a mesma conta da cotação, com as
+ * regras de hoje. Vazio quando não bate com o gravado (regra alterada depois, diária manual,
+ * reserva antiga sem regra): aí o Resumo mostra só a soma.
+ */
+function storedAdditionalGuests(
+  pricing: ReturnType<typeof reservationPricingToDto>,
+  guests: GuestRow[]
+) {
+  if (!pricing || pricing.priceSource === "manual" || pricing.ratePlan?.billingMode === "package") return [];
+  const rules = new Map<string, PricingRule>();
+  for (const guest of guests) {
+    if (!guest.rule_id || rules.has(guest.rule_id)) continue;
+    rules.set(guest.rule_id, {
+      id: guest.rule_id,
+      name: guest.rule_name ?? "",
+      description: guest.rule_description ?? "",
+      minAge: guest.rule_min_age ?? 0,
+      maxAge: guest.rule_max_age ?? 0,
+      price: Number(guest.rule_price ?? 0),
+      halfBoardPrice: guest.rule_half_board_price == null ? null : Number(guest.rule_half_board_price),
+      billingBasis: guest.rule_billing_basis ?? "per_daily"
+    });
+  }
+  try {
+    const charges = additionalGuestCharges(
+      guests.map((guest) => ({ id: guest.id, reservationId: guest.reservation_id, name: guest.name, age: guest.age, pricingRuleId: guest.pricing_rule_id })),
+      Array.from(rules.values()),
+      pricing.mealPlan
+    ).filter((charge) => !charge.included);
+    const sum = (basis: "per_daily" | "per_stay") =>
+      moneyToCents(charges.filter((charge) => charge.basis === basis).reduce((total, charge) => total + charge.amount, 0));
+    const matches = sum("per_daily") === moneyToCents(pricing.additionalDailyTotal) && sum("per_stay") === moneyToCents(pricing.additionalStayTotal ?? 0);
+    return matches ? charges : [];
+  } catch {
+    return [];
+  }
+}
+
 function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]) {
   const guestsByReservation = new Map<string, GuestRow[]>();
 
@@ -511,7 +553,10 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
     guestsByReservation.set(guest.reservation_id, current);
   }
 
-  return reservations.map((reservation) => ({
+  return reservations.map((reservation) => {
+    const pricing = reservationPricingToDto(reservation);
+    const reservationGuests = guestsByReservation.get(reservation.id) ?? [];
+    return {
     id: reservation.id,
     roomId: reservation.room_id,
     clientId: reservation.client_id,
@@ -535,7 +580,9 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
     // Divisão de estadia: de qual reserva esta saiu, e em quais esta foi dividida.
     splitFromReservationId: reservation.split_from_reservation_id ?? null,
     splitInto: reservation.split_into ?? [],
-    pricing: reservationPricingToDto(reservation),
+    pricing,
+    /** Adicionais por hóspede; vazio quando a conta não bate com o gravado. */
+    additionalGuests: storedAdditionalGuests(pricing, reservationGuests),
     room:
       reservation.room_number !== null
         ? {
@@ -556,7 +603,7 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
             cpf: reservation.client_cpf ? `***.***.***-${reservation.client_cpf.replace(/\D/g, "").slice(-2)}` : ""
           }
         : undefined,
-    guests: (guestsByReservation.get(reservation.id) ?? []).map((guest) => ({
+    guests: reservationGuests.map((guest) => ({
       id: guest.id,
       reservationId: guest.reservation_id,
       name: guest.name,
@@ -582,7 +629,8 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
           }
         : undefined
     }))
-  }));
+    };
+  });
 }
 
 async function getReservationsByIds(reservationIds?: string[]) {
@@ -662,7 +710,8 @@ async function getReservationsByIds(reservationIds?: string[]) {
         pr.name AS rule_name,
         pr.description AS rule_description,
         pr.price::text AS rule_price,
-            pr.half_board_price::text AS rule_half_board_price
+            pr.half_board_price::text AS rule_half_board_price,
+            pr.min_age AS rule_min_age, pr.max_age AS rule_max_age, pr.billing_basis AS rule_billing_basis
       FROM reservation_guests g
       LEFT JOIN pricing_rules pr ON pr.id = g.pricing_rule_id
       LEFT JOIN users au ON au.id = g.authorization_checked_by
@@ -792,9 +841,18 @@ async function getBookingGroupSummary(bookingGroupId: string | null) {
   const items = members.map((member) => ({
     id: member.id,
     roomLabel: member.room?.displayNumber ?? "",
+    roomType: member.room?.type ?? "",
     checkInDate: member.checkInDate,
     checkOutDate: member.checkOutDate,
     status: member.status,
+    // De qual reserva esta saiu numa divisão de estadia: a tela agrupa as partes abaixo dela.
+    splitFromReservationId: member.splitFromReservationId,
+    people: 1 + member.guests.length,
+    nights: member.pricing?.nights ?? null,
+    rateType: member.pricing?.rateType ?? null,
+    dailyRate: member.pricing?.dailyRate ?? null,
+    additionalDailyTotal: member.pricing?.additionalDailyTotal ?? 0,
+    consumptionsTotal: member.consumptionsTotal,
     totalPrice: centsToMoney(moneyToCents(member.totalPrice) + moneyToCents(member.consumptionsTotal)),
     balanceDue: member.balanceDue,
     paidCents: member.payments.reduce((sum, payment) => sum + moneyToCents(payment.amount), 0)
@@ -808,6 +866,7 @@ async function getBookingGroupSummary(bookingGroupId: string | null) {
     id: bookingGroupId,
     reservations: items.map(({ paidCents: _paid, ...item }) => item),
     totalPrice: centsToMoney(totalCents),
+    paidTotal: centsToMoney(Math.max(0, paidCents)),
     balanceDue: centsToMoney(Math.max(0, totalCents - paidCents))
   };
 }
@@ -1171,7 +1230,8 @@ export async function listReservationsRead(rawQuery: unknown) {
             pr.name AS rule_name,
             pr.description AS rule_description,
             pr.price::text AS rule_price,
-            pr.half_board_price::text AS rule_half_board_price
+            pr.half_board_price::text AS rule_half_board_price,
+            pr.min_age AS rule_min_age, pr.max_age AS rule_max_age, pr.billing_basis AS rule_billing_basis
           FROM reservation_guests g
           LEFT JOIN pricing_rules pr ON pr.id = g.pricing_rule_id
           LEFT JOIN users au ON au.id = g.authorization_checked_by

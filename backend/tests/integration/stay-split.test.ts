@@ -15,8 +15,10 @@ type Detail = {
   id: string; roomId: string; clientId: string; status: string; version: number; totalPrice: number; balanceDue: number;
   checkInDate: string; checkOutDate: string; guests: Guest[]; bookingGroupId: string | null;
   splitFromReservationId: string | null; splitInto: string[];
-  group: { id: string; totalPrice: number; balanceDue: number;
-    reservations: Array<{ id: string; roomLabel: string; checkInDate: string; checkOutDate: string; totalPrice: number }> } | null;
+  additionalGuests: Array<{ age: number | null; amount: number; basis: string; rule: { name: string } | null }>;
+  group: { id: string; totalPrice: number; balanceDue: number; paidTotal: number;
+    reservations: Array<{ id: string; roomLabel: string; roomType: string; checkInDate: string; checkOutDate: string; totalPrice: number;
+      splitFromReservationId: string | null; people: number; nights: number | null; dailyRate: number | null; additionalDailyTotal: number; consumptionsTotal: number }> } | null;
 };
 type SplitBody = { bookingGroupId: string; original: Detail; parts: Detail[]; idempotent?: boolean; message?: string };
 type Piece = { role: string; roomLabel: string; people: number; status: string; pricing: { totalPrice: number; nights: number } };
@@ -130,6 +132,26 @@ test("dividir estadia: troca de quarto, saída, diária manual, pacote e hósped
     assert.equal(group?.totalPrice, 2390);
     assert.equal(group?.balanceDue, 1390);
     assert.ok(group?.reservations.every((item) => item.checkInDate && item.checkOutDate));
+    // Resumo: cada parte com pessoas, diárias e de onde saiu; o pago do grupo à parte.
+    assert.deepEqual(group?.reservations.map((item) => [item.roomLabel, item.roomType, item.people, item.nights, item.dailyRate, item.additionalDailyTotal, item.splitFromReservationId]),
+      [["6101", "Teste", 4, 1, 430, 240, null], ["6101", "Teste", 2, 2, 430, 0, stay.id], ["6104", "Teste", 2, 2, 430, 0, stay.id]]);
+    assert.equal(group?.paidTotal, 1000);
+    assert.ok(group?.reservations.every((item) => item.consumptionsTotal === 0));
+    // Adicionais por hóspede na original: o primeiro adulto completa o casal, os outros dois pagam 120.
+    const originalDetail = (await call(`/reservations/${stay.id}`)).body as Detail;
+    assert.deepEqual(originalDetail.additionalGuests.map((guest) => [guest.age, guest.amount, guest.basis, guest.rule?.name]),
+      [[38, 120, "per_daily", `Divisão adulto ${adultRule}`], [39, 120, "per_daily", `Divisão adulto ${adultRule}`]]);
+    assert.deepEqual(((await call(`/reservations/${stayPart.id}`)).body as Detail).additionalGuests, []);
+    // Regra com preço novo depois da reserva: a conta não bate e o Resumo fica só com a soma.
+    await pool.query(`UPDATE pricing_rules SET price = 150 WHERE id = $1`, [adultRule]);
+    assert.deepEqual(((await call(`/reservations/${stay.id}`)).body as Detail).additionalGuests, []);
+    await pool.query(`UPDATE pricing_rules SET price = 120 WHERE id = $1`, [adultRule]);
+    // Acompanhante pago sem regra (reserva antiga): o detalhe abre, sem a lista.
+    await pool.query(`UPDATE reservation_guests SET pricing_rule_id = NULL WHERE id = $1`, [diego.id]);
+    const noRule = await call(`/reservations/${stay.id}`);
+    assert.equal(noRule.status, 200, JSON.stringify(noRule.body));
+    assert.deepEqual((noRule.body as Detail).additionalGuests, []);
+    await pool.query(`UPDATE reservation_guests SET pricing_rule_id = $2 WHERE id = $1`, [diego.id, adultRule]);
     // Gestão (a receber): o sinal de 1000 na original abate as partes; a original não aparece devendo.
     const owed = await balances([stay.id, ...result.parts.map((part) => part.id)]);
     assert.equal(owed.reduce((sum, row) => sum + row.balance, 0), 1390);
