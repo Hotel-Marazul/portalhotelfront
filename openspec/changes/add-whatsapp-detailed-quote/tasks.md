@@ -8,4 +8,5 @@
 ## Entrega
 - [x] 5. Rodar `openspec-observe` e `openspec-verify`.
 - [x] 6. Publicar e cadastrar na produção o fim de semana de até 3 diárias na tarifa "Natal e Ano Novo 2026/2027" (15/12, conferido: 18–20/12 cota a tarifa; 15–17/12 a padrão).
+- [x] 7. Orçamento em blocos com linha em branco e negrito do WhatsApp (pedido de 15/12 depois de ver a resposta real); corte no fim de uma opção inteira, com teste.
 - [ ] 6.1. Cadastrar o período das festas na mesma tarifa (aguarda as datas do hotel).

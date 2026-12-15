@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 from typing import Any
 
 from pydantic import BaseModel
@@ -21,6 +23,9 @@ SUGGESTION_MAX_CHARS = 200
 # Orçamento detalhado (diária base, adicionais, diária total e total) precisa de mais espaço.
 QUOTE_MAX_CHARS = 450
 _SENTENCE_END = (".", "?", "!")
+# Fim de frase ou de bloco: pontuação seguida de espaço/fim (não o ponto de "R$ 1.040,00")
+# ou fim de linha. No orçamento em blocos, o corte cai no fim de uma opção, nunca no meio.
+_CUT_POINT = re.compile(r"[.?!](?=\s|$)|(?<=\d)\*(?=\n|$)")
 
 
 def _fit_parts(parts: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
@@ -44,10 +49,10 @@ def _fit_parts(parts: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
         if part["gap"]:
             continue
         room = limit - before
-        window = part["text"][:room]
-        cut = max(window.rfind(mark) for mark in _SENTENCE_END)
-        if cut >= 0:
-            best = [*parts[:index], {"text": window[: cut + 1], "gap": False}]
+        # Procura no texto inteiro: o fim da janela não conta como fim de frase.
+        cuts = [match.end() for match in _CUT_POINT.finditer(part["text"]) if match.end() <= room]
+        if cuts:
+            best = [*parts[:index], {"text": part["text"][: cuts[-1]], "gap": False}]
             break
         if before and parts[index - 1]["text"].rstrip().endswith(_SENTENCE_END):
             best = list(parts[:index])

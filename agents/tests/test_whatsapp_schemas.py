@@ -171,19 +171,32 @@ def test_suggestion_without_sentence_end_uses_plain_cut() -> None:
     assert len(result.parts[0].text) == SUGGESTION_MAX_CHARS
 
 
-def test_quote_with_price_keeps_up_to_450_chars() -> None:
+QUOTE_BLOCKS = (
+    "Olá, Ana! Para 18 a 20/12 (2 diárias), temos Simples e Standard.\n\n"
+    "*Simples · só café*\nCasal R$ 440,00\n+ criança de 11 anos R$ 80,00\n= R$ 520,00 por diária\n*Total: R$ 1.040,00*\n\n"
+    "*Standard · só café*\nCasal R$ 473,00\n+ criança de 11 anos R$ 80,00\n= R$ 553,00 por diária\n*Total: R$ 1.106,00*\n\n"
+    "Qual opção prefere?"
+)
+
+
+def test_quote_in_blocks_keeps_lines_and_bold() -> None:
     from whatsapp.suggest import QUOTE_MAX_CHARS, SUGGESTION_MAX_CHARS, normalize_suggestion_output
 
-    quote = (
-        "Olá, Ana! Para 18/12 (sexta) a 20/12 (domingo), 2 diárias, temos 1 quarto Simples disponível. "
-        "Simples só café: casal R$ 484,00 + criança de 11 anos R$ 120,00 = R$ 604,00 por diária. "
-        "Total das 2 diárias: R$ 1.208,00. "
-        "Standard só café: casal R$ 520,00 + criança de 11 anos R$ 120,00 = R$ 640,00 por diária. "
-        "Total das 2 diárias: R$ 1.280,00. Qual prefere?"
-    )
-    assert SUGGESTION_MAX_CHARS < len(quote) <= QUOTE_MAX_CHARS
-    result = normalize_suggestion_output(_suggestion([{"text": quote}]))
-    assert "".join(part.text for part in result.parts) == quote
+    assert SUGGESTION_MAX_CHARS < len(QUOTE_BLOCKS) <= QUOTE_MAX_CHARS
+    result = normalize_suggestion_output(_suggestion([{"text": QUOTE_BLOCKS}]))
+    assert "".join(part.text for part in result.parts) == QUOTE_BLOCKS
+
+
+def test_long_quote_is_cut_after_a_whole_option() -> None:
+    from whatsapp.suggest import QUOTE_MAX_CHARS, normalize_suggestion_output
+
+    extra = "\n+ adulto adicional R$ 120,00\n+ criança de 2 anos não paga\n+ criança de 4 anos R$ 100,00 por estadia"
+    long_quote = QUOTE_BLOCKS.replace("R$ 80,00\n", f"R$ 80,00{extra}\n")
+    assert len(long_quote) > QUOTE_MAX_CHARS
+    text = "".join(part.text for part in normalize_suggestion_output(_suggestion([{"text": long_quote}])).parts)
+    # Não corta no ponto de "R$ 1." nem no meio do bloco: termina no total da primeira opção.
+    assert text.endswith("*Total: R$ 1.040,00*")
+    assert "Standard" not in text.split("\n\n", 1)[1]
 
 
 def test_text_without_price_still_limited_to_200() -> None:
