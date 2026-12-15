@@ -34,7 +34,7 @@ export function registerSecurityMiddlewares(app: Express): void {
   app.use(
     rateLimit({
       windowMs: 15 * 60 * 1000,
-      limit: 200,
+      limit: 2000,
       standardHeaders: "draft-7",
       legacyHeaders: false,
       // As consultas do agente têm limite próprio por pergunta.
