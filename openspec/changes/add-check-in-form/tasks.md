@@ -70,4 +70,4 @@
 
 ## 6. Fechamento
 
-- [ ] 6.1 Rodar `openspec-observe` e depois `openspec-verify`, e gravar `verification.md` aprovado.
+- [x] 6.1 Rodar `openspec-observe` e depois `openspec-verify`, e gravar `verification.md` aprovado.
