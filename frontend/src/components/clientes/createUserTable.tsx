@@ -16,7 +16,7 @@ import Input from "../ui/Input";
 import { cx } from "../ui/cx";
 import GuestProfile from "../hospedes/GuestProfile";
 import InactiveRecordsSheet from "../cadastros/InactiveRecordsSheet";
-import { guestSituation, initials, pageRangeLabel, stayTotals, type GuestClient, type SituationTone } from "../hospedes/hospedes-data";
+import { asListedGuest, guestSituation, initials, pageRangeLabel, stayTotals, type GuestClient, type SituationTone } from "../hospedes/hospedes-data";
 import { canManage } from "../../config/navigation";
 
 interface ClientsResponse {
@@ -55,6 +55,9 @@ export default function HospedesScreen() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(linkedClient);
+  // Hóspede escolhido que não está na página carregada (ex.: "Ver ficha" da reserva).
+  // "missing": o id não existe mais; a ficha volta ao primeiro da lista.
+  const [offPageClient, setOffPageClient] = useState<GuestClient | "missing" | null>(null);
 
   const [guestModal, setGuestModal] = useState<{ open: boolean; mode: "adicionar" | "editar"; id?: string }>({ open: false, mode: "adicionar" });
   const [reservationInitial, setReservationInitial] = useState<ReservationInitialValues | null>(null);
@@ -112,11 +115,27 @@ export default function HospedesScreen() {
       });
   }, [page, busca, reloadKey]);
 
+  // A lista só traz uma página: o hóspede pedido por id fora dela é buscado à parte.
+  useEffect(() => {
+    if (loading || !selectedId || hospedes.some((client) => client.id === selectedId)) return;
+    let cancelled = false;
+    setOffPageClient(null);
+    apiClient
+      .get<GuestClient>(`/api/client/${selectedId}`)
+      .then((response) => { if (!cancelled) setOffPageClient(asListedGuest(response.data)); })
+      .catch(() => { if (!cancelled) setOffPageClient("missing"); });
+    return () => { cancelled = true; };
+  }, [loading, selectedId, hospedes]);
+
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
 
   const items = hospedes;
   const lastPage = Math.max(1, Math.ceil((total ?? 0) / PAGE_SIZE));
-  const selected = items.find((client) => client.id === selectedId) ?? items[0] ?? null;
+  const listed = items.find((client) => client.id === selectedId);
+  const offPage = offPageClient && offPageClient !== "missing" && offPageClient.id === selectedId ? offPageClient : null;
+  // Enquanto o hóspede pedido carrega, a ficha espera em vez de mostrar outro.
+  const waitingOffPage = !!selectedId && !listed && !offPage && offPageClient !== "missing";
+  const selected = listed ?? offPage ?? (waitingOffPage ? null : items[0] ?? null);
 
   function pick(client: GuestClient) {
     setSelectedId(client.id);

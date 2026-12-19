@@ -143,3 +143,12 @@ export function pageRangeLabel(page: number, pageSize: number, total: number): s
   const fmt = (value: number) => value.toLocaleString("pt-BR");
   return `${fmt(start)}–${fmt(end)} de ${fmt(total)}`;
 }
+
+/**
+ * Hóspede aberto por link (`/cliente?cliente=<id>`) e buscado pelo id: o gerente recebe o CPF
+ * inteiro nessa rota, mas a ficha mostra o CPF mascarado como na lista.
+ */
+export function asListedGuest(client: GuestClient): GuestClient {
+  const digits = (client.cpf ?? "").replace(/\D/g, "");
+  return { ...client, cpf: digits ? `***.***.***-${digits.slice(-2)}` : "", reservations: Array.isArray(client.reservations) ? client.reservations : [] };
+}

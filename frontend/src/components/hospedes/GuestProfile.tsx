@@ -25,13 +25,13 @@ interface GuestProfileProps {
 
 const sectionTitle = "m-0 text-[13px] font-semibold text-fg-2";
 
-function peopleLabel(stay: GuestStay) {
+export function peopleLabel(stay: GuestStay) {
   const people = stayPeople(stay);
   return `${people} ${people === 1 ? "pessoa" : "pessoas"}`;
 }
 
 // Uma linha por reserva: quarto e período à esquerda, valor à direita; categoria, pessoas e acompanhantes embaixo.
-function StayRow({ stay }: { stay: GuestStay }) {
+export function StayRow({ stay }: { stay: GuestStay }) {
   const companions = (stay.guests ?? []).map((guest) => guest.name).filter(Boolean);
   const showChip = stay.status !== "Concluída" && stay.status !== "Concluida";
   return (

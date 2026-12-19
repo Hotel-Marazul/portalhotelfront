@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { currentStayLabel, guestSituation, initials, pageRangeLabel, splitStays, stayPeople, stayTotals, vehicleLabel, addressLabel } from '../src/components/hospedes/hospedes-data.ts';
+import { asListedGuest, currentStayLabel, guestSituation, initials, pageRangeLabel, splitStays, stayPeople, stayTotals, vehicleLabel, addressLabel } from '../src/components/hospedes/hospedes-data.ts';
 
 const today = '2026-10-27';
 const stay = (id, status, checkInDate, checkOutDate, totalPrice = 100, roomNumber = 101, guests = 0) => ({
@@ -85,4 +85,12 @@ test('small formatters', () => {
   assert.equal(pageRangeLabel(1, 20, 1284), '1–20 de 1.284');
   assert.equal(pageRangeLabel(65, 20, 1284), '1.281–1.284 de 1.284');
   assert.equal(pageRangeLabel(1, 20, 0), '0 de 0');
+});
+
+test('a guest opened by link shows the CPF masked like the list', () => {
+  const guest = asListedGuest({ id: 'c1', fullName: 'Ana', cpf: '123.456.789-09', reservations: undefined });
+  assert.equal(guest.cpf, '***.***.***-09');
+  assert.deepEqual(guest.reservations, []);
+  assert.equal(asListedGuest({ id: 'c2', fullName: 'Bia', cpf: '***.***.***-55', reservations: [] }).cpf, '***.***.***-55');
+  assert.equal(asListedGuest({ id: 'c3', fullName: 'Caio', cpf: '', reservations: [] }).cpf, '');
 });
