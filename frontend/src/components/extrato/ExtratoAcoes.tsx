@@ -1,13 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FileDown, PenLine } from "lucide-react";
+import { FileDown, PenLine, Send } from "lucide-react";
 import apiClient from "../../services/api";
 import { apiErrorMessage } from "../../utils/api-error";
 import Button from "../ui/Button";
 import { toast } from "../ui/Toast";
 import PedirAssinaturaDialog from "./PedirAssinaturaDialog";
-import { canUseStatement, fileNameFromDisposition, signatureLabel, type SignatureState } from "./extrato-data";
+import {
+  canUseStatement, deliveryMessage, fileNameFromDisposition, signatureLabel, type DeliveryResult, type SignatureState
+} from "./extrato-data";
 
 interface ExtratoAcoesProps {
   reservationId: string;
@@ -20,6 +22,7 @@ interface ExtratoAcoesProps {
 export default function ExtratoAcoes({ reservationId, status, consumptionsTotal }: ExtratoAcoesProps) {
   const [downloading, setDownloading] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState(false);
   const [signature, setSignature] = useState<SignatureState | null>(null);
   const available = canUseStatement(status);
   const canAsk = status === "EmAndamento" && consumptionsTotal > 0;
@@ -55,6 +58,20 @@ export default function ExtratoAcoes({ reservationId, status, consumptionsTotal 
     }
   }
 
+  async function sendWhatsapp() {
+    setSending(true);
+    try {
+      const response = await apiClient.post<DeliveryResult>(`/api/reservations/${reservationId}/statement/whatsapp`);
+      const message = deliveryMessage(response.data, "extrato");
+      if (message?.tone === "success") toast.success(message.text);
+      else if (message) toast.error(message.text);
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Não foi possível enviar o extrato."));
+    } finally {
+      setSending(false);
+    }
+  }
+
   const label = signatureLabel(signature);
 
   return (
@@ -68,6 +85,12 @@ export default function ExtratoAcoes({ reservationId, status, consumptionsTotal 
         <FileDown aria-hidden="true" />
         <span className="max-[639px]:sr-only">{downloading ? "Gerando…" : "Baixar PDF"}</span>
       </Button>
+      {available && (
+        <Button size="sm" disabled={sending} onClick={() => void sendWhatsapp()} title="Manda o extrato em PDF para o WhatsApp do hóspede">
+          <Send aria-hidden="true" />
+          <span className="max-[639px]:sr-only">{sending ? "Enviando…" : "Enviar pelo WhatsApp"}</span>
+        </Button>
+      )}
       {canAsk && (
         <Button size="sm" onClick={() => setAsking(true)} title={label ?? "O hóspede assina o termo de consumos pelo celular"}>
           <PenLine aria-hidden="true" />

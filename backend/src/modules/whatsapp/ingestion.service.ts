@@ -102,7 +102,7 @@ async function ensureContact(client: PoolClient, event: Extract<ParsedEvolutionE
   return { ...contact, ...(current.rows[0] ?? { client_id: contact.client_id, kind: contact.kind }) };
 }
 
-async function ensureConversation(client: PoolClient, contactId: string): Promise<ConversationRow> {
+export async function ensureConversation(client: PoolClient, contactId: string): Promise<ConversationRow> {
   await client.query(
     `INSERT INTO whatsapp_conversations (id, contact_id)
      VALUES ($1, $2)
@@ -280,8 +280,8 @@ async function ingestOutbound(
   if (existing.rows[0]) {
     await setMessageStatus(client, existing.rows[0].id, "sent");
   } else {
-    const pending = await client.query<{ id: string }>(
-      `SELECT id FROM whatsapp_messages
+    const pending = await client.query<{ id: string; automatic: boolean }>(
+      `SELECT id, automatic FROM whatsapp_messages
        WHERE conversation_id = $1 AND direction = 'outbound'
          AND provider_message_id IS NULL AND status IN ('sending', 'failed')
          AND body = $2 AND created_at >= NOW() - INTERVAL '2 minutes'
@@ -291,6 +291,8 @@ async function ingestOutbound(
       [conversation.id, event.body]
     );
     if (pending.rows[0]) {
+      // Mensagem do sistema (link, extrato) ainda sem o id do provedor: o eco herda a marca automática.
+      automatic = pending.rows[0].automatic;
       await client.query(
         `UPDATE whatsapp_messages
          SET provider_message_id = $1, status = 'sent', failure_reason = NULL, sent_at = $2

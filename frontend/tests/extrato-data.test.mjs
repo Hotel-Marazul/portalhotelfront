@@ -21,3 +21,13 @@ test('extrato: rótulo do termo', async () => {
   assert.equal(signatureLabel({ state: 'none' }), null);
   assert.equal(signatureLabel(null), null);
 });
+
+test('extrato: aviso do envio pelo WhatsApp', async () => {
+  const { deliveryMessage } = await import('../src/components/extrato/extrato-data.ts');
+  assert.deepEqual(deliveryMessage({ status: 'sent' }, 'extrato'), { tone: 'success', text: 'Extrato enviado pelo WhatsApp.' });
+  assert.deepEqual(
+    deliveryMessage({ status: 'skipped', reason: 'O cliente não tem telefone no cadastro.' }, 'link'),
+    { tone: 'warning', text: 'Link não enviado pelo WhatsApp: O cliente não tem telefone no cadastro.' }
+  );
+  assert.equal(deliveryMessage(undefined, 'extrato'), null);
+});

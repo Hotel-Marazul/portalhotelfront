@@ -35,3 +35,17 @@ export function signatureLabel(state: SignatureState | null): string | null {
     default: return null;
   }
 }
+
+/** Resultado de um envio pelo WhatsApp do hotel (o backend responde sempre 200). */
+export interface DeliveryResult {
+  status: "sent" | "skipped" | "failed";
+  reason?: string;
+}
+
+/** Aviso curto para a recepção depois de um envio. */
+export function deliveryMessage(result: DeliveryResult | null | undefined, what: "extrato" | "link"): { tone: "success" | "warning"; text: string } | null {
+  if (!result) return null;
+  const noun = what === "extrato" ? "Extrato" : "Link";
+  if (result.status === "sent") return { tone: "success", text: `${noun} enviado pelo WhatsApp.` };
+  return { tone: "warning", text: `${noun} não enviado pelo WhatsApp: ${result.reason ?? "tente de novo."}` };
+}

@@ -147,6 +147,37 @@ export class EvolutionClient {
     }
   }
 
+  /** Documento (PDF) em base64, com legenda. Mesmo formato de destino do sendText. */
+  async sendDocument(
+    destination: string,
+    document: { base64: string; fileName: string; mimetype: string; caption: string }
+  ): Promise<EvolutionSendResult> {
+    const response = await this.request(`/message/sendMedia/${encodeURIComponent(this.options.instance)}`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        number: destination.includes("@") ? destination : destination.replace(/\D/g, ""),
+        mediatype: "document",
+        mimetype: document.mimetype,
+        caption: document.caption,
+        media: document.base64,
+        fileName: document.fileName
+      })
+    });
+    if (!response.ok) {
+      throw new EvolutionError(response.status >= 500 ? "evolution_5xx" : "evolution_4xx", response.status);
+    }
+    let body: EvolutionSendResponse;
+    try {
+      body = await response.json() as EvolutionSendResponse;
+    } catch {
+      throw new EvolutionError("invalid_response");
+    }
+    const id = body.key?.id;
+    if (typeof id !== "string" || !id) throw new EvolutionError("invalid_response");
+    return { providerMessageId: id };
+  }
+
   /** destination: telefone (só os dígitos vão) ou JID completo, como os contatos @lid. */
   async sendText(destination: string, text: string): Promise<EvolutionSendResult> {
     const response = await this.request(`/message/sendText/${encodeURIComponent(this.options.instance)}`, {

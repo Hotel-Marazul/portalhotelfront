@@ -68,6 +68,7 @@ function protectedRoutes(id: string): Route[] {
     { method: "GET", path: `/reservations/${id}/statement.pdf` },
     { method: "POST", path: `/reservations/${id}/statement/signature-requests` },
     { method: "GET", path: `/reservations/${id}/statement/signature` },
+    { method: "POST", path: `/reservations/${id}/statement/whatsapp` },
     ...platformAdminOnlyRoutes(id)
   ];
 }

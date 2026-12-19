@@ -3,6 +3,7 @@ import { z } from "zod";
 import { validate } from "../../middlewares/validate.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { renderStatementPdf, statementFileName } from "./statement.pdf.js";
+import { sendSignatureLinkByWhatsapp, sendStatementByWhatsapp } from "./delivery.service.js";
 import { getSignatureState, requestSignature, statementTermFor } from "./signature.service.js";
 import { assertStatementAvailable, loadStatementData } from "./statement.service.js";
 
@@ -31,7 +32,9 @@ stayStatementRouter.post(
   validate({ params: reservationParamSchema }),
   asyncHandler(async (req, res) => {
     const request = await requestSignature(req.user?.id ?? null, req.params.id);
-    res.status(201).json({ url: request.url, expiresAt: request.expiresAt });
+    // Depois do commit: o link já vale pelo QR code mesmo se o WhatsApp falhar.
+    const whatsapp = await sendSignatureLinkByWhatsapp(req.user?.id ?? null, req.params.id, request.url);
+    res.status(201).json({ url: request.url, expiresAt: request.expiresAt, whatsapp });
   })
 );
 
@@ -41,5 +44,14 @@ stayStatementRouter.get(
   validate({ params: reservationParamSchema }),
   asyncHandler(async (req, res) => {
     res.json(await getSignatureState(req.params.id));
+  })
+);
+
+// Extrato pelo WhatsApp do hotel: o resultado vem sempre com 200 (enviado, pulado ou falhou).
+stayStatementRouter.post(
+  "/reservations/:id/statement/whatsapp",
+  validate({ params: reservationParamSchema }),
+  asyncHandler(async (req, res) => {
+    res.json(await sendStatementByWhatsapp(req.user?.id ?? null, req.params.id));
   })
 );

@@ -158,7 +158,9 @@ export interface WhatsappAutomaticReply {
 export type MessageOrigin =
   | "portal_manual"
   | "portal_suggestion"
-  | "portal_suggestion_edited";
+  | "portal_suggestion_edited"
+  /** Link de assinatura e extrato da estadia, enviados pelo portal como mensagens automáticas. */
+  | "system";
 
 export interface WhatsappConfiguration {
   connection: {

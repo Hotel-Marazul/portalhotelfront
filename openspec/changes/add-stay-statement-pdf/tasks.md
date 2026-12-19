@@ -39,7 +39,7 @@
 
 ## 3. WhatsApp do sistema
 
-- [ ] 3.1 Link e extrato pelo WhatsApp.
+- [x] 3.1 Link e extrato pelo WhatsApp.
   - Banco: `system` na CHECK de `whatsapp_messages.origin`.
   - Backend:
     - `EvolutionClient.sendDocument`;

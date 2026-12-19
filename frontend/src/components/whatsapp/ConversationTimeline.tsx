@@ -69,14 +69,15 @@ const ConversationTimeline = forwardRef<HTMLDivElement, ConversationTimelineProp
             {failed && (
               <span className="flex flex-wrap items-center gap-2">
                 <small className="text-xs text-danger">{item.failureReason ?? "Falha no envio."}</small>
-                <button
+                {/* Link e extrato do sistema são reenviados pela reserva, não por aqui. */}
+                {item.origin !== "system" && <button
                   type="button"
                   onClick={() => onRetry(item.id)}
                   disabled={retryingMessageId === item.id}
                   className="min-h-7 pointer-coarse:min-h-10 rounded-control border border-border bg-surface px-2.5 text-xs font-medium text-fg transition-colors hover:bg-bg disabled:opacity-50"
                 >
                   {retryingMessageId === item.id ? "Reenviando…" : "Reenviar"}
-                </button>
+                </button>}
               </span>
             )}
           </article>

@@ -8,7 +8,7 @@ import apiClient from "../../services/api";
 import { apiErrorMessage } from "../../utils/api-error";
 import Button from "../ui/Button";
 import { toast } from "../ui/Toast";
-import type { SignatureState } from "./extrato-data";
+import { deliveryMessage, type DeliveryResult, type SignatureState } from "./extrato-data";
 
 interface PedirAssinaturaDialogProps {
   reservationId: string;
@@ -21,6 +21,7 @@ interface PedirAssinaturaDialogProps {
 interface SignatureRequest {
   url: string;
   expiresAt: string;
+  whatsapp?: DeliveryResult;
 }
 
 // Gera o link de assinatura, mostra o QR code e acompanha até o hóspede assinar.
@@ -88,6 +89,12 @@ export default function PedirAssinaturaDialog({ reservationId, open, onClose, on
                 <QRCodeSVG value={request.url} size={196} marginSize={0} aria-label="QR code do link de assinatura" />
               </div>
               <p role="status" aria-live="polite" className="m-0 text-sm text-fg-2">Aguardando a assinatura…</p>
+              {request.whatsapp && request.whatsapp.status === "sent" && (
+                <p className="m-0 text-center text-xs text-accent">{deliveryMessage(request.whatsapp, "link")?.text}</p>
+              )}
+              {request.whatsapp && request.whatsapp.status !== "sent" && (
+                <p className="m-0 text-center text-xs text-fg-2">{deliveryMessage(request.whatsapp, "link")?.text} Use o QR code.</p>
+              )}
               <Button size="sm" variant="outline" onClick={() => void copy()}>
                 <Copy aria-hidden="true" />Copiar link
               </Button>

@@ -31,6 +31,19 @@ export async function migrateStayStatementSchema() {
       CREATE INDEX IF NOT EXISTS stay_statement_signatures_reservation_idx
         ON stay_statement_signatures (reservation_id, created_at DESC);
     `);
+    // Link e extrato saem pelo WhatsApp como mensagens do sistema (origem própria, nunca reenviadas como texto).
+    const origin = await client.query<{ definition: string }>(
+      `SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint
+       WHERE conrelid = 'whatsapp_messages'::regclass AND conname = 'whatsapp_messages_origin_check'`
+    );
+    if (!origin.rows[0]?.definition.includes("'system'")) {
+      await client.query(`
+        ALTER TABLE whatsapp_messages DROP CONSTRAINT IF EXISTS whatsapp_messages_origin_check;
+        ALTER TABLE whatsapp_messages ADD CONSTRAINT whatsapp_messages_origin_check
+          CHECK (origin IN ('guest', 'phone', 'portal_manual', 'portal_suggestion', 'portal_suggestion_edited', 'system')) NOT VALID;
+        ALTER TABLE whatsapp_messages VALIDATE CONSTRAINT whatsapp_messages_origin_check;
+      `);
+    }
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK");
