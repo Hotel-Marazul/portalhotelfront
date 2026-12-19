@@ -230,7 +230,7 @@ backend em centavos; reservas legadas com excesso aparecem como
 
 - **Extrato da estadia:** PDF de um quarto com hóspede (CPF completo do titular),
   estadia, diárias, consumos não cancelados, pagamentos e saldo. Sai na reserva
-  **Hospedada** ou **Concluída** pelo botão "Baixar PDF" ou "Enviar pelo WhatsApp". Ao
+  **Hospedada** ou **Concluída** pelo botão "Baixar extrato" ou "Enviar extrato". Ao
   concluir o check-out, o portal manda o extrato final pelo WhatsApp do hotel sozinho;
   se não conseguir (WhatsApp desligado, sem telefone), avisa e a recepção reenvia pela
   reserva. Não há envio por e-mail.
@@ -238,10 +238,39 @@ backend em centavos; reservas legadas com excesso aparecem como
   declara que conferiu os consumos e o valor total. Só existe quando há consumo.
   O hóspede assina com o dedo no próprio celular, pelo link enviado no WhatsApp ou pelo
   QR code na tela da recepção ("Pedir assinatura"). O link vale 24 horas e uma vez só.
+  Ao assinar, o hóspede recebe na hora o extrato assinado pelo WhatsApp; o extrato
+  final vai de novo na conclusão do check-out.
 - **Check-out com consumo:** só conclui com o termo assinado ou com "Hóspede não
   assinou" e o motivo (3 a 300 caracteres), que vai para o histórico e para o extrato.
   Lançar ou cancelar consumo depois da assinatura invalida o termo ("Consumo mudou:
   assinar de novo"). As diárias já são pagas no check-in; o termo trata só dos consumos.
+
+## Ficha de entrada e regras do hotel
+
+- **Ficha de entrada:** documento que o **titular** assina no check-in, no balcão, no
+  dia da entrada. Mostra o hotel, o titular (nome, CPF completo, telefone, e-mail,
+  endereço, profissão, veículo), os acompanhantes (nome, idade e vínculo dos menores,
+  **sem** documento), quarto, datas, noites, total das diárias, total pago, as regras do
+  hotel, a autorização de uso dos dados (LGPD, frase fixa) e a declaração do titular.
+  Acompanhantes não assinam. Não substitui a FNRH oficial.
+- **Assinatura:** "Pedir assinatura da ficha" na reserva **Confirmada**, só a partir do
+  dia da entrada e com os dados do check-in completos (CEP ou país do titular,
+  documentos dos acompanhantes). O link vai pelo WhatsApp do hotel e aparece em QR code;
+  vale 24 horas e uma vez só ("Reenviar link pelo WhatsApp" manda o mesmo link). O
+  titular confere no celular; se algo estiver errado, fala na recepção, que corrige na
+  hora e pede de novo. Ao assinar, recebe a ficha assinada em PDF pelo WhatsApp.
+- **Check-in:** só conclui com a ficha assinada ou com "Titular não assinou" e o motivo
+  (3 a 300 caracteres), que vai para o histórico e para a ficha ("Não assinado: motivo").
+  A recusa nunca trava o check-in. Corrigir um dado da ficha (cadastro do titular,
+  acompanhantes, quarto, datas ou total) derruba a assinatura ("Dados mudaram: assinar
+  de novo"); um pagamento depois **não** derruba. A divisão de estadia não pede ficha.
+- **A ficha assinada é um retrato:** o PDF mostra as regras e o pago do momento da
+  assinatura, mesmo que o gerente mude as regras depois.
+- **Regras do hotel:** o Gerente e o Administrador editam em Tarifas → "Regras do
+  hotel" (1 a 30 regras, 3 a 300 caracteres cada); a mudança vai para o Histórico do
+  Administrador. A recepção só lê. Regras iniciais: check-in a partir das 14h e
+  check-out até as 12h; entrada pela manhã quando o quarto já estiver liberado; não
+  aceitamos animais de estimação.
 
 ## Consultas e indicadores
 

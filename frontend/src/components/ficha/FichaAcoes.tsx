@@ -84,7 +84,7 @@ export default function FichaAcoes({ reservationId, status, checkInDate, checkOu
       {(form?.state === "signed" || form?.state === "declined" || status !== "Confirmada") && (
         <Button size="sm" disabled={sending} onClick={() => void sendWhatsapp()} title="Manda a ficha em PDF para o WhatsApp do titular">
           <Send aria-hidden="true" />
-          <span className="max-[639px]:sr-only">{sending ? "Enviando…" : "Enviar ficha pelo WhatsApp"}</span>
+          <span className="max-[639px]:sr-only">{sending ? "Enviando…" : "Enviar ficha"}</span>
         </Button>
       )}
       {canAsk && (

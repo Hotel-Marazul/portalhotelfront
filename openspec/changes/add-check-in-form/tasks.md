@@ -55,7 +55,7 @@
 
 ## 5. Produção e conferência
 
-- [ ] 5.1 Configuração, navegador e registros.
+- [x] 5.1 Configuração, navegador e registros.
   - `/ficha*` no `@portal` do Caddy e no `robots`.
   - No navegador:
     - regras em Tarifas;

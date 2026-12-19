@@ -20,7 +20,7 @@
 	@www host www.{$DOMAIN}
 	redir @www https://{$DOMAIN}{uri} permanent
 
-	@portal path /login* /dashboard* /gestao* /reservas* /cliente* /quarto* /categoria* /whatsapp* /assinar* /api/*
+	@portal path /login* /dashboard* /gestao* /reservas* /cliente* /quarto* /categoria* /whatsapp* /assinar* /ficha* /api/*
 	redir @portal https://app.{$DOMAIN}{uri}
 
 	reverse_proxy frontend:3000

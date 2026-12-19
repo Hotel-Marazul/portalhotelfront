@@ -84,12 +84,12 @@ export default function ExtratoAcoes({ reservationId, status, consumptionsTotal 
         onClick={() => void download()}
       >
         <FileDown aria-hidden="true" />
-        <span className="max-[639px]:sr-only">{downloading ? "Gerando…" : "Baixar PDF"}</span>
+        <span className="max-[639px]:sr-only">{downloading ? "Gerando…" : "Baixar extrato"}</span>
       </Button>
       {available && (
         <Button size="sm" disabled={sending} onClick={() => void sendWhatsapp()} title="Manda o extrato em PDF para o WhatsApp do hóspede">
           <Send aria-hidden="true" />
-          <span className="max-[639px]:sr-only">{sending ? "Enviando…" : "Enviar pelo WhatsApp"}</span>
+          <span className="max-[639px]:sr-only">{sending ? "Enviando…" : "Enviar extrato"}</span>
         </Button>
       )}
       {canAsk && (
