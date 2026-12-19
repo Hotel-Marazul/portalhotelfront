@@ -24,7 +24,7 @@ const DOCUMENTS = {
     title: "Assinatura da ficha de entrada",
     description: "O titular aponta a câmera do celular para o QR code, confere os dados e as regras e assina com o dedo.",
     hint: "O link vale por 24 horas e só uma vez. Se um dado da ficha for corrigido, peça a assinatura de novo.",
-    signed: "A ficha assinada vale para o check-in."
+    signed: "A ficha assinada vai para o WhatsApp do titular e fica para baixar na reserva."
   }
 } as const;
 

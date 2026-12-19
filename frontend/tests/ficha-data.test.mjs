@@ -11,12 +11,18 @@ const arrivingTomorrow = ['2026-12-20T17:00:00.000Z', '2026-12-22T15:00:00.000Z'
 
 test('ficha: a recepção pede a assinatura só na reserva confirmada, no dia da entrada', () => {
   assert.equal(isArrivalWindow(...arrivingToday, now), true, 'de manhã no dia da entrada já vale');
-  assert.equal(canAskCheckInForm('Confirmada', ...arrivingToday, now), true);
-  assert.equal(canAskCheckInForm('Confirmada', ...arrivingTomorrow, now), false);
-  assert.equal(canAskCheckInForm('EmAndamento', ...arrivingToday, now), false);
+  assert.equal(canAskCheckInForm('Confirmada', ...arrivingToday, null, now), true);
+  assert.equal(canAskCheckInForm('Confirmada', ...arrivingTomorrow, null, now), false);
+  // Hospedado: pede enquanto a ficha não estiver assinada (check-in antes da ficha, "não assinou", dados mudaram).
+  for (const state of ['none', 'declined', 'stale', 'pending']) {
+    assert.equal(canAskCheckInForm('EmAndamento', ...arrivingToday, { state }, now), true, state);
+  }
+  assert.equal(canAskCheckInForm('EmAndamento', ...arrivingToday, { state: 'signed', signedAt: 'x' }, now), false);
+  assert.equal(canAskCheckInForm('EmAndamento', ...arrivingToday, null, now), false, 'antes de carregar a situação');
+  assert.equal(canAskCheckInForm('Concluída', ...arrivingToday, { state: 'none' }, now), false);
   // Chegou atrasado, um dia depois: ainda confirmado e ainda antes da saída.
-  assert.equal(canAskCheckInForm('Confirmada', '2026-12-18T17:00:00.000Z', '2026-12-22T15:00:00.000Z', now), true);
-  assert.equal(canAskCheckInForm('Confirmada', '2026-12-16T17:00:00.000Z', '2026-12-19T12:00:00.000Z', now), false, 'depois da saída');
+  assert.equal(canAskCheckInForm('Confirmada', '2026-12-18T17:00:00.000Z', '2026-12-22T15:00:00.000Z', null, now), true);
+  assert.equal(canAskCheckInForm('Confirmada', '2026-12-16T17:00:00.000Z', '2026-12-19T12:00:00.000Z', null, now), false, 'depois da saída');
 });
 
 test('ficha: o PDF existe do dia da entrada em diante', () => {

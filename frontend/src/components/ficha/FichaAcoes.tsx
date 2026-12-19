@@ -17,14 +17,13 @@ interface FichaAcoesProps {
   checkOutDate: string;
 }
 
-// Ficha de entrada na reserva aberta: pedir a assinatura do titular no dia da entrada e baixar o PDF.
+// Ficha de entrada na reserva aberta: pedir a assinatura do titular (no dia da entrada ou já hospedado) e baixar o PDF.
 export default function FichaAcoes({ reservationId, status, checkInDate, checkOutDate }: FichaAcoesProps) {
   const [downloading, setDownloading] = useState(false);
   const [asking, setAsking] = useState(false);
   const [sending, setSending] = useState(false);
   const [form, setForm] = useState<CheckInFormState | null>(null);
   const available = canUseCheckInForm(status, checkInDate, checkOutDate);
-  const canAsk = canAskCheckInForm(status, checkInDate, checkOutDate);
 
   const loadForm = useCallback(() => {
     if (!canUseCheckInForm(status, checkInDate, checkOutDate)) {
@@ -72,6 +71,7 @@ export default function FichaAcoes({ reservationId, status, checkInDate, checkOu
   }
 
   if (!available) return null;
+  const canAsk = canAskCheckInForm(status, checkInDate, checkOutDate, form);
   // Depois do check-in, o que vale é o registro do balcão: "Dados mudaram" não se aplica mais.
   const label = status === "Confirmada" ? checkInFormLabel(form) : checkInFormLabel(form?.state === "stale" ? null : form);
 

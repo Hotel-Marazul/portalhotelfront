@@ -1,6 +1,6 @@
 ## 1. Ficha com o hóspede hospedado
 
-- [ ] 1.1 Pedido e assinatura com a reserva Hospedada.
+- [x] 1.1 Pedido e assinatura com a reserva Hospedada.
   - Backend: `requestCheckInFormSignature` aceita `EmAndamento` sem o limite do dia da entrada; `lockValidRequest` aceita `Confirmada` e `EmAndamento`.
   - Frontend: `canAskCheckInForm` aceita Hospedada quando a ficha não está assinada; texto do diálogo da ficha sem "vale para o check-in"; botão do termo vira "Pedir assinatura do termo".
   - Verificar:

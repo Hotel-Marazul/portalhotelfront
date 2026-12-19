@@ -157,8 +157,9 @@ test("pedido e PDF: só no dia da entrada, com os dados do check-in completos", 
   );
 
   const hosted = await reservationFixture({ status: "EmAndamento" });
-  assert.equal((await api(`/reservations/${hosted.reservationId}/check-in-form/signature-requests`, "receptionist", "POST")).status, 409);
   assert.equal((await api(`/reservations/${hosted.reservationId}/check-in-form.pdf`, "admin")).status, 200);
+  const done = await reservationFixture({ status: "Concluída" });
+  assert.equal((await api(`/reservations/${done.reservationId}/check-in-form/signature-requests`, "receptionist", "POST")).status, 409);
 
   const today = await reservationFixture();
   const pdf = await api(`/reservations/${today.reservationId}/check-in-form.pdf`);
@@ -320,4 +321,30 @@ test("check-in: ficha assinada conclui e revoga o link pendente; CPF corrigido d
   const refused = await checkIn(corrected.reservationId);
   assert.equal(refused.status, 409);
   assert.equal(((await refused.json()) as { details: { code: string } }).details.code, "CHECK_IN_FORM_REQUIRED");
+});
+
+test("hospedado: quem entrou sem ficha assina depois, e o check-out invalida o link", async () => {
+  // Check-in feito antes da ficha existir: nenhum registro.
+  const legacy = await reservationFixture({ status: "EmAndamento" });
+  assert.equal((await loadCheckInFormForPdf(legacy.reservationId)).term.kind, "blank");
+  assert.equal((await sign(await requestLink(legacy.reservationId))).status, 200);
+  assert.equal(await formState(legacy.reservationId), "signed");
+  assert.equal((await loadCheckInFormForPdf(legacy.reservationId)).term.kind, "signed");
+
+  // "Não assinou" no check-in e assinatura depois: o PDF passa a mostrar a assinatura.
+  const declined = await reservationFixture();
+  assert.equal((await checkIn(declined.reservationId, { checkInFormWaiver: { reason: "vai assinar depois" } })).status, 200);
+  assert.equal((await loadCheckInFormForPdf(declined.reservationId)).term.kind, "declined");
+  assert.equal((await sign(await requestLink(declined.reservationId))).status, 200);
+  assert.equal((await loadCheckInFormForPdf(declined.reservationId)).term.kind, "signed");
+
+  // Link em aberto no check-out: deixa de valer, e a reserva concluída não pede mais.
+  const leaving = await reservationFixture({ status: "EmAndamento" });
+  const pending = await requestLink(leaving.reservationId);
+  const { version } = (await pool.query<{ version: number }>("SELECT version FROM reservations WHERE id = $1", [leaving.reservationId])).rows[0];
+  const checkout = await api(`/reservations/${leaving.reservationId}/transitions`, "receptionist", "POST", { targetStatus: "Concluída", version });
+  assert.equal(checkout.status, 200, await checkout.clone().text());
+  await assertLinkInvalid(await view(pending));
+  assert.equal(await formState(leaving.reservationId), "none");
+  assert.equal((await api(`/reservations/${leaving.reservationId}/check-in-form/signature-requests`, "receptionist", "POST")).status, 409);
 });

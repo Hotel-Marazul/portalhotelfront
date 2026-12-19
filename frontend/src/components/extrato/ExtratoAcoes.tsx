@@ -95,7 +95,7 @@ export default function ExtratoAcoes({ reservationId, status, consumptionsTotal 
       {canAsk && (
         <Button size="sm" onClick={() => setAsking(true)} title={label ?? "O hóspede assina o termo de consumos pelo celular"}>
           <PenLine aria-hidden="true" />
-          <span className="max-[639px]:sr-only">{signature?.state === "signed" ? "Assinar de novo" : "Pedir assinatura"}</span>
+          <span className="max-[639px]:sr-only">{signature?.state === "signed" ? "Assinar termo de novo" : "Pedir assinatura do termo"}</span>
         </Button>
       )}
       {label && (

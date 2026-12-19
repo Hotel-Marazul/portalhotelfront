@@ -286,7 +286,8 @@ export async function getCheckInFormState(reservationId: string): Promise<CheckI
 }
 
 /**
- * Pedido de assinatura: reserva confirmada, no dia da entrada e com os dados do check-in completos.
+ * Pedido de assinatura: reserva confirmada no dia da entrada, ou hóspede já hospedado (quem entrou antes
+ * da ficha existir ou não quis assinar no check-in), sempre com os dados do check-in completos.
  * Revoga o pendente anterior, guarda as regras do momento e devolve o link (o banco guarda só o hash).
  */
 export async function requestCheckInFormSignature(actorId: string | null, reservationId: string) {
@@ -300,10 +301,12 @@ export async function requestCheckInFormSignature(actorId: string | null, reserv
       [reservationId]
     )).rows[0];
     if (!reservation) throw new HttpError(404, "Reserva não encontrada.");
-    if (reservation.status !== "Confirmada") {
-      throw new HttpError(409, "A assinatura da ficha só pode ser pedida antes do check-in, com a reserva confirmada.");
+    if (!SIGNABLE_STATUSES.has(reservation.status)) {
+      throw new HttpError(409, "A assinatura da ficha só pode ser pedida com a reserva confirmada ou com o hóspede hospedado.");
     }
-    if (!isArrivalWindow(reservation)) throw new HttpError(409, "A assinatura da ficha só pode ser pedida no dia da entrada.");
+    if (reservation.status === "Confirmada" && !isArrivalWindow(reservation)) {
+      throw new HttpError(409, "A assinatura da ficha só pode ser pedida no dia da entrada.");
+    }
     const problem = await checkInDataProblem(client, reservation);
     if (problem) throw new HttpError(409, problem);
 
@@ -326,6 +329,9 @@ export async function requestCheckInFormSignature(actorId: string | null, reserv
     return { signatureId: id, url: `${publicAppUrl()}/ficha/${token}`, expiresAt: expiresAt.toISOString() };
   });
 }
+
+/** Reserva em que o titular pode assinar a ficha: antes do check-in ou já hospedado. */
+const SIGNABLE_STATUSES: ReadonlySet<string> = new Set(["Confirmada", "EmAndamento"]);
 
 /** Revoga os pedidos pendentes (novo pedido, check-in concluído). */
 export async function revokePendingCheckInForms(db: Db, reservationId: string) {
@@ -364,7 +370,7 @@ async function lockValidRequest(client: PoolClient, token: string) {
   const valid = row
     && row.status === "pending"
     && row.expires_at !== null && row.expires_at > new Date()
-    && row.reservation_status === "Confirmada"
+    && SIGNABLE_STATUSES.has(row.reservation_status)
     && row.fingerprint === await checkInFormFingerprint(client, row.reservation_id);
   if (!row || !valid) throw new HttpError(410, LINK_INVALID_MESSAGE, { code: "link_invalid" });
   return row;

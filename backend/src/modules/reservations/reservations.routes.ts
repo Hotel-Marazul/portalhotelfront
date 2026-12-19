@@ -2434,6 +2434,8 @@ reservationsRouter.post(
           await declineSignature(client, req.user?.id ?? null, reservation.id, waiver.reason);
         }
         await revokePendingSignatures(client, reservation.id);
+        // Ficha pedida com o hóspede hospedado e não assinada: o link morre no check-out.
+        await revokePendingCheckInForms(client, reservation.id);
       }
       await client.query(
         `UPDATE reservations SET status = $1, version = version + 1, updated_at = NOW()

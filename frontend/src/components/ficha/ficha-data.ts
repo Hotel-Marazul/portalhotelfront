@@ -56,8 +56,14 @@ export function canUseCheckInForm(status: string, checkInDate: string, checkOutD
   return status === "Confirmada" && isArrivalWindow(checkInDate, checkOutDate, now);
 }
 
-/** Só antes do check-in, no dia da entrada, a recepção pede a assinatura. */
-export function canAskCheckInForm(status: string, checkInDate: string, checkOutDate: string, now = new Date()): boolean {
+/**
+ * A recepção pede a assinatura no dia da entrada, antes do check-in, ou com o hóspede já hospedado
+ * enquanto a ficha não estiver assinada (quem entrou antes da ficha existir ou não quis assinar no check-in).
+ */
+export function canAskCheckInForm(
+  status: string, checkInDate: string, checkOutDate: string, form: CheckInFormState | null, now = new Date()
+): boolean {
+  if (status === "EmAndamento") return form !== null && form.state !== "signed";
   return status === "Confirmada" && isArrivalWindow(checkInDate, checkOutDate, now);
 }
 
