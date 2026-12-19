@@ -179,7 +179,9 @@ export const reservationTransitionSchema = z.object({
   version: versionSchema,
   reason: z.string().trim().min(3).max(500).optional(),
   idempotencyKey: uuidSchema.optional(),
-  correlationId: uuidSchema.optional()
+  correlationId: uuidSchema.optional(),
+  /** A recepção viu o aviso de quarto ainda ocupado e decidiu iniciar mesmo assim. */
+  confirmOccupiedRoom: z.boolean().optional()
 }).superRefine((data, context) => {
   if (data.targetStatus === "Cancelada" && !data.reason) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["reason"], message: "Informe o motivo do cancelamento." });

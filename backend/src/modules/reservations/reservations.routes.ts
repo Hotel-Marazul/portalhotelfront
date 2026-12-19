@@ -2340,7 +2340,7 @@ reservationsRouter.post(
     try {
       await client.query("BEGIN");
       const existingRows = await client.query<ReservationReferenceRow>(
-        `SELECT id, status, version, details_pending, check_in_date::text AS check_in_date,
+        `SELECT id, room_id::text AS room_id, status, version, details_pending, check_in_date::text AS check_in_date,
                 check_out_date::text AS check_out_date, client_id::text AS client_id
          FROM reservations WHERE id = $1 FOR UPDATE`,
         [req.params.id]
@@ -2398,6 +2398,24 @@ reservationsRouter.post(
           new Date(reservation.check_in_date ?? "")
         );
         if (missing) throw new HttpError(409, missing);
+        // Com entrada liberada o dia todo, o hóspede anterior pode ainda não ter saído.
+        // É só um aviso: a recepção confirma e o check-in segue.
+        if (!req.body.confirmOccupiedRoom) {
+          const occupant = (await client.query<{ id: string; name: string | null; check_out_date: string }>(
+            `SELECT r.id, c.full_name AS name, r.check_out_date::text AS check_out_date
+             FROM reservations r LEFT JOIN clients c ON c.id = r.client_id
+             WHERE r.room_id = $1 AND r.id <> $2 AND r.status = 'EmAndamento'
+             ORDER BY r.check_out_date ASC LIMIT 1`,
+            [reservation.room_id, reservation.id]
+          )).rows[0];
+          if (occupant) {
+            const name = occupant.name?.trim() || "outro hóspede";
+            throw new HttpError(409, `O quarto ainda está ocupado por ${name}: o check-out dessa hospedagem não foi feito.`, {
+              code: "ROOM_OCCUPIED",
+              occupant: { reservationId: occupant.id, name, checkOutDate: new Date(occupant.check_out_date).toISOString() }
+            });
+          }
+        }
       }
       await client.query(
         `UPDATE reservations SET status = $1, version = version + 1, updated_at = NOW()
