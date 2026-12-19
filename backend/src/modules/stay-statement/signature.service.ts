@@ -1,17 +1,17 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
-import { env } from "../../config/env.js";
 import { pool } from "../../db/client.js";
 import { HttpError } from "../../utils/http-error.js";
+import {
+  appendEvent, decodeSignaturePng, hashToken, inTransaction, LINK_INVALID_MESSAGE, publicAppUrl, SIGNATURE_LINK_HOURS,
+  type Db
+} from "../signatures/common.js";
 import { termText } from "./statement.pdf.js";
 import { loadStatementData, statementContentHash, type StatementTerm } from "./statement.service.js";
 
-export const SIGNATURE_LINK_HOURS = 24;
-export const SIGNATURE_MAX_BYTES = 60 * 1024;
-const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-export const LINK_INVALID_MESSAGE = "Este link não vale mais. Peça um novo link na recepção.";
-
-type Db = Pick<PoolClient, "query">;
+export {
+  decodeSignaturePng, hashToken, LINK_INVALID_MESSAGE, publicAppUrl, SIGNATURE_LINK_HOURS, SIGNATURE_MAX_BYTES
+} from "../signatures/common.js";
 
 export type SignatureState =
   | { state: "not_required" }
@@ -33,15 +33,6 @@ interface SignatureRow {
   signature_png?: Buffer | null;
 }
 
-export function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
-export function publicAppUrl(): string {
-  const configured = env.APP_PUBLIC_URL ?? env.CORS_ORIGINS.split(",")[0]?.trim() ?? "http://localhost:3000";
-  return configured.replace(/\/+$/, "");
-}
-
 /** Impressão dos consumos ativos: muda quando um consumo é lançado ou cancelado. Pagamento não entra. */
 export async function consumptionsFingerprint(db: Db, reservationId: string) {
   const result = await db.query<{ id: string; amount: string }>(
@@ -52,30 +43,6 @@ export async function consumptionsFingerprint(db: Db, reservationId: string) {
   const totalCents = result.rows.reduce((sum, row) => sum + Math.round(Number(row.amount) * 100), 0);
   const fingerprint = createHash("sha256").update(result.rows.map((row) => `${row.id}:${row.amount}`).join("|")).digest("hex");
   return { fingerprint, count: result.rows.length, total: totalCents / 100 };
-}
-
-async function appendEvent(db: Db, input: { reservationId: string; actorId: string | null; action: string; nextState?: unknown; reason?: string }) {
-  await db.query(
-    `INSERT INTO reservation_events (id, reservation_id, actor_type, actor_id, action, next_state, reason)
-     VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)`,
-    [randomUUID(), input.reservationId, input.actorId ? "user" : "system", input.actorId, input.action,
-      JSON.stringify(input.nextState ?? null), input.reason ?? null]
-  );
-}
-
-async function inTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const result = await work(client);
-    await client.query("COMMIT");
-    return result;
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
 }
 
 /** Assinatura ou "não assinou" que vale para os consumos de agora. */
@@ -230,17 +197,6 @@ export async function viewByToken(token: string) {
     const row = await lockValidRequest(client, token);
     return publicStatement(row.reservation_id, row.expires_at);
   });
-}
-
-/** PNG em base64 (com ou sem o prefixo data:), conferido pela assinatura de bytes e pelo tamanho. */
-export function decodeSignaturePng(value: string): Buffer {
-  const base64 = value.replace(/^data:image\/png;base64,/, "");
-  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) throw new HttpError(400, "Assinatura inválida.");
-  const png = Buffer.from(base64, "base64");
-  if (png.length < 100 || png.length > SIGNATURE_MAX_BYTES || !png.subarray(0, 8).equals(PNG_MAGIC)) {
-    throw new HttpError(400, "Assinatura inválida.");
-  }
-  return png;
 }
 
 export async function signByToken(token: string, signature: string, signer: { ip: string | null; userAgent: string | null }) {
