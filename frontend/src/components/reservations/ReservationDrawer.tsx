@@ -32,6 +32,8 @@ import { canSplitStay, shortDate } from "../reserva/dividir-estadia-data";
 import ReservaObservacoes from "../reserva/ReservaObservacoes";
 import ReservaPagamentos, { type PaymentFormState } from "../reserva/ReservaPagamentos";
 import ReservaResumo, { type MealPlan } from "../reserva/ReservaResumo";
+import ExtratoAcoes from "../extrato/ExtratoAcoes";
+import { canUseStatement } from "../extrato/extrato-data";
 import {
   INCLUDED_ADDITIONAL_GUESTS,
   canCancel,
@@ -596,7 +598,7 @@ export default function ReservationDrawer({
               <p className="m-0 text-xs text-fg-2">Parte da estadia dividida em <span className="font-mono">{shortDate(current.checkInDate)}</span>.</p>
             )}
 
-            {!editing && (step || canEdit(status) || canCancel(status) || canSplit) && (
+            {!editing && (step || canEdit(status) || canCancel(status) || canSplit || canUseStatement(status)) && (
               <div className="flex flex-wrap gap-1.5">
                 {step && (
                   <Button variant="primary" size="sm" disabled={statusLoading} onClick={() => void handleNextStep()}>
@@ -615,6 +617,7 @@ export default function ReservationDrawer({
                     Dividir estadia
                   </Button>
                 )}
+                {canUseStatement(status) && <ExtratoAcoes reservationId={reservation.id} status={status} />}
                 {canCancel(status) && (
                   <Button variant="ghost" size="sm" className="hover:text-danger" disabled={statusLoading} onClick={() => setConfirmCancel(true)}>
                     Cancelar reserva

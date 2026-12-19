@@ -1,6 +1,6 @@
 ## 1. Extrato em PDF
 
-- [ ] 1.1 Baixar o extrato.
+- [x] 1.1 Baixar o extrato.
   - Backend:
     - `pdfkit` com versão fixa e `@types/pdfkit`;
     - `backend/assets/logo-marazul.png`, que o `Dockerfile` copia;
@@ -9,7 +9,7 @@
   - Frontend: botão "Baixar PDF" na reserva aberta, desabilitado fora de Hospedada ou Concluída.
   - Verificar:
     - `statement.pdf.test.ts`: um nome com caractere fora do WinAnsi gera o PDF, e sem o logo o PDF também sai;
-    - `tests/integration/stay-statement.test.ts`: o texto do PDF tem os totais do cenário R$ 500,00 + R$ 14,00, não tem o consumo cancelado, tem o CPF completo do titular e não tem o CPF do acompanhante, e a reserva confirmada recebe 409;
+    - `tests/integration/stay-statement.test.ts`: a rota devolve o PDF e os dados do extrato (a mesma fonte do PDF) têm os totais do cenário R$ 500,00 + R$ 14,00, não tem o consumo cancelado, tem o CPF completo do titular e não tem o CPF do acompanhante, e a reserva confirmada recebe 409;
     - `security-matrix.test.ts` ganha a rota.
 
 ## 2. Assinatura pelo celular
