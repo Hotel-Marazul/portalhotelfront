@@ -90,3 +90,4 @@
 ## 6. Fechamento
 
 - [ ] 6.1 Rodar `openspec-observe` e depois `openspec-verify`, e gravar `verification.md` aprovado.
+  - Do observe: falha de envio do sistema na Evolution vira log `whatsapp_system_send` com o status HTTP. Do verify: teste do extrato enviado no check-out e da Evolution fora do ar na conclusão.

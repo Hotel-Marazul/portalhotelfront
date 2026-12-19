@@ -104,6 +104,11 @@ export async function sendSystemMessage(recipient: Recipient, payload: Payload, 
   } catch (error) {
     const reason = error instanceof EvolutionError ? error.reason : "send_failed";
     await pool.query("UPDATE whatsapp_messages SET status = 'failed', failure_reason = $2 WHERE id = $1 AND status = 'sending'", [messageId, reason]);
+    // Diz qual envio do sistema caiu e por quê (status da Evolution), sem destino nem conteúdo.
+    console.warn(JSON.stringify({
+      event: "whatsapp_system_send", messageId, kind: payload.kind, result: "failed", reason,
+      statusCode: error instanceof EvolutionError ? error.statusCode ?? null : null
+    }));
     return { status: "failed", reason: "evolution_failed" };
   }
 }

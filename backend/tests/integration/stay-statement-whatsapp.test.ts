@@ -219,3 +219,36 @@ test("sem telefone, WhatsApp desligado ou Evolution fora do ar: avisa e registra
   assert.deepEqual(events.map((event) => event.action), ["statement_whatsapp_failed", "statement_whatsapp_failed"]);
   assert.equal(events[1].reason, "O WhatsApp não aceitou o envio. Tente de novo.");
 });
+
+test("check-out manda o extrato final; com a Evolution fora do ar conclui e o reenvio funciona", async () => {
+  async function checkOut(reservationId: string) {
+    const detail = await (await api(`/reservations/${reservationId}`)).json() as { version: number };
+    return api(`/reservations/${reservationId}/transitions`, "POST", {
+      targetStatus: "Concluída", version: detail.version, idempotencyKey: randomUUID(),
+      consumptionsSignatureWaiver: { reason: "teste do envio no check-out" }
+    });
+  }
+
+  const sent = await hostedWithConsumption("+5551988771111");
+  const before = calls.length;
+  const done = await checkOut(sent.reservationId);
+  assert.equal(done.status, 200);
+  const doneBody = await done.json() as { status: string; statementDelivery: { status: string } };
+  assert.deepEqual([doneBody.status, doneBody.statementDelivery.status], ["Concluída", "sent"]);
+  assert.ok(calls.slice(before).some((call) => call.body.mediatype === "document"), "o PDF saiu pela Evolution");
+
+  const down = await hostedWithConsumption("+5551988772222");
+  failEvolution = true;
+  let downBody: { status: string; statementDelivery: { status: string; reason: string } };
+  try {
+    const response = await checkOut(down.reservationId);
+    assert.equal(response.status, 200);
+    downBody = await response.json() as typeof downBody;
+  } finally {
+    failEvolution = false;
+  }
+  assert.deepEqual([downBody.status, downBody.statementDelivery.status], ["Concluída", "failed"]);
+  assert.equal(downBody.statementDelivery.reason, "O WhatsApp não aceitou o envio. Tente de novo.");
+  const resent = await (await api(`/reservations/${down.reservationId}/statement/whatsapp`, "POST")).json() as { status: string };
+  assert.equal(resent.status, "sent", "reenvio pelo botão depois do check-out");
+});
