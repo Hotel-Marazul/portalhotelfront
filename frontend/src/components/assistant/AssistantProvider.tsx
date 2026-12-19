@@ -43,9 +43,11 @@ export function useAssistantScreen(context: ScreenContext | null, label?: string
 export function useAssistant() { return useContext(Context); }
 
 // O portal do chat fica dentro do diálogo ativo para respeitar o foco modal.
-export function AssistantDock() {
+// inline: o botão ocupa um lugar no rodapé do diálogo, ao lado das ações, em vez de flutuar por cima delas.
+// Sem rodapé, ele flutua no canto inferior esquerdo do diálogo: as ações costumam ficar à direita.
+export function AssistantDock({ inline = false }: { inline?: boolean }) {
   const registerDock = useContext(Context)?.registerDock;
   const [node, setNode] = useState<HTMLDivElement | null>(null);
   useEffect(() => node ? registerDock?.(node) : undefined, [node, registerDock]);
-  return <div ref={setNode} />;
+  return <div ref={setNode} data-inline={inline ? "true" : undefined} data-docked="true" className={inline ? "relative mr-auto" : undefined} />;
 }

@@ -69,10 +69,15 @@ export default function AssistantWidget() {
     }
   }
   if (!mounted || !user || !available || !store) return null;
-  const content = <div className="fixed right-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[1400] flex flex-col items-end gap-2 md:right-6 md:bottom-5">
+  // No rodapé de um diálogo o botão fica no fluxo e a conversa abre para cima, sem cobrir Salvar.
+  const inline = store.dock?.dataset.inline === "true";
+  const docked = !inline && store.dock?.dataset.docked === "true";
+  const content = <div className={inline ? "flex items-center"
+    : docked ? "absolute bottom-4 left-4 z-[1400] flex flex-col items-start gap-2 md:bottom-5 md:left-6"
+    : "fixed right-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-[1400] flex flex-col items-end gap-2 md:right-6 md:bottom-5"}>
     {open && <section id="hotel-assistant-panel" role="dialog" aria-modal="false" aria-labelledby="hotel-assistant-title"
       onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); close(); } }}
-      className="flex h-[min(620px,calc(100dvh-10rem))] md:h-[min(620px,calc(100dvh-7rem))] w-[min(400px,calc(100vw-24px))] flex-col overflow-hidden rounded-panel border border-border bg-surface shadow-sheet">
+      className={`${inline ? "absolute bottom-full left-0 z-10 mb-3 " : ""}flex h-[min(620px,calc(100dvh-10rem))] md:h-[min(620px,calc(100dvh-7rem))] w-[min(400px,calc(100vw-24px))] flex-col overflow-hidden rounded-panel border border-border bg-surface shadow-sheet`}>
       <header className="flex items-start justify-between gap-3 border-b border-rule px-4 py-3">
         <div><h2 id="hotel-assistant-title" className="m-0 text-[15px] font-semibold">Assistente do hotel</h2><p className="m-0 mt-1 text-xs text-fg-3">Contexto: {store.label}</p></div>
         <div className="flex gap-1"><Button size="sm" variant="ghost" aria-label="Nova conversa com a IA" onClick={reset}><Plus /></Button><Button size="sm" variant="ghost" aria-label="Fechar assistente" onClick={close}><X /></Button></div>
@@ -90,7 +95,7 @@ export default function AssistantWidget() {
       </form>
     </section>}
     <button ref={launcher} type="button" aria-label={open ? "Recolher assistente de IA" : "Abrir assistente de IA"} aria-expanded={open} aria-haspopup="dialog" aria-controls="hotel-assistant-panel"
-      onClick={() => setOpen(value => !value)} className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-accent px-3 font-medium md:px-4 text-on-dark shadow-sheet transition-colors hover:bg-accent-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+      onClick={() => setOpen(value => !value)} className={`${inline ? "min-h-9 min-w-9 px-2.5 md:px-3.5" : "min-h-12 min-w-12 px-3 md:px-4"} inline-flex items-center justify-center gap-2 rounded-full bg-accent font-medium text-on-dark shadow-sheet transition-colors hover:bg-accent-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}>
       {/* No celular só o ícone, para não cobrir a tela; o nome vem do aria-label. */}
       <MessageCircle aria-hidden="true" className="size-5" /><span className="hidden text-sm md:inline">Assistente IA</span>
     </button>

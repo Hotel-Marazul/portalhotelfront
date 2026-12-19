@@ -47,7 +47,7 @@ export default function Sheet({ open, onOpenChange, title, description, closeLab
           // Sem descrição, o Radix pede aria-describedby explícito.
           {...(description ? {} : { "aria-describedby": undefined })}
         >
-          <AssistantDock />
+          {!footer && <AssistantDock />}
           {placement === "center" ? (
             // No celular o título divide a linha só com o fechar; status e descrição descem, na largura toda.
             <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1.5 border-b border-rule px-6 pt-5 pb-4 max-[639px]:px-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
@@ -77,7 +77,7 @@ export default function Sheet({ open, onOpenChange, title, description, closeLab
             </header>
           )}
           <div className={bodyClassName ?? "min-h-0 flex-1 overflow-y-auto px-6 py-5"}>{children}</div>
-          {footer && <footer className="flex items-center justify-end gap-2 border-t border-rule px-6 py-4">{footer}</footer>}
+          {footer && <footer className="flex items-center justify-end gap-2 border-t border-rule px-6 py-4"><AssistantDock inline />{footer}</footer>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
