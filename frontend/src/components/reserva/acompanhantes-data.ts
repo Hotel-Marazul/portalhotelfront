@@ -98,3 +98,49 @@ export function isHolderCheckInError(message: string): boolean {
 export function isCompanionCheckInError(message: string): boolean {
   return /antes do check-in/i.test(message) && /acompanhante|nascimento|documento|vínculo|autorização/i.test(message);
 }
+
+/* ---------- Pendências do check-in por pessoa ---------- */
+
+/** Idade na entrada: pelo nascimento quando houver, senão a informada na reserva. */
+export function ageAtCheckIn(guest: Pick<GuestForm, "age" | "birthDate">, checkInDate: string): number | null {
+  return guest.birthDate ? ageOnDate(guest.birthDate, checkInDate) ?? guest.age : guest.age;
+}
+
+/**
+ * O que falta de um acompanhante para o check-in, nas palavras da tela.
+ * Espelha `companionCheckInProblem` do backend, mas lista tudo de uma vez.
+ */
+export function companionMissing(guest: GuestForm, checkInDate: string): string[] {
+  const missing: string[] = [];
+  if (guest.name.trim().length < 2) missing.push("nome");
+  if (!guest.birthDate) missing.push("nascimento");
+  if (!(guest.cpf ?? "").trim() && !(guest.document ?? "").trim()) missing.push("documento");
+  const age = ageAtCheckIn(guest, checkInDate);
+  if (age !== null && age < ADULT_AGE) {
+    if (!guest.guardian) missing.push("vínculo");
+    else if (guest.guardian === "authorized" && !guest.authorizationChecked) missing.push("autorização");
+  }
+  return missing;
+}
+
+export interface HolderAddress {
+  cep: string;
+  livesAbroad: boolean;
+  country: string;
+}
+
+/** O que falta do titular para o check-in (espelha `holderCheckInProblem`). */
+export function holderMissing(holder: HolderAddress): string[] {
+  if (holder.livesAbroad) return holder.country.trim() ? [] : ["país"];
+  return /^\d{8}$/.test(holder.cep.replace(/\D/g, "")) ? [] : ["CEP"];
+}
+
+/** Chave de quem está aberto na lista: o titular ou o índice do acompanhante. */
+export type PersonKey = "holder" | number;
+
+/** Primeira pessoa com dado faltando, na ordem da lista (titular primeiro). */
+export function firstPendingPerson(holder: string[] | null, companions: string[][]): PersonKey | null {
+  if (holder && holder.length > 0) return "holder";
+  const index = companions.findIndex((missing) => missing.length > 0);
+  return index >= 0 ? index : null;
+}

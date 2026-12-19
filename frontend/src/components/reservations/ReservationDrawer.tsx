@@ -21,7 +21,11 @@ import { ReservationStatusChip } from "../ui/StatusChip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/Tabs";
 import { toast } from "../ui/Toast";
 import { cx } from "../ui/cx";
-import { ageOnDate, companionPayload, guestToForm, isCompanionCheckInError, isHolderCheckInError, pricingGuest } from "../reserva/acompanhantes-data";
+import {
+  ageOnDate, companionMissing, companionPayload, firstPendingPerson, guestToForm, holderMissing, isCompanionCheckInError,
+  isHolderCheckInError, pricingGuest, type PersonKey,
+} from "../reserva/acompanhantes-data";
+import CheckInPessoas, { useHolderClient } from "../reserva/CheckInPessoas";
 import { useRouter } from "next/navigation";
 import GuestListEditor from "./GuestListEditor";
 import ReservaHistorico from "../reserva/ReservaHistorico";
@@ -67,7 +71,7 @@ interface ReservationDrawerProps {
   onClose: () => void;
   onSave: (reservation: ReservationDto) => void;
   onStatusChange: (reservationId: string, status: ReservationStatus, options?: StatusChangeOptions) => Promise<void>;
-  /** Abre direto nos acompanhantes, em edição (check-in barrado por falta de dados). */
+  /** Abre direto na lista de hóspedes, na primeira pessoa incompleta (check-in barrado por falta de dados). */
   initialTab?: "hospedes";
 }
 
@@ -146,6 +150,13 @@ export default function ReservationDrawer({
   const formWaiverRef = useRef<string | null>(null);
   const statusSubmittingRef = useRef(false);
 
+  // Aba Hóspedes fora da edição: uma pessoa aberta por vez e o que falta para o check-in.
+  const [openPerson, setOpenPerson] = useState<PersonKey | null>(null);
+  const [pendingHighlight, setPendingHighlight] = useState(false);
+  // Abre a primeira pessoa incompleta assim que o cadastro do titular chegar.
+  const [focusPending, setFocusPending] = useState(false);
+  const holderClient = useHolderClient(reservation?.clientId ?? null, open);
+
   const reservationId = reservation?.id ?? null;
   const assistantContext = useMemo<ScreenContext | null>(() => open && reservationId
     ? { screen: "reservas", reservationId, filters: {} } : null, [open, reservationId]);
@@ -155,7 +166,10 @@ export default function ReservationDrawer({
   // Outra reserva: volta ao Resumo e ao modo pedido pela tela.
   useEffect(() => {
     setTab(initialTab ?? "resumo");
-    setEditing(mode === "edit" || initialTab === "hospedes");
+    setEditing(mode === "edit");
+    setOpenPerson(null);
+    setPendingHighlight(initialTab === "hospedes");
+    setFocusPending(initialTab === "hospedes");
     setSplitting(false);
     setPricingRules(null);
     reversalAttempts.current.clear();
@@ -269,12 +283,29 @@ export default function ReservationDrawer({
     }
   }
 
+  // Pendências do check-in por pessoa (a lista, o botão e os erros usam as mesmas).
+  const pendingSource = detail ?? reservation;
+  const pendingCheckIn = pendingSource
+    ? formatReservationPickerDate(parseReservationPickerDate(pendingSource.checkInDate))
+    : "";
+  const holderMiss = holderClient.state.status === "ready" ? holderMissing(holderClient.state.form) : null;
+  const companionsMiss = (pendingSource?.guests ?? []).map((guest) => companionMissing(guestToForm(guest), pendingCheckIn));
+  const firstPending = firstPendingPerson(holderMiss, companionsMiss);
+
+  useEffect(() => {
+    if (!focusPending || holderClient.state.status === "loading") return;
+    setOpenPerson(firstPending);
+    setFocusPending(false);
+  }, [focusPending, holderClient.state.status, firstPending]);
+
   if (!reservation) return null;
 
   const current = detail ?? reservation;
   const summary = financialSummary(detail);
   const status = current.status;
   const step = nextStep(status);
+  // Antes do check-in, a aba Hóspedes mostra o que falta de cada pessoa.
+  const beforeCheckIn = status === "Pendente" || status === "Confirmada";
   const showBalanceWarning = needsBalanceWarning(status, summary?.balance);
   const people = 1 + (editing ? guests.length : current.guests.length);
   // Só com o detalhe carregado (acompanhantes e preço completos).
@@ -411,12 +442,16 @@ export default function ReservationDrawer({
       }
       const message = apiErrorMessage(err, "Erro ao alterar status");
       setError(message);
-      // Falta dado de acompanhante: abre a aba onde ele se completa.
-      if (newStatus === "EmAndamento" && isCompanionCheckInError(message)) {
+      // Falta dado do titular ou de acompanhante: abre a pessoa na aba Hóspedes, sem sair da reserva.
+      if (newStatus === "EmAndamento" && isHolderCheckInError(message)) {
         setTab("hospedes");
-        setEditing(true);
-      } else if (newStatus === "EmAndamento" && isHolderCheckInError(message)) {
-        router.push(`/cliente?cliente=${reservation.clientId}&editar=1`);
+        setPendingHighlight(true);
+        setOpenPerson("holder");
+        holderClient.reload();
+      } else if (newStatus === "EmAndamento" && isCompanionCheckInError(message)) {
+        setTab("hospedes");
+        setPendingHighlight(true);
+        setFocusPending(true);
       }
     } finally {
       statusSubmittingRef.current = false;
@@ -427,6 +462,14 @@ export default function ReservationDrawer({
   // Antes de concluir, confere o saldo: concluir com saldo pede confirmação e não apaga o que falta receber.
   const handleNextStep = async (termChecked = false) => {
     if (!step || statusSubmittingRef.current) return;
+    // Check-in com dado faltando: mostra quem falta em vez de esbarrar no backend um erro por vez.
+    if (step.target === "EmAndamento" && firstPending !== null) {
+      setError(null);
+      setTab("hospedes");
+      setPendingHighlight(true);
+      setOpenPerson(firstPending);
+      return;
+    }
     if (step.target !== "Concluída") {
       // Check-in novo: só leva o "não assinou" quando vem do diálogo da ficha.
       if (!termChecked) formWaiverRef.current = null;
@@ -468,6 +511,34 @@ export default function ReservationDrawer({
       return;
     }
     await handleStatusChange("Concluída");
+  };
+
+  // Salva só a identificação de um acompanhante; o backend mantém o preço se idade e regra não mudarem.
+  const handleSaveCompanion = async (index: number, guest: GuestForm) => {
+    const before = current.totalPrice;
+    const updateData = {
+      id: current.id,
+      roomId: current.roomId,
+      clientId: current.clientId,
+      checkInDate: formatReservationPickerDate(parseReservationPickerDate(current.checkInDate)),
+      checkOutDate: formatReservationPickerDate(parseReservationPickerDate(current.checkOutDate)),
+      version: current.version,
+      guests: current.guests.map(guestToForm).map((item, i) => companionPayload(i === index ? guest : item)),
+    };
+    const attempt = getIdempotencyAttempt(null, updateData);
+    const response = await apiClient.put<ReservationDto>(`/api/reservations/${current.id}`, { ...updateData, idempotencyKey: attempt.key });
+    applyUpdatedReservation(response.data);
+    const after = response.data.totalPrice;
+    if (typeof before === "number" && typeof after === "number" && Math.abs(after - before) >= 0.01) {
+      toast.success(`${guest.name.trim() || "Acompanhante"} salvo. Total recalculado: ${formatCurrency(after)}.`);
+    } else {
+      toast.success(`${guest.name.trim() || "Acompanhante"} salvo.`);
+    }
+  };
+
+  const handleSaveHolder = async (form: Parameters<typeof holderClient.save>[0]) => {
+    await holderClient.save(form);
+    toast.success("Cadastro do titular atualizado.");
   };
 
   function applyUpdatedReservation(updated: ReservationDto) {
@@ -694,7 +765,10 @@ export default function ReservationDrawer({
 
             <TabsList variant="line" aria-label="Partes da reserva" className="-mx-6 overflow-x-auto px-4 max-[639px]:flex-wrap max-[639px]:overflow-visible">
               <TabsTrigger value="resumo">Resumo</TabsTrigger>
-              <TabsTrigger value="hospedes">Hóspedes <span className="font-mono">{people}</span></TabsTrigger>
+              <TabsTrigger value="hospedes">
+                Hóspedes <span className="font-mono">{people}</span>
+                {!editing && beforeCheckIn && firstPending !== null ? <span className="text-warn">· pendente</span> : null}
+              </TabsTrigger>
               <TabsTrigger value="consumos">Consumos</TabsTrigger>
               {!wide && (
                 <TabsTrigger value="pagamentos">
@@ -713,15 +787,34 @@ export default function ReservationDrawer({
           </TabsContent>
 
           <TabsContent value="hospedes">
-            <GuestListEditor
-              guests={editing ? guests : current.guests.map(guestToForm)}
-              onGuestChange={handleGuestChange}
-              onAddGuest={handleAddGuest}
-              onRemoveGuest={(index) => setGuests((prev) => prev.filter((_, i) => i !== index))}
-              pricingRules={editing ? pricingRules ?? [] : viewRules}
-              readonly={!editing}
-              holderName={current.client?.fullName || current.client?.name || "Cliente"}
-            />
+            {editing ? (
+              <GuestListEditor
+                guests={guests}
+                onGuestChange={handleGuestChange}
+                onAddGuest={handleAddGuest}
+                onRemoveGuest={(index) => setGuests((prev) => prev.filter((_, i) => i !== index))}
+                pricingRules={pricingRules ?? []}
+                holderName={current.client?.fullName || current.client?.name || "Cliente"}
+              />
+            ) : (
+              <CheckInPessoas
+                holderName={current.client?.fullName || current.client?.name || "Cliente"}
+                holder={holderClient.state}
+                onSaveHolder={handleSaveHolder}
+                guests={current.guests.map(guestToForm)}
+                onSaveGuest={handleSaveCompanion}
+                checkInDate={pendingCheckIn}
+                pricingRules={viewRules}
+                showPending={beforeCheckIn}
+                editable={canEdit(status) && !current.detailsPending}
+                openKey={openPerson}
+                onOpenChange={setOpenPerson}
+                highlight={pendingHighlight}
+                detailsPending={Boolean(current.detailsPending)}
+                onEdit={canEdit(status) ? () => { setEditing(true); setTab(current.detailsPending ? "resumo" : "hospedes"); } : undefined}
+                onOpenFullProfile={() => router.push(`/cliente?cliente=${current.clientId}&editar=1`)}
+              />
+            )}
           </TabsContent>
 
           <TabsContent value="consumos">

@@ -147,11 +147,9 @@ export default function TodayPage() {
       }
       const message = apiErrorMessage(error, targetStatus === "EmAndamento" ? "Não foi possível fazer o check-in." : "Não foi possível fazer o check-out.");
       toast.error(message);
-      // Falta dado de acompanhante: abre a reserva na aba onde ele se completa.
-      if (targetStatus === "EmAndamento" && isCompanionCheckInError(message)) {
+      // Falta dado do titular ou de acompanhante: abre a reserva na lista de hóspedes, na pessoa incompleta.
+      if (targetStatus === "EmAndamento" && (isCompanionCheckInError(message) || isHolderCheckInError(message))) {
         router.push(`/reservas?reserva=${reservation.id}&aba=hospedes`);
-      } else if (targetStatus === "EmAndamento" && isHolderCheckInError(message)) {
-        router.push(`/cliente?cliente=${reservation.clientId}&editar=1`);
       }
     } finally {
       setBusyId(null);

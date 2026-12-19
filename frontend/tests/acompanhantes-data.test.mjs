@@ -44,3 +44,30 @@ test('falta de CEP ou país do titular leva ao cadastro, não à aba Hóspedes',
   assert.ok(!isCompanionCheckInError(cep));
   assert.ok(!isHolderCheckInError('Informe o CPF ou outro documento de Lia antes do check-in.'));
 });
+
+test('pendências do acompanhante saem todas de uma vez', async () => {
+  const { companionMissing } = await import('../src/components/reserva/acompanhantes-data.ts');
+  const empty = { name: '', age: 30, pricingRuleId: null };
+  assert.deepEqual(companionMissing(empty, '2026-12-20'), ['nome', 'nascimento', 'documento']);
+  const adult = { name: 'Ana Lima', age: 30, pricingRuleId: null, birthDate: '1990-01-01', document: 'RG 123' };
+  assert.deepEqual(companionMissing(adult, '2026-12-20'), []);
+  const kid = { name: 'João', age: 12, pricingRuleId: null, birthDate: '2014-05-09', cpf: '' , document: 'Certidão 1' };
+  assert.deepEqual(companionMissing(kid, '2026-12-20'), ['vínculo']);
+  assert.deepEqual(companionMissing({ ...kid, guardian: 'authorized' }, '2026-12-20'), ['autorização']);
+  assert.deepEqual(companionMissing({ ...kid, guardian: 'authorized', authorizationChecked: true }, '2026-12-20'), []);
+  // Sem nascimento, a idade da reserva já diz que é menor.
+  assert.deepEqual(companionMissing({ name: 'Lia', age: 8, pricingRuleId: null }, '2026-12-20'), ['nascimento', 'documento', 'vínculo']);
+  // O nascimento manda: fez 18 antes da entrada, não pede vínculo.
+  assert.deepEqual(companionMissing({ ...kid, age: 17, birthDate: '2008-12-01' }, '2026-12-20'), []);
+});
+
+test('pendências do titular e a primeira pessoa a completar', async () => {
+  const { holderMissing, firstPendingPerson } = await import('../src/components/reserva/acompanhantes-data.ts');
+  assert.deepEqual(holderMissing({ cep: '', livesAbroad: false, country: '' }), ['CEP']);
+  assert.deepEqual(holderMissing({ cep: '95555-000', livesAbroad: false, country: '' }), []);
+  assert.deepEqual(holderMissing({ cep: '', livesAbroad: true, country: '' }), ['país']);
+  assert.deepEqual(holderMissing({ cep: '', livesAbroad: true, country: 'Uruguai' }), []);
+  assert.equal(firstPendingPerson(['CEP'], [['nome']]), 'holder');
+  assert.equal(firstPendingPerson([], [[], ['vínculo']]), 1);
+  assert.equal(firstPendingPerson(null, [[], []]), null);
+});
