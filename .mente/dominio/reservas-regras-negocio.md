@@ -264,6 +264,14 @@ backend em centavos; reservas legadas com excesso aparecem como
   A recusa nunca trava o check-in. Corrigir um dado da ficha (cadastro do titular,
   acompanhantes, quarto, datas ou total) derruba a assinatura ("Dados mudaram: assinar
   de novo"); um pagamento depois **não** derruba. A divisão de estadia não pede ficha.
+- **Hóspede já hospedado:** quem entrou antes da ficha existir (19/12/2026) ou não quis
+  assinar no check-in pode assinar durante a estadia: "Pedir assinatura da ficha" aparece
+  na reserva **Hospedada** enquanto a ficha não estiver assinada. Mesmo link, mesmo
+  envio do PDF. O check-out invalida o link em aberto e não exige a ficha. Na reserva
+  hospedada, o botão do termo de consumos se chama "Pedir assinatura do termo".
+- **CPF:** Recepção, Gerente e Administrador veem o CPF inteiro do titular e dos
+  acompanhantes em todas as telas (o mesmo que sai nos PDFs) e buscam por parte dele.
+  O assistente de IA não recebe CPF.
 - **A ficha assinada é um retrato:** o PDF mostra as regras e o pago do momento da
   assinatura, mesmo que o gerente mude as regras depois.
 - **Regras do hotel:** o Gerente e o Administrador editam em Tarifas → "Regras do

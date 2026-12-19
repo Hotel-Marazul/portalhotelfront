@@ -10,4 +10,4 @@
 
 ## 2. Fechamento
 
-- [ ] 2.1 `.mente/dominio`, `openspec-observe` e `openspec-verify` com `verification.md` aprovado.
+- [x] 2.1 `.mente/dominio`, `openspec-observe` e `openspec-verify` com `verification.md` aprovado.
