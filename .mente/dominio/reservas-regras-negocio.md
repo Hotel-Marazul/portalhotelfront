@@ -226,6 +226,23 @@ backend em centavos; reservas legadas com excesso aparecem como
 - Lançamento e cancelamento ficam no histórico da reserva (`consumption_added` e
   `consumption_cancelled`). Não há estoque.
 
+## Extrato da estadia e termo de consumos
+
+- **Extrato da estadia:** PDF de um quarto com hóspede (CPF completo do titular),
+  estadia, diárias, consumos não cancelados, pagamentos e saldo. Sai na reserva
+  **Hospedada** ou **Concluída** pelo botão "Baixar PDF" ou "Enviar pelo WhatsApp". Ao
+  concluir o check-out, o portal manda o extrato final pelo WhatsApp do hotel sozinho;
+  se não conseguir (WhatsApp desligado, sem telefone), avisa e a recepção reenvia pela
+  reserva. Não há envio por e-mail.
+- **Termo de reconhecimento de consumos:** texto no fim do extrato em que o titular
+  declara que conferiu os consumos e o valor total. Só existe quando há consumo.
+  O hóspede assina com o dedo no próprio celular, pelo link enviado no WhatsApp ou pelo
+  QR code na tela da recepção ("Pedir assinatura"). O link vale 24 horas e uma vez só.
+- **Check-out com consumo:** só conclui com o termo assinado ou com "Hóspede não
+  assinou" e o motivo (3 a 300 caracteres), que vai para o histórico e para o extrato.
+  Lançar ou cancelar consumo depois da assinatura invalida o termo ("Consumo mudou:
+  assinar de novo"). As diárias já são pagas no check-in; o termo trata só dos consumos.
+
 ## Consultas e indicadores
 
 Listas de reservas e clientes usam `page`/`pageSize` com teto, total e ordenação

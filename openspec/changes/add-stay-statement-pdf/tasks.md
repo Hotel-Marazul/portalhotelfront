@@ -75,7 +75,7 @@
 
 ## 5. Produção, navegador e documentação
 
-- [ ] 5.1 Configuração e conferência.
+- [x] 5.1 Configuração e conferência.
   - `APP_PUBLIC_URL: https://app.${DOMAIN}` no `docker-compose.prod.yaml`, `/assinar*` no `@portal` do Caddy e a variável no `.env.example`.
   - No navegador:
     - baixar o PDF;

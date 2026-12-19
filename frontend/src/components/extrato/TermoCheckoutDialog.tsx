@@ -54,7 +54,7 @@ export default function TermoCheckoutDialog({ target, busy, onClose, onSigned, o
               <Dialog.Description className="m-0 text-sm text-fg-2">
                 {target?.guestName ?? "O hóspede"} tem
                 {target?.consumptionsTotal ? <> <span className="font-mono">{brl(target.consumptionsTotal)}</span></> : ""} em consumos.
-                Antes de concluir, ele confere e assina o termo pelo celular.
+                Antes de concluir, o termo precisa ser conferido e assinado pelo celular.
               </Dialog.Description>
             </div>
 

@@ -13,5 +13,7 @@ export const corsOptions: CorsOptions = {
     // Vale para qualquer método: um POST vindo de outra origem também para aqui (CSRF).
     callback(new HttpError(403, "Origem não permitida."));
   },
-  credentials: true
+  credentials: true,
+  // O portal lê o nome do arquivo dos downloads (ex.: extrato da estadia).
+  exposedHeaders: ["Content-Disposition"]
 };

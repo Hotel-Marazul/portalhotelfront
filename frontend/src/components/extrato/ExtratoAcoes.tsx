@@ -28,14 +28,15 @@ export default function ExtratoAcoes({ reservationId, status, consumptionsTotal 
   const canAsk = status === "EmAndamento" && consumptionsTotal > 0;
 
   const loadSignature = useCallback(() => {
-    if (consumptionsTotal <= 0 || !available) {
+    // Depende do status, não só de "available": o check-out muda o termo (ex.: "não assinou").
+    if (consumptionsTotal <= 0 || !canUseStatement(status)) {
       setSignature(null);
       return;
     }
     apiClient.get<SignatureState>(`/api/reservations/${reservationId}/statement/signature`)
       .then((response) => setSignature(response.data))
       .catch(() => setSignature(null));
-  }, [reservationId, consumptionsTotal, available]);
+  }, [reservationId, consumptionsTotal, status]);
 
   useEffect(() => { loadSignature(); }, [loadSignature]);
 

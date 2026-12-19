@@ -4,6 +4,7 @@ import type { Server } from "node:http";
 import test from "node:test";
 import { crc32, deflateSync } from "node:zlib";
 import { createApp } from "../../src/app.js";
+import { env } from "../../src/config/env.js";
 import { pool } from "../../src/db/client.js";
 import { initializeDatabase } from "../../src/db/init.js";
 import { statementTermFor } from "../../src/modules/stay-statement/signature.service.js";
@@ -102,6 +103,11 @@ test("extrato em PDF: conta igual à da reserva, sem cancelado e com CPF só do 
   assert.match(response.headers.get("content-disposition") ?? "", /attachment; filename="extrato-quarto-\d+-\d{4}-\d{2}-\d{2}\.pdf"/);
   const bytes = Buffer.from(await response.arrayBuffer());
   assert.equal(bytes.subarray(0, 5).toString(), "%PDF-");
+  // O portal (outra origem em dev) precisa ler o nome do arquivo.
+  const fromPortal = await fetch(`${base}/reservations/${reservationId}/statement.pdf`, {
+    headers: { Authorization: `Bearer ${users.receptionist.token}`, Origin: env.CORS_ORIGINS.split(",")[0].trim() }
+  });
+  assert.match(fromPortal.headers.get("access-control-expose-headers") ?? "", /Content-Disposition/);
 
   const data = await loadStatementData(reservationId, { kind: "blank" });
   const detail = await (await api(`/reservations/${reservationId}`)).json() as { balanceDue: number };
