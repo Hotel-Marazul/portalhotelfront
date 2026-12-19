@@ -11,6 +11,7 @@ import { migrateUserAdministrationSchema } from "./user-administration-schema.js
 import { migrateAuditEventsSchema } from "./audit-events-schema.js";
 import { migrateFinanceSchema } from "./finance-schema.js";
 import { migrateConsumptionsSchema } from "./consumptions-schema.js";
+import { migrateStayStatementSchema } from "./stay-statement-schema.js";
 import { migrateManagementGoalsSchema } from "./management-goals-schema.js";
 
 import { migrateWhatsappKnowledgeSchema } from "./whatsapp-knowledge-schema.js";
@@ -905,6 +906,7 @@ export async function initializeDatabase() {
   await migrateAuditEventsSchema();
   await migrateFinanceSchema();
   await migrateConsumptionsSchema();
+  await migrateStayStatementSchema();
   await migrateReservationPricingSchema();
   await migrateSeasonalPricingSchema();
   await migrateRatePlansSchema();

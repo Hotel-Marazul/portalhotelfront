@@ -66,6 +66,8 @@ function protectedRoutes(id: string): Route[] {
     { method: "GET", path: "/consumption-items" },
     { method: "GET", path: "/cep/88010001" },
     { method: "GET", path: `/reservations/${id}/statement.pdf` },
+    { method: "POST", path: `/reservations/${id}/statement/signature-requests` },
+    { method: "GET", path: `/reservations/${id}/statement/signature` },
     ...platformAdminOnlyRoutes(id)
   ];
 }

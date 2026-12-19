@@ -18,11 +18,14 @@ import { financeRouter } from "../modules/finance/finance.routes.js";
 import { consumptionsRouter } from "../modules/consumptions/consumptions.routes.js";
 import { cepRouter } from "../modules/cep/cep.routes.js";
 import { stayStatementRouter } from "../modules/stay-statement/stay-statement.routes.js";
+import { publicSignatureRouter } from "../modules/stay-statement/public-signature.routes.js";
 
 export const apiRouter = Router();
 
 apiRouter.use(authRouter);
 apiRouter.use("/whatsapp", whatsappWebhookRouter);
+// Assinatura do termo pelo celular do hóspede: sem login, só com o token do link.
+apiRouter.use("/public", publicSignatureRouter);
 apiRouter.use(authMiddleware);
 apiRouter.use("/assistant", assistantRouter);
 

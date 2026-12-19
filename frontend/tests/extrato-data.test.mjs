@@ -13,3 +13,11 @@ test('extrato: nome do arquivo pelo cabeçalho', () => {
   assert.equal(fileNameFromDisposition(null), 'extrato.pdf');
   assert.equal(fileNameFromDisposition('inline', 'x.pdf'), 'x.pdf');
 });
+
+test('extrato: rótulo do termo', async () => {
+  const { signatureLabel } = await import('../src/components/extrato/extrato-data.ts');
+  assert.equal(signatureLabel({ state: 'signed', signedAt: '' }), 'Termo assinado');
+  assert.equal(signatureLabel({ state: 'stale' }), 'Consumo mudou: assinar de novo');
+  assert.equal(signatureLabel({ state: 'none' }), null);
+  assert.equal(signatureLabel(null), null);
+});

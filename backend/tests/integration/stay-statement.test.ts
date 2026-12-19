@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type { Server } from "node:http";
 import test from "node:test";
+import { crc32, deflateSync } from "node:zlib";
 import { createApp } from "../../src/app.js";
 import { pool } from "../../src/db/client.js";
 import { initializeDatabase } from "../../src/db/init.js";
+import { statementTermFor } from "../../src/modules/stay-statement/signature.service.js";
 import { loadStatementData } from "../../src/modules/stay-statement/statement.service.js";
 import { signAccessToken } from "../../src/utils/jwt.js";
 
@@ -124,4 +126,111 @@ test("extrato: sem consumo não tem termo; antes do check-in e reserva inexisten
   assert.equal((await api(`/reservations/${confirmed.reservationId}/statement.pdf`)).status, 409);
   assert.equal((await api(`/reservations/${randomUUID()}/statement.pdf`)).status, 404);
   assert.equal((await api(`/reservations/${reservationId}/statement.pdf`, null)).status, 401);
+});
+
+/** PNG branco 600×200 com um traço, do jeito que o canvas da página exporta. */
+function signaturePng(): string {
+  const width = 600, height = 200;
+  const raw = Buffer.alloc((width * 3 + 1) * height, 0xff);
+  for (let y = 0; y < height; y++) {
+    raw[y * (width * 3 + 1)] = 0;
+    if (y > 90 && y < 110) for (let x = 100; x < 500; x++) raw.fill(0x20, y * (width * 3 + 1) + 1 + x * 3, y * (width * 3 + 1) + 4 + x * 3);
+  }
+  const chunk = (type: string, data: Buffer) => {
+    const length = Buffer.alloc(4); length.writeUInt32BE(data.length);
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(body));
+    return Buffer.concat([length, body, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0); header.writeUInt32BE(height, 4); header[8] = 8; header[9] = 2;
+  const png = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))
+  ]);
+  return `data:image/png;base64,${png.toString("base64")}`;
+}
+
+async function requestLink(reservationId: string) {
+  const response = await api(`/reservations/${reservationId}/statement/signature-requests`, "receptionist", "POST");
+  assert.equal(response.status, 201);
+  const body = await response.json() as { url: string; expiresAt: string };
+  const token = /\/assinar\/([A-Za-z0-9_-]{43})$/.exec(body.url)?.[1];
+  assert.ok(token, body.url);
+  return token;
+}
+
+const view = (token: string) => api("/public/statement-signature/view", null, "POST", { token });
+const sign = (token: string, signature = signaturePng()) => api("/public/statement-signature/sign", null, "POST", { token, signature });
+const signatureState = async (reservationId: string) =>
+  (await (await api(`/reservations/${reservationId}/statement/signature`)).json() as { state: string }).state;
+
+test("assinatura pelo celular: link de uso único, sem login, com CPF e sem contato", async () => {
+  const confirmed = await reservationFixture("Confirmada");
+  assert.equal((await api(`/reservations/${confirmed.reservationId}/statement/signature-requests`, "receptionist", "POST")).status, 409);
+  const { reservationId, cpf } = await reservationFixture("EmAndamento");
+  assert.equal((await api(`/reservations/${reservationId}/statement/signature-requests`, "receptionist", "POST")).status, 409, "sem consumo");
+  assert.equal(await signatureState(reservationId), "not_required");
+  await launch(reservationId, "Coca-Cola lata 350 ml", 2);
+  assert.equal(await signatureState(reservationId), "none");
+
+  const first = await requestLink(reservationId);
+  const token = await requestLink(reservationId);
+  assert.equal((await view(first)).status, 410, "pedido novo revoga o anterior");
+  assert.equal(await signatureState(reservationId), "pending");
+
+  const page = await view(token);
+  assert.equal(page.status, 200);
+  const shown = await page.json() as Record<string, unknown> & { holder: { cpf: string }; termText: string; consumptionsTotal: number };
+  const formatted = `${cpf.slice(0, 3)}.${cpf.slice(3, 6)}.${cpf.slice(6, 9)}-${cpf.slice(9)}`;
+  assert.equal(shown.holder.cpf, formatted);
+  assert.match(shown.termText, new RegExp(`CPF ${formatted.replace(/\./g, "\\.")}`));
+  assert.equal(shown.consumptionsTotal, 14);
+  const text = JSON.stringify(shown);
+  for (const hidden of ["99999-0000", "@example.test", "Lia Exemplo"]) assert.ok(!text.includes(hidden), `não mostra ${hidden}`);
+
+  assert.equal((await view("curto")).status, 400);
+  assert.equal((await view("A".repeat(43))).status, 404);
+  assert.equal((await sign(token, `data:image/png;base64,${Buffer.from("não é png".repeat(20)).toString("base64")}`)).status, 400);
+
+  const signed = await sign(token);
+  assert.equal(signed.status, 200);
+  assert.equal(await signatureState(reservationId), "signed");
+  assert.equal((await view(token)).status, 404, "link usado não abre de novo");
+  assert.equal((await sign(token)).status, 404);
+  assert.equal((await statementTermFor(reservationId)).kind, "signed");
+  assert.equal((await api(`/reservations/${reservationId}/statement.pdf`)).status, 200, "PDF com a imagem da assinatura");
+
+  const stored = (await pool.query<{ signer_ip: string; content_hash: string; consumptions_total: string }>(
+    "SELECT signer_ip, content_hash, consumptions_total::text FROM stay_statement_signatures WHERE reservation_id = $1 AND status = 'signed'", [reservationId]
+  )).rows[0];
+  assert.ok(stored.signer_ip && /^[0-9a-f]{64}$/.test(stored.content_hash));
+  assert.equal(stored.consumptions_total, "14.00");
+  const events = (await pool.query<{ action: string }>("SELECT action FROM reservation_events WHERE reservation_id = $1 ORDER BY created_at", [reservationId])).rows.map((row) => row.action);
+  assert.ok(events.includes("statement_signature_requested") && events.includes("statement_signed"));
+
+  // Consumo novo depois da assinatura: ela deixa de valer.
+  await launch(reservationId, "Água mineral 500 ml", 1);
+  assert.equal(await signatureState(reservationId), "stale");
+  assert.equal((await statementTermFor(reservationId)).kind, "blank");
+});
+
+test("link deixa de valer: consumo depois do pedido, vencido ou hóspede fora de casa", async () => {
+  const { reservationId } = await reservationFixture("EmAndamento");
+  await launch(reservationId, "Coca-Cola 600 ml", 1);
+
+  const changed = await requestLink(reservationId);
+  const extra = await launch(reservationId, "Água mineral 500 ml", 1);
+  assert.equal((await view(changed)).status, 410);
+  assert.equal((await api(`/reservations/${reservationId}/consumptions/${extra.id}/cancel`, "receptionist", "POST", { reason: "engano" })).status, 200);
+  assert.equal((await view(changed)).status, 200, "com os mesmos consumos de antes volta a valer");
+
+  const expired = await requestLink(reservationId);
+  await pool.query("UPDATE stay_statement_signatures SET expires_at = now() - interval '1 minute' WHERE reservation_id = $1 AND status = 'pending'", [reservationId]);
+  assert.equal((await view(expired)).status, 410);
+  assert.equal((await sign(expired)).status, 410);
+
+  const left = await requestLink(reservationId);
+  await pool.query("UPDATE reservations SET status = 'Concluída' WHERE id = $1", [reservationId]);
+  assert.equal((await view(left)).status, 410);
 });

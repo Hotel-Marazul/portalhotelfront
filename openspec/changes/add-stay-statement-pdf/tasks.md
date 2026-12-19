@@ -14,7 +14,7 @@
 
 ## 2. Assinatura pelo celular
 
-- [ ] 2.1 Link, página pública e QR code (sem WhatsApp).
+- [x] 2.1 Link, página pública e QR code (sem WhatsApp).
   - Banco: `stay_statement_signatures`.
   - Backend:
     - pedido (`POST …/statement/signature-requests`), que revoga o pendente anterior;

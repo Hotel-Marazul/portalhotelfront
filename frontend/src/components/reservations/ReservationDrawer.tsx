@@ -617,7 +617,7 @@ export default function ReservationDrawer({
                     Dividir estadia
                   </Button>
                 )}
-                {canUseStatement(status) && <ExtratoAcoes reservationId={reservation.id} status={status} />}
+                {canUseStatement(status) && <ExtratoAcoes reservationId={reservation.id} status={status} consumptionsTotal={current.consumptionsTotal ?? 0} />}
                 {canCancel(status) && (
                   <Button variant="ghost" size="sm" className="hover:text-danger" disabled={statusLoading} onClick={() => setConfirmCancel(true)}>
                     Cancelar reserva

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { validate } from "../../middlewares/validate.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { renderStatementPdf, statementFileName } from "./statement.pdf.js";
+import { getSignatureState, requestSignature, statementTermFor } from "./signature.service.js";
 import { assertStatementAvailable, loadStatementData } from "./statement.service.js";
 
 export const stayStatementRouter = Router();
@@ -14,12 +15,31 @@ stayStatementRouter.get(
   "/reservations/:id/statement.pdf",
   validate({ params: reservationParamSchema }),
   asyncHandler(async (req, res) => {
-    const data = await loadStatementData(req.params.id, { kind: "blank" });
+    const data = await loadStatementData(req.params.id, await statementTermFor(req.params.id));
     assertStatementAvailable(data);
     const pdf = await renderStatementPdf(data);
     res.setHeader("Content-Type", "application/pdf");
     res.setHeader("Content-Disposition", `attachment; filename="${statementFileName(data)}"`);
     res.setHeader("Cache-Control", "no-store");
     res.send(pdf);
+  })
+);
+
+// Pedido de assinatura do termo: devolve o link para o QR code (o token só existe nesta resposta).
+stayStatementRouter.post(
+  "/reservations/:id/statement/signature-requests",
+  validate({ params: reservationParamSchema }),
+  asyncHandler(async (req, res) => {
+    const request = await requestSignature(req.user?.id ?? null, req.params.id);
+    res.status(201).json({ url: request.url, expiresAt: request.expiresAt });
+  })
+);
+
+// Situação do termo, consultada pela recepção enquanto o hóspede assina.
+stayStatementRouter.get(
+  "/reservations/:id/statement/signature",
+  validate({ params: reservationParamSchema }),
+  asyncHandler(async (req, res) => {
+    res.json(await getSignatureState(req.params.id));
   })
 );

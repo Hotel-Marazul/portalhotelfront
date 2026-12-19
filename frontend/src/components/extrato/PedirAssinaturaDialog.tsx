@@ -1,0 +1,119 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Check, Copy } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import apiClient from "../../services/api";
+import { apiErrorMessage } from "../../utils/api-error";
+import Button from "../ui/Button";
+import { toast } from "../ui/Toast";
+import type { SignatureState } from "./extrato-data";
+
+interface PedirAssinaturaDialogProps {
+  reservationId: string;
+  open: boolean;
+  onClose: () => void;
+  /** Avisado quando o hóspede assina (a tela atualiza o termo e o saldo). */
+  onSigned: () => void;
+}
+
+interface SignatureRequest {
+  url: string;
+  expiresAt: string;
+}
+
+// Gera o link de assinatura, mostra o QR code e acompanha até o hóspede assinar.
+export default function PedirAssinaturaDialog({ reservationId, open, onClose, onSigned }: PedirAssinaturaDialogProps) {
+  const [request, setRequest] = useState<SignatureRequest | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [signed, setSigned] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setRequest(null);
+    setError(null);
+    setSigned(false);
+    apiClient.post<SignatureRequest>(`/api/reservations/${reservationId}/statement/signature-requests`)
+      .then((response) => { if (!cancelled) setRequest(response.data); })
+      .catch((reason) => { if (!cancelled) setError(apiErrorMessage(reason, "Não foi possível gerar o link.")); });
+    return () => { cancelled = true; };
+  }, [open, reservationId]);
+
+  // Enquanto o diálogo está aberto, confere a cada 3 s se o hóspede já assinou.
+  useEffect(() => {
+    if (!open || !request || signed) return;
+    const timer = setInterval(() => {
+      apiClient.get<SignatureState>(`/api/reservations/${reservationId}/statement/signature`)
+        .then((response) => {
+          if (response.data.state === "signed") {
+            setSigned(true);
+            onSigned();
+          }
+        })
+        .catch(() => undefined);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [open, request, signed, reservationId, onSigned]);
+
+  async function copy() {
+    if (!request) return;
+    try {
+      await navigator.clipboard.writeText(request.url);
+      toast.success("Link copiado.");
+    } catch {
+      toast.error("Não foi possível copiar o link.");
+    }
+  }
+
+  return (
+    <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[1350] bg-overlay" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-[1350] flex w-[min(420px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 rounded-panel bg-surface p-6 text-fg shadow-sheet">
+          <div className="flex flex-col gap-1">
+            <Dialog.Title className="m-0 text-[17px] font-semibold">Assinatura do termo de consumos</Dialog.Title>
+            <Dialog.Description className="m-0 text-sm text-fg-2">
+              O hóspede aponta a câmera do celular para o QR code, confere os consumos e assina com o dedo.
+            </Dialog.Description>
+          </div>
+
+          {error && <p role="alert" className="m-0 text-[13px] text-danger">{error}</p>}
+          {!error && !request && <p role="status" className="m-0 text-sm text-fg-2">Gerando o link…</p>}
+
+          {request && !signed && (
+            <div className="flex flex-col items-center gap-3">
+              <div className="rounded-block bg-white p-3">
+                <QRCodeSVG value={request.url} size={196} marginSize={0} aria-label="QR code do link de assinatura" />
+              </div>
+              <p role="status" aria-live="polite" className="m-0 text-sm text-fg-2">Aguardando a assinatura…</p>
+              <Button size="sm" variant="outline" onClick={() => void copy()}>
+                <Copy aria-hidden="true" />Copiar link
+              </Button>
+              <p className="m-0 text-center text-xs text-fg-3">
+                O link vale por 24 horas e só uma vez. Se um consumo for lançado ou cancelado, peça a assinatura de novo.
+              </p>
+            </div>
+          )}
+
+          {signed && (
+            <div role="status" className="flex flex-col items-center gap-2 py-4 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-accent-50 text-accent">
+                <Check aria-hidden="true" />
+              </span>
+              <p className="m-0 font-semibold">Assinado</p>
+              <p className="m-0 text-sm text-fg-2">O termo entra no extrato e o check-out pode ser concluído.</p>
+            </div>
+          )}
+
+          <div className="flex justify-end">
+            <Dialog.Close asChild>
+              <Button variant={signed ? "primary" : "ghost"}>{signed ? "Concluir" : "Fechar"}</Button>
+            </Dialog.Close>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

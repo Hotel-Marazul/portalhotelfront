@@ -15,3 +15,23 @@ export function fileNameFromDisposition(header: string | null | undefined, fallb
     return match[1].trim();
   }
 }
+
+/** Situação do termo de consumos, como o backend devolve. */
+export type SignatureState =
+  | { state: "not_required" }
+  | { state: "none" }
+  | { state: "pending"; expiresAt: string }
+  | { state: "signed"; signedAt: string }
+  | { state: "declined"; reason: string; declinedAt: string }
+  | { state: "stale" };
+
+/** Rótulo curto do termo na reserva aberta. */
+export function signatureLabel(state: SignatureState | null): string | null {
+  switch (state?.state) {
+    case "signed": return "Termo assinado";
+    case "declined": return "Termo não assinado";
+    case "pending": return "Aguardando assinatura";
+    case "stale": return "Consumo mudou: assinar de novo";
+    default: return null;
+  }
+}

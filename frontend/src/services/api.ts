@@ -6,7 +6,7 @@ const DEFAULT_API_URL = "http://localhost:5000";
 export const PASSWORD_CHANGE_REQUIRED = "password_change_required";
 export const CHANGE_PASSWORD_PATH = "/trocar-senha";
 
-function getApiBaseUrl(): string {
+export function getApiBaseUrl(): string {
   const configuredUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
 
   return (configuredUrl || DEFAULT_API_URL).replace(/\/+$/, "");
