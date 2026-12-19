@@ -74,13 +74,13 @@ test("nome e telefone permitem cadastrar, reservar e completar os dados depois",
       VALUES ($1, $2, '+5548999998877', $3)`, [contactId, `${contactId}@s.whatsapp.net`, clientIds[0]]);
     await pool.query(`INSERT INTO whatsapp_conversations (id, contact_id) VALUES ($1, $2)`, [conversationId, contactId]);
     const conversation = await getConversationDetail(conversationId, userId);
-    assert.equal(conversation.guest?.maskedCpf, "");
+    assert.equal(conversation.guest?.cpf, "");
 
     const completed = await request(`/client/${clientIds[0]}`, "PUT", {
       fullName, fone, cpf: "11144477735", email: "hospede@example.test",
     });
     assert.equal(completed.status, 200);
-    assert.equal((await completed.json() as { cpf: string }).cpf, "***.***.***-35");
+    assert.equal((await completed.json() as { cpf: string }).cpf, "11144477735");
     for (const optionalCpf of [{}, { cpf: "" }]) {
       const edited = await request(`/client/${clientIds[0]}`, "PUT", {
         fullName, fone, email: "hospede@example.test", ...optionalCpf,

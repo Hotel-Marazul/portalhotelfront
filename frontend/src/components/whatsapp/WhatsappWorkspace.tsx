@@ -555,7 +555,7 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
   const guest = detail?.guest;
   const reading = detail?.reading;
   const reservationClient = useMemo<ReservationClient | null>(() => guest
-    ? { id: guest.clientId, fullName: guest.fullName, cpf: guest.maskedCpf, email: "" }
+    ? { id: guest.clientId, fullName: guest.fullName, cpf: guest.cpf, email: "" }
     : null, [guest]);
   const reservationInitialValues = useMemo(() => reading && reservationClient
     ? {

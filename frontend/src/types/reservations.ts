@@ -37,7 +37,7 @@ export interface ReservationGuestDto {
   name: string;
   age: number | null;
   birthDate?: string | null;
-  /** Mascarado: ***.***.***-25. */
+  /** CPF gravado (só dígitos); telas antigas podem reenviar o mascarado ***.***.***-25. */
   cpf?: string;
   document?: string;
   guardian?: CompanionGuardian | null;

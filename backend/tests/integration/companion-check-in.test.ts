@@ -65,7 +65,7 @@ test("check-in exige identificação dos acompanhantes e vínculo dos menores, s
     assert.match(blocked.body.message ?? "", /CPF ou outro documento de Lia Família/);
 
     const [ana, lia] = current.body.guests;
-    assert.equal(ana.cpf, "***.***.***-25");
+    assert.equal(ana.cpf, "52998224725");
     current = await put(current.body.version, [
       { id: ana.id, name: ana.name, age: 35, birthDate: ana.birthDate, cpf: ana.cpf },
       { id: lia.id, name: lia.name, age: 8, birthDate: lia.birthDate, document: "Certidão 123", guardian: "authorized", pricingRuleId: ruleId }

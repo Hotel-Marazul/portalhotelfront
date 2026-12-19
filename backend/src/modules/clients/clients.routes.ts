@@ -8,7 +8,6 @@ import { asyncHandler } from "../../utils/async-handler.js";
 import { normalizePhone } from "../whatsapp/phone.js";
 import { autoLinkContactsForClient } from "../whatsapp/contact-link.service.js";
 import { clientBodySchema, clientIdSchema, clientListQuerySchema, updateClientBodySchema } from "./clients.schema.js";
-import { canManage } from "../../types/auth.js";
 import { buildClientSearch } from "./clients.search.js";
 import { auditActor, diffFields, recordAudit } from "../audit/audit.service.js";
 
@@ -130,16 +129,12 @@ function normalizeCpf(cpf: string): string {
   return cpf.replace(/\D/g, "");
 }
 
-function maskCpf(cpf: string | null): string {
-  if (!cpf) return "";
-  return `***.***.***-${cpf.replace(/\D/g, "").slice(-2)}`;
-}
-
-function mapClient(row: ClientRow, reservations?: ReservationSummaryDto[], includeSensitive = false) {
+// Todos os perfis veem o CPF inteiro (o mesmo que sai no PDF da ficha e do extrato).
+function mapClient(row: ClientRow, reservations?: ReservationSummaryDto[]) {
   return {
     id: row.id,
     fullName: row.full_name,
-    cpf: includeSensitive ? row.cpf ?? "" : maskCpf(row.cpf),
+    cpf: row.cpf ?? "",
     email: row.email,
     fone: row.fone,
     automovel: row.automovel,
@@ -258,7 +253,7 @@ clientsRouter.get(
     const page = Number(req.query.page);
     const limit = Number(req.query.pageSize ?? req.query.limit ?? 20);
     const offset = (page - 1) * limit;
-    const search = buildClientSearch(req.query.search, req.user?.role);
+    const search = buildClientSearch(req.query.search);
     const searchConditions: string[] = [];
     const filterParams: string[] = [];
     if (search.text) {
@@ -271,8 +266,7 @@ clientsRouter.get(
     }
     if (search.cpf) {
       filterParams.push(search.cpf);
-      const operator = search.cpfMatch === "partial" ? "ILIKE" : "=";
-      searchConditions.push(`regexp_replace(cpf, '\\D', '', 'g') ${operator} $${filterParams.length}`);
+      searchConditions.push(`regexp_replace(cpf, '\\D', '', 'g') ILIKE $${filterParams.length}`);
     }
     const filters = searchConditions.length > 0 ? [`(${searchConditions.join(" OR ")})`] : [];
     if (!showsInactive(req.user?.role, req.query.includeInactive)) filters.push("active");
@@ -329,7 +323,7 @@ clientsRouter.get(
     }
 
     const reservationsByClient = await getReservationsByClientIds([client.id]);
-    res.json(mapClient(client, reservationsByClient.get(client.id), canManage(req.user?.role)));
+    res.json(mapClient(client, reservationsByClient.get(client.id)));
   })
 );
 
@@ -392,7 +386,7 @@ clientsRouter.post(
       db.release();
     }
 
-    res.status(201).json({ ...client, cpf: canManage(req.user?.role) ? client.cpf : maskCpf(client.cpf) });
+    res.status(201).json(client);
   })
 );
 
@@ -499,7 +493,7 @@ clientsRouter.put(
     res.json({
       id: req.params.id,
       ...saved,
-      cpf: canManage(req.user?.role) ? cpf ?? "" : maskCpf(cpf)
+      cpf: cpf ?? ""
     });
   })
 );

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatCPF } from "../../utils/cpf";
 import { formatPhone } from "../../utils/format";
 import { useEffect, useState } from "react";
 import { Loader2, Search, UserPlus } from "lucide-react";
@@ -97,7 +98,7 @@ export default function ClientPicker({ selected, onSelect, disabled }: ClientPic
           <span className="truncate text-sm font-medium">{selected.fullName}</span>
           <span className="truncate text-xs text-fg-2">
             {contact || "Sem contato cadastrado"}
-            {selected.cpf ? <> · CPF <span className="font-mono">{selected.cpf}</span></> : " · CPF no check-in"}
+            {selected.cpf ? <> · CPF <span className="font-mono">{formatCPF(selected.cpf)}</span></> : " · CPF no check-in"}
           </span>
         </div>
         <Button size="sm" variant="ghost" onClick={() => onSelect(null)} disabled={disabled}>Trocar</Button>

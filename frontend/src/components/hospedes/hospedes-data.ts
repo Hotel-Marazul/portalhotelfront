@@ -144,11 +144,7 @@ export function pageRangeLabel(page: number, pageSize: number, total: number): s
   return `${fmt(start)}–${fmt(end)} de ${fmt(total)}`;
 }
 
-/**
- * Hóspede aberto por link (`/cliente?cliente=<id>`) e buscado pelo id: o gerente recebe o CPF
- * inteiro nessa rota, mas a ficha mostra o CPF mascarado como na lista.
- */
+/** Hóspede aberto por link (`/cliente?cliente=<id>`) e buscado pelo id, no formato da lista (CPF inteiro, como no PDF). */
 export function asListedGuest(client: GuestClient): GuestClient {
-  const digits = (client.cpf ?? "").replace(/\D/g, "");
-  return { ...client, cpf: digits ? `***.***.***-${digits.slice(-2)}` : "", reservations: Array.isArray(client.reservations) ? client.reservations : [] };
+  return { ...client, cpf: client.cpf ?? "", reservations: Array.isArray(client.reservations) ? client.reservations : [] };
 }

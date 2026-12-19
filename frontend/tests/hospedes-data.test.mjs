@@ -87,9 +87,9 @@ test('small formatters', () => {
   assert.equal(pageRangeLabel(1, 20, 0), '0 de 0');
 });
 
-test('a guest opened by link shows the CPF masked like the list', () => {
-  const guest = asListedGuest({ id: 'c1', fullName: 'Ana', cpf: '123.456.789-09', reservations: undefined });
-  assert.equal(guest.cpf, '***.***.***-09');
+test('a guest opened by link shows the full CPF like the list', () => {
+  const guest = asListedGuest({ id: 'c1', fullName: 'Ana', cpf: '12345678909', reservations: undefined });
+  assert.equal(guest.cpf, '12345678909');
   assert.deepEqual(guest.reservations, []);
   assert.equal(asListedGuest({ id: 'c2', fullName: 'Bia', cpf: '***.***.***-55', reservations: [] }).cpf, '***.***.***-55');
   assert.equal(asListedGuest({ id: 'c3', fullName: 'Caio', cpf: '', reservations: [] }).cpf, '');

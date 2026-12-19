@@ -100,15 +100,14 @@ test("detalhe mascara CPF, pagina a linha do tempo e reabre após dispensar", as
     const detailResponse = await request(`/api/whatsapp/conversations/${conversationId}`);
     assert.equal(detailResponse.status, 200);
     const detail = await detailResponse.json() as Record<string, unknown> & {
-      guest?: { maskedCpf?: string; fullName?: string };
+      guest?: { cpf?: string; fullName?: string };
       isFirstOutbound?: boolean;
       privacyNotice?: string;
     };
     assert.equal(detail.guest?.fullName, "Hóspede Conversa Fixture");
-    assert.equal(detail.guest?.maskedCpf, "***.***.***-00");
+    assert.equal(detail.guest?.cpf, "98765432100");
     assert.equal(detail.isFirstOutbound, false);
     assert.equal(typeof detail.privacyNotice, "string");
-    assert.doesNotMatch(JSON.stringify(detail), /98765432100/);
     assert.doesNotMatch(JSON.stringify(detail), /total_price|payments|balanceDue/);
 
     const firstPageResponse = await request(`/api/whatsapp/conversations/${conversationId}/messages?limit=50`);

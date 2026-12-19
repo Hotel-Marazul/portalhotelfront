@@ -1,6 +1,6 @@
 ## 1. CPF completo
 
-- [ ] 1.1 Backend e frontend sem máscara.
+- [x] 1.1 Backend e frontend sem máscara.
   - Backend: `clients.routes.ts` (lista, detalhe, criação, edição), `clients.search.ts` (parcial para todos), `reservations.routes.ts` (titular e acompanhantes), `whatsapp/queue.service.ts` (`cpf` no lugar de `maskedCpf`).
   - Frontend: `asListedGuest` sem máscara; `formatCPF` no resumo da reserva, no seletor de cliente, na barra de comando e no painel do WhatsApp.
   - Verificar:

@@ -50,7 +50,6 @@ import {
 import { canTransitionReservation, normalizeReservationStatus, transitionTimingError } from "../../utils/reservation-lifecycle.js";
 import { canManage, type UserRole } from "../../types/auth.js";
 import { auditActor, recordAudit } from "../audit/audit.service.js";
-import { maskCpf } from "../../utils/cpf.js";
 import { sendStatementByWhatsapp } from "../stay-statement/delivery.service.js";
 import {
   consumptionsFingerprint, currentTermRecord, declineSignature, revokePendingSignatures
@@ -613,7 +612,7 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
             id: reservation.client_id,
             name: reservation.client_full_name,
             fullName: reservation.client_full_name,
-            cpf: reservation.client_cpf ? `***.***.***-${reservation.client_cpf.replace(/\D/g, "").slice(-2)}` : ""
+            cpf: reservation.client_cpf ?? ""
           }
         : undefined,
     guests: reservationGuests.map((guest) => ({
@@ -622,8 +621,8 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
       name: guest.name,
       age: guest.age,
       birthDate: guest.birth_date,
-      // A recepção vê só o final do CPF; reenviar o mascarado mantém o gravado.
-      cpf: maskCpf(guest.cpf),
+      // CPF inteiro para todos os perfis; o mascarado ainda é aceito na volta e mantém o gravado.
+      cpf: guest.cpf ?? "",
       document: guest.document ?? "",
       guardian: guest.guardian,
       authorization: guest.authorization_checked_at

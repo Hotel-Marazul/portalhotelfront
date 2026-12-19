@@ -68,7 +68,7 @@ export interface ConversationDetail {
   guest: {
     clientId: string;
     fullName: string;
-    maskedCpf: string;
+    cpf: string;
     phone: string;
     clientSince: string;
     stays: number;

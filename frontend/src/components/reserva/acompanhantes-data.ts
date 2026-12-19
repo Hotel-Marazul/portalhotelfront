@@ -1,4 +1,5 @@
 import type { CompanionGuardian, GuestForm, ReservationGuestDto } from "../../types/reservations";
+import { formatCPF } from "../../utils/cpf.ts";
 
 /** Vínculo do menor com o titular (ECA, art. 82). */
 export const GUARDIAN_OPTIONS: Array<{ value: CompanionGuardian; label: string }> = [
@@ -73,7 +74,7 @@ function formatBirth(value: string) {
 export function companionIdentityLine(guest: GuestForm): string {
   const parts: string[] = [];
   if (guest.birthDate) parts.push(`nasc. ${formatBirth(guest.birthDate)}`);
-  if (guest.cpf) parts.push(`CPF ${guest.cpf}`);
+  if (guest.cpf) parts.push(`CPF ${formatCPF(guest.cpf)}`);
   if (guest.document) parts.push(guest.document);
   if (!guest.cpf && !guest.document) parts.push("documento pendente");
   if (isMinor(guest)) {

@@ -16,11 +16,5 @@ export function isValidCpf(raw: string): boolean {
   return d2 === Number(cpf[10]);
 }
 
-/** CPF como a recepção vê: só os dois últimos dígitos. */
-export function maskCpf(cpf: string | null | undefined): string {
-  if (!cpf) return "";
-  return `***.***.***-${cpf.replace(/\D/g, "").slice(-2)}`;
-}
-
-/** O valor mascarado devolvido pela API, reenviado sem alteração. */
+/** CPF mascarado que uma tela aberta antes do CPF completo ainda pode reenviar: mantém o gravado. */
 export const MASKED_CPF_PATTERN = /^\*{3}\.\*{3}\.\*{3}-\d{2}$/;

@@ -40,7 +40,7 @@ test("contratos validam filtros, capacidade, último dia e agregados", async () 
     const clientSearchBody = await clientSearch.json() as { items: Array<{ id: string; cpf: string }>; total: number };
     assert.equal(clientSearchBody.total, 1);
     assert.equal(clientSearchBody.items[0]?.id, clientId);
-    assert.doesNotMatch(clientSearchBody.items[0]?.cpf ?? "", /^\d{11}$/);
+    assert.match(clientSearchBody.items[0]?.cpf ?? "", /^8\d+$/, "CPF inteiro na busca");
 
     const created = await fetch(`${endpoint}/api/reservations`, {
       method: "POST",

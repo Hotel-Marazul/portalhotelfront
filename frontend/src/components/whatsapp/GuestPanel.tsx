@@ -1,3 +1,4 @@
+import { formatCPF } from "../../utils/cpf";
 import { formatPhone } from "../../utils/format";
 import type { ConversationDetail } from "../../types/whatsapp";
 import Button from "../ui/Button";
@@ -21,7 +22,7 @@ export default function GuestPanel({ detail, onCreateGuest, onLinkGuest, onNewRe
         <span className="flex flex-col">
           <strong className="font-semibold">{detail.guest.fullName}</strong>
           <span className="text-xs text-fg-3">
-            CPF <span className="font-mono">{detail.guest.maskedCpf}</span> · {detail.guest.stays} {detail.guest.stays === 1 ? "estadia" : "estadias"}
+            CPF <span className="font-mono">{formatCPF(detail.guest.cpf)}</span> · {detail.guest.stays} {detail.guest.stays === 1 ? "estadia" : "estadias"}
           </span>
         </span>
         <div className="flex flex-wrap gap-1.5">

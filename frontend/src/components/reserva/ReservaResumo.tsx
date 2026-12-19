@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import GuestFichaSheet from "../hospedes/GuestFichaSheet";
 import { useOpenClientWhatsapp } from "../whatsapp/useOpenClientWhatsapp";
 import type { AdditionalGuestChargeDto, ReservationDto, ReservationPricingDto } from "../../types/reservations";
+import { formatCPF } from "../../utils/cpf";
 import { calculateNights, formatCurrency, formatNights, formatStayPeriod } from "../../utils/format";
 import Button from "../ui/Button";
 import DatePicker from "../ui/DatePicker";
@@ -111,7 +112,7 @@ export default function ReservaResumo({ reservation, pricing, additionalGuests =
   const roomText = room ? [room.displayNumber ?? (room.number !== undefined ? String(room.number) : room.name), room.type].filter(Boolean) : [];
   const total = pricing?.totalPrice ?? reservation.totalPrice;
   const clientName = reservation.client?.fullName || reservation.client?.name;
-  // O backend já devolve o CPF mascarado.
+  // CPF inteiro, como no PDF da ficha.
   const cpf = reservation.client?.cpf;
   // Durante a edição as noites seguem as datas escolhidas.
   const priceCheckIn = edit?.checkIn ? formatReservationPickerDate(edit.checkIn) : reservation.checkInDate;
@@ -214,7 +215,7 @@ export default function ReservaResumo({ reservation, pricing, additionalGuests =
         <div className="flex items-center justify-between gap-3">
           <span className="flex min-w-0 flex-col">
             <span className="truncate font-medium">{clientName || "—"}</span>
-            {cpf && <span className="text-xs text-fg-3">CPF <span className="font-mono">{cpf}</span></span>}
+            {cpf && <span className="text-xs text-fg-3">CPF <span className="font-mono">{formatCPF(cpf)}</span></span>}
           </span>
           {reservation.clientId && (
             <span className="flex shrink-0 items-center gap-3">

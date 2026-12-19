@@ -266,11 +266,6 @@ interface DetailRow {
   closed_at: string | null;
 }
 
-function maskedCpf(cpf: string | null): string {
-  if (!cpf) return "";
-  return `***.***.***-${cpf.replace(/\D/g, "").slice(-2)}`;
-}
-
 function nightsBetween(checkIn: string | null, checkOut: string | null): number | null {
   if (!checkIn || !checkOut) return null;
   const nights = (Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86_400_000;
@@ -431,7 +426,7 @@ export async function getConversationDetail(conversationId: string, userId: stri
       ? {
           clientId: row.client_id,
           fullName: guest.full_name,
-          maskedCpf: maskedCpf(guest.cpf),
+          cpf: guest.cpf ?? "",
           phone: formatPhone(guest.fone),
           clientSince: guest.created_at,
           stays: guest.stays,

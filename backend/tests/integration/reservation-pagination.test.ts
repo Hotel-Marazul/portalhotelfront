@@ -88,7 +88,7 @@ test("paginação de clientes e reservas é server-side e determinística", asyn
     const searchBody = await search.json() as { items: Array<{ id: string; cpf: string }>; total: number };
     assert.equal(searchBody.total, 1);
     assert.equal(searchBody.items[0]?.id, clientIds[104]);
-    assert.doesNotMatch(searchBody.items[0]?.cpf ?? "", /^\d{11}$/);
+    assert.equal(searchBody.items[0]?.cpf, String(10_000_000_000 + 104), "CPF inteiro na busca");
 
     const reservationPage = async () => {
       const response = await fetch(`${endpoint}/api/reservations?search=${encodeURIComponent(suffix)}&page=2&pageSize=100`, { headers });
