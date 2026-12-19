@@ -26,7 +26,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <CommandBarProvider>
-      <AssistantProvider showWidget={false}>
+      <AssistantProvider>
       <a href="#main-content" className="skip-link">Pular para o conteúdo</a>
       <WhatsappWatcher />
       <div className="flex h-dvh bg-bg text-fg">

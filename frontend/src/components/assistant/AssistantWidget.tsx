@@ -90,8 +90,9 @@ export default function AssistantWidget() {
       </form>
     </section>}
     <button ref={launcher} type="button" aria-label={open ? "Recolher assistente de IA" : "Abrir assistente de IA"} aria-expanded={open} aria-haspopup="dialog" aria-controls="hotel-assistant-panel"
-      onClick={() => setOpen(value => !value)} className="inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-4 font-medium text-on-dark shadow-sheet transition-colors hover:bg-accent-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-      <MessageCircle aria-hidden="true" className="size-5" /><span className="text-sm">Assistente IA</span>
+      onClick={() => setOpen(value => !value)} className="inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-accent px-3 font-medium md:px-4 text-on-dark shadow-sheet transition-colors hover:bg-accent-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+      {/* No celular só o ícone, para não cobrir a tela; o nome vem do aria-label. */}
+      <MessageCircle aria-hidden="true" className="size-5" /><span className="hidden text-sm md:inline">Assistente IA</span>
     </button>
   </div>;
   return createPortal(content, store.dock ?? document.body);
