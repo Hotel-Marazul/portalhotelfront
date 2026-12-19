@@ -1,4 +1,5 @@
 import { ReservationStatus } from "../domain/models.js";
+import { formatHotelDate } from "./reservation.js";
 
 const transitionTargets: Record<ReservationStatus, readonly ReservationStatus[]> = {
   Pendente: ["Confirmada", "Cancelada"],
@@ -33,8 +34,10 @@ export function transitionTimingError(
   now = new Date()
 ): string | null {
   if (target !== "EmAndamento") return null;
-  if (now.getTime() < checkInDate.getTime()) {
-    return "A hospedagem só pode começar a partir do check-in.";
+  // Vale o dia do check-in no fuso do hotel, não a hora (14h): quem chega de manhã
+  // com o quarto livre já pode entrar.
+  if (formatHotelDate(now) < formatHotelDate(checkInDate)) {
+    return "A hospedagem só pode começar a partir do dia do check-in.";
   }
   if (now.getTime() >= checkOutDate.getTime()) {
     return "A hospedagem não pode começar após o check-out.";
