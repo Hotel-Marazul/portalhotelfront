@@ -33,6 +33,8 @@ import ReservaObservacoes from "../reserva/ReservaObservacoes";
 import ReservaPagamentos, { type PaymentFormState } from "../reserva/ReservaPagamentos";
 import ReservaResumo, { type MealPlan } from "../reserva/ReservaResumo";
 import ExtratoAcoes from "../extrato/ExtratoAcoes";
+import FichaAcoes from "../ficha/FichaAcoes";
+import { canUseCheckInForm } from "../ficha/ficha-data";
 import TermoCheckoutDialog from "../extrato/TermoCheckoutDialog";
 import { canUseStatement, signatureRequiredTotal, termMissing, type SignatureState } from "../extrato/extrato-data";
 import {
@@ -634,7 +636,7 @@ export default function ReservationDrawer({
               <p className="m-0 text-xs text-fg-2">Parte da estadia dividida em <span className="font-mono">{shortDate(current.checkInDate)}</span>.</p>
             )}
 
-            {!editing && (step || canEdit(status) || canCancel(status) || canSplit || canUseStatement(status)) && (
+            {!editing && (step || canEdit(status) || canCancel(status) || canSplit || canUseStatement(status) || canUseCheckInForm(status, current.checkInDate, current.checkOutDate)) && (
               <div className="flex flex-wrap gap-1.5">
                 {step && (
                   <Button variant="primary" size="sm" disabled={statusLoading} onClick={() => void handleNextStep()}>
@@ -653,6 +655,7 @@ export default function ReservationDrawer({
                     Dividir estadia
                   </Button>
                 )}
+                <FichaAcoes reservationId={reservation.id} status={status} checkInDate={current.checkInDate} checkOutDate={current.checkOutDate} />
                 {canUseStatement(status) && <ExtratoAcoes reservationId={reservation.id} status={status} consumptionsTotal={current.consumptionsTotal ?? 0} />}
                 {canCancel(status) && (
                   <Button variant="ghost" size="sm" className="hover:text-danger" disabled={statusLoading} onClick={() => setConfirmCancel(true)}>

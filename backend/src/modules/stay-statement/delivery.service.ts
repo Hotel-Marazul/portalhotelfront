@@ -13,13 +13,13 @@ export interface DeliveryResult {
   reason?: string;
 }
 
-function toDelivery(result: SystemSendResult): DeliveryResult {
+export function toDelivery(result: SystemSendResult): DeliveryResult {
   return result.status === "sent" ? { status: "sent" } : { status: result.status, reason: SYSTEM_SEND_REASON_LABEL[result.reason] };
 }
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { timeZone: env.HOTEL_TIMEZONE, day: "2-digit", month: "2-digit" });
 
-async function recipientOf(reservationId: string) {
+export async function recipientOf(reservationId: string) {
   const [row] = await query<{ client_id: string; fone_e164: string | null }>(
     "SELECT r.client_id, c.fone_e164 FROM reservations r JOIN clients c ON c.id = r.client_id WHERE r.id = $1",
     [reservationId]
@@ -28,7 +28,9 @@ async function recipientOf(reservationId: string) {
   return { clientId: row.client_id, phoneE164: row.fone_e164 };
 }
 
-async function recordDelivery(reservationId: string, actorId: string | null, kind: "statement" | "signature_link", result: SystemSendResult) {
+export type DeliveryKind = "statement" | "signature_link" | "check_in_form" | "check_in_form_link";
+
+export async function recordDelivery(reservationId: string, actorId: string | null, kind: DeliveryKind, result: SystemSendResult) {
   await pool.query(
     `INSERT INTO reservation_events (id, reservation_id, actor_type, actor_id, action, next_state, reason)
      VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)`,
@@ -66,22 +68,35 @@ export async function sendStatementByWhatsapp(actorId: string | null, reservatio
   return toDelivery(result);
 }
 
+const LINK_PURPOSE = {
+  statement: "conferir os consumos da sua estadia no {hotel} e assinar o termo",
+  check_in_form: "conferir os dados da sua ficha de entrada no {hotel} e assinar"
+} as const;
+
 /** Link de assinatura pelo WhatsApp, quando ligado. Sem WhatsApp a recepção usa o QR code. */
-export async function sendSignatureLinkByWhatsapp(actorId: string | null, reservationId: string, url: string): Promise<DeliveryResult> {
+export async function sendSignatureLinkByWhatsapp(
+  actorId: string | null,
+  reservationId: string,
+  url: string,
+  document: keyof typeof LINK_PURPOSE = "statement"
+): Promise<DeliveryResult> {
   const recipient = await recipientOf(reservationId);
   const [holder] = await query<{ full_name: string }>(
     "SELECT c.full_name FROM reservations r JOIN clients c ON c.id = r.client_id WHERE r.id = $1",
     [reservationId]
   );
   const first = holder?.full_name.trim().split(/\s+/)[0] ?? "";
-  const text = `Olá${first ? `, ${first}` : ""}! Para conferir os consumos da sua estadia no ${HOTEL_INFO.name} e assinar o termo, abra o link:\n${url}\nO link vale por 24 horas.`;
+  const purpose = LINK_PURPOSE[document].replace("{hotel}", HOTEL_INFO.name);
+  const text = `Olá${first ? `, ${first}` : ""}! Para ${purpose}, abra o link:\n${url}\nO link vale por 24 horas.`;
   let result: SystemSendResult;
   try {
     result = await sendSystemMessage(recipient, { kind: "text", text }, actorId);
   } catch (error) {
-    console.error("[stay-statement] envio do link falhou", { reservationId, error: error instanceof Error ? error.message : "unknown" });
+    console.error("[stay-statement] envio do link falhou", { reservationId, document, error: error instanceof Error ? error.message : "unknown" });
     result = { status: "failed", reason: "evolution_failed" };
   }
-  if (result.status !== "skipped") await recordDelivery(reservationId, actorId, "signature_link", result);
+  if (result.status !== "skipped") {
+    await recordDelivery(reservationId, actorId, document === "statement" ? "signature_link" : "check_in_form_link", result);
+  }
   return toDelivery(result);
 }

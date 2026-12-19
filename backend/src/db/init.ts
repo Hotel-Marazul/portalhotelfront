@@ -13,6 +13,7 @@ import { migrateFinanceSchema } from "./finance-schema.js";
 import { migrateConsumptionsSchema } from "./consumptions-schema.js";
 import { migrateHotelSettingsSchema } from "./hotel-settings-schema.js";
 import { migrateStayStatementSchema } from "./stay-statement-schema.js";
+import { migrateCheckInFormSchema } from "./check-in-form-schema.js";
 import { migrateManagementGoalsSchema } from "./management-goals-schema.js";
 
 import { migrateWhatsappKnowledgeSchema } from "./whatsapp-knowledge-schema.js";
@@ -909,6 +910,7 @@ export async function initializeDatabase() {
   await migrateConsumptionsSchema();
   await migrateStayStatementSchema();
   await migrateHotelSettingsSchema();
+  await migrateCheckInFormSchema();
   await migrateReservationPricingSchema();
   await migrateSeasonalPricingSchema();
   await migrateRatePlansSchema();

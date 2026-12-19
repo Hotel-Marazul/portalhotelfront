@@ -57,12 +57,14 @@ test("reception is sent from Gestão to Hoje; managers stay", () => {
   assert.equal(middleware(request("/gestao", token(inAnHour, "platform_admin"))).headers.get("x-middleware-next"), "1");
 });
 
-test("the guest signing page is public with no cookie, active cookie or expired cookie", () => {
-  const path = "/assinar/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_abcde";
-  for (const cookie of [undefined, token(Date.now() / 1000 + 3600), token(1)]) {
-    const response = middleware(request(path, cookie));
-    assert.equal(response.headers.get("x-middleware-next"), "1");
-    assert.equal(response.headers.get("location"), null);
+test("the guest signing pages are public with no cookie, active cookie or expired cookie", () => {
+  for (const page of ["assinar", "ficha"]) {
+    const path = `/${page}/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_abcde`;
+    for (const cookie of [undefined, token(Date.now() / 1000 + 3600), token(1)]) {
+      const response = middleware(request(path, cookie));
+      assert.equal(response.headers.get("x-middleware-next"), "1");
+      assert.equal(response.headers.get("location"), null);
+    }
+    assert.equal(middleware(request(`/${page}`)).headers.get("location"), "https://hotel.example/login");
   }
-  assert.equal(middleware(request("/assinar")).headers.get("location"), "https://hotel.example/login");
 });

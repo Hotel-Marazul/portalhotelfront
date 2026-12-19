@@ -71,6 +71,9 @@ function protectedRoutes(id: string): Route[] {
     { method: "GET", path: "/hotel-rules" },
     { method: "PUT", path: "/hotel-rules" },
     { method: "POST", path: `/reservations/${id}/statement/whatsapp` },
+    { method: "GET", path: `/reservations/${id}/check-in-form.pdf` },
+    { method: "POST", path: `/reservations/${id}/check-in-form/signature-requests` },
+    { method: "GET", path: `/reservations/${id}/check-in-form/signature` },
     ...platformAdminOnlyRoutes(id)
   ];
 }

@@ -43,6 +43,7 @@ import {
   updateReservationSchema
 } from "./reservations.schema.js";
 import { planSplitSides, splitStatuses } from "./split.js";
+import { checkInDataProblem } from "./check-in-data.js";
 import { canTransitionReservation, normalizeReservationStatus, transitionTimingError } from "../../utils/reservation-lifecycle.js";
 import { canManage, type UserRole } from "../../types/auth.js";
 import { auditActor, recordAudit } from "../audit/audit.service.js";
@@ -52,7 +53,7 @@ import {
   consumptionsFingerprint, currentTermRecord, declineSignature, revokePendingSignatures
 } from "../stay-statement/signature.service.js";
 import {
-  companionCheckInProblem, companionsCheckInError, holderCheckInProblem, resolveCompanions, storedToIdentity, STORED_COMPANION_COLUMNS,
+  companionCheckInProblem, resolveCompanions, storedToIdentity, STORED_COMPANION_COLUMNS,
   type CompanionGuardian, type ResolvedCompanion, type StoredCompanion
 } from "./companions.js";
 
@@ -2383,25 +2384,8 @@ reservationsRouter.post(
       );
       if (timingError) throw new HttpError(409, timingError);
       if (targetStatus === "EmAndamento") {
-        if (reservation.details_pending) {
-          throw new HttpError(409, "Preencha preço, alimentação e ocupação antes do check-in.");
-        }
-        const holder = (await client.query<{ cep: string; lives_abroad: boolean; country: string }>(
-          `SELECT cep, lives_abroad, country FROM clients WHERE id = $1`,
-          [reservation.client_id]
-        )).rows[0];
-        const holderMissing = holderCheckInProblem(holder);
-        if (holderMissing) throw new HttpError(409, holderMissing);
-        const companionRows = await client.query<StoredCompanion>(
-          `SELECT ${STORED_COMPANION_COLUMNS} FROM reservation_guests
-           WHERE reservation_id = $1 ORDER BY created_at ASC`,
-          [reservation.id]
-        );
-        const missing = companionsCheckInError(
-          companionRows.rows.map((row) => ({ name: row.name, age: row.age, ...storedToIdentity(row) })),
-          new Date(reservation.check_in_date ?? "")
-        );
-        if (missing) throw new HttpError(409, missing);
+        const dataProblem = await checkInDataProblem(client, reservation);
+        if (dataProblem) throw new HttpError(409, dataProblem);
         // Com entrada liberada o dia todo, o hóspede anterior pode ainda não ter saído.
         // É só um aviso: a recepção confirma e o check-in segue.
         if (!req.body.confirmOccupiedRoom) {

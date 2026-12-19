@@ -1,0 +1,35 @@
+import { pool } from "./client.js";
+
+/**
+ * Ficha de entrada assinada pelo titular no check-in (add-check-in-form). Só o hash do token é guardado;
+ * a ficha assinada guarda o retrato (`content`) que o PDF desenha depois.
+ */
+export async function migrateCheckInFormSchema() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS check_in_form_signatures (
+      id UUID PRIMARY KEY,
+      reservation_id UUID NOT NULL REFERENCES reservations(id) ON DELETE RESTRICT,
+      token_hash TEXT NULL UNIQUE,
+      status TEXT NOT NULL CHECK (status IN ('pending', 'signed', 'declined', 'revoked')),
+      expires_at TIMESTAMPTZ NULL,
+      fingerprint TEXT NOT NULL,
+      rules_snapshot JSONB NOT NULL DEFAULT '[]'::jsonb,
+      content JSONB NULL,
+      content_hash TEXT NULL,
+      signature_png BYTEA NULL,
+      signed_at TIMESTAMPTZ NULL,
+      signer_ip TEXT NULL,
+      signer_user_agent TEXT NULL,
+      decline_reason TEXT NULL,
+      requested_by UUID NULL REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      revoked_at TIMESTAMPTZ NULL,
+      CONSTRAINT check_in_form_signatures_signed_check
+        CHECK (status <> 'signed' OR (signature_png IS NOT NULL AND content IS NOT NULL AND content_hash IS NOT NULL AND signed_at IS NOT NULL)),
+      CONSTRAINT check_in_form_signatures_declined_check
+        CHECK (status <> 'declined' OR decline_reason IS NOT NULL)
+    );
+    CREATE INDEX IF NOT EXISTS check_in_form_signatures_reservation_idx
+      ON check_in_form_signatures (reservation_id, created_at DESC);
+  `);
+}

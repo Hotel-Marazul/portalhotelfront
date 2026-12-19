@@ -20,6 +20,7 @@ import { hotelRulesRouter } from "../modules/hotel-rules/hotel-rules.routes.js";
 import { cepRouter } from "../modules/cep/cep.routes.js";
 import { stayStatementRouter } from "../modules/stay-statement/stay-statement.routes.js";
 import { publicSignatureRouter } from "../modules/stay-statement/public-signature.routes.js";
+import { checkInFormRouter, publicCheckInFormRouter } from "../modules/check-in-form/check-in-form.routes.js";
 
 export const apiRouter = Router();
 
@@ -27,6 +28,8 @@ apiRouter.use(authRouter);
 apiRouter.use("/whatsapp", whatsappWebhookRouter);
 // Assinatura do termo pelo celular do hóspede: sem login, só com o token do link.
 apiRouter.use("/public", publicSignatureRouter);
+// Ficha de entrada assinada pelo celular do titular, no mesmo esquema.
+apiRouter.use("/public", publicCheckInFormRouter);
 apiRouter.use(authMiddleware);
 apiRouter.use("/assistant", assistantRouter);
 
@@ -60,3 +63,4 @@ apiRouter.use(consumptionsRouter);
 apiRouter.use(hotelRulesRouter);
 apiRouter.use(cepRouter);
 apiRouter.use(stayStatementRouter);
+apiRouter.use(checkInFormRouter);

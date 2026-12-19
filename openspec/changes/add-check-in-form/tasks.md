@@ -8,7 +8,7 @@
 
 ## 2. Ficha de entrada
 
-- [ ] 2.1 Ficha, assinatura pelo celular e PDF.
+- [x] 2.1 Ficha, assinatura pelo celular e PDF.
   - Backend:
     - `modules/signatures/common.ts` com as peças comuns e `modules/stay-statement/pdf-common.ts` com cabeçalho, rodapé e `toWinAnsi`, sem mudar o comportamento do extrato;
     - `checkInDataProblem` usada pela transição e pelo pedido;
