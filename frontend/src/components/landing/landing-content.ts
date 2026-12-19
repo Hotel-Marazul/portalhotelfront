@@ -41,6 +41,7 @@ export const HOTEL_HIGHLIGHTS = [
   { title: "Piscinas", text: "Adulto e infantil, no pátio interno." },
   { title: "Café da manhã", text: "Servido no salão do hotel." },
   { title: "Wi-Fi", text: "Em todo o hotel." },
+  { title: "Estacionamento", text: "Para os hóspedes." },
 ];
 
 export type Accommodation = {

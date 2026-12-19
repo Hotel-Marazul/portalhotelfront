@@ -45,7 +45,7 @@ const hotelSchema = {
   hasMap: GOOGLE_REVIEWS_URL,
   checkinTime: "14:00",
   checkoutTime: "12:00",
-  amenityFeature: ["Piscina", "Piscina infantil", "Espaço kids", "Sala de jogos", "Café da manhã", "Wi-Fi", "Ar-condicionado"]
+  amenityFeature: ["Piscina", "Piscina infantil", "Espaço kids", "Sala de jogos", "Café da manhã", "Wi-Fi", "Estacionamento", "Ar-condicionado"]
     .map(name => ({ "@type": "LocationFeatureSpecification", name, value: true })),
 };
 

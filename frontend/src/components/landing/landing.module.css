@@ -170,10 +170,10 @@
 .popoverDone { display: block; margin: 16px 0 0 auto; padding: 8px 0; border: none; border-bottom: 1px solid currentColor; background: none; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sea); }
 
 /* Destaques */
-.highlights { list-style: none; max-width: calc(var(--page-width) + var(--gutter) * 2); margin: 0 auto; padding: 56px var(--gutter) 0; display: grid; grid-template-columns: repeat(4, 1fr); }
+.highlights { list-style: none; max-width: calc(var(--page-width) + var(--gutter) * 2); margin: 0 auto; padding: 56px var(--gutter) 0; display: grid; grid-template-columns: repeat(5, 1fr); }
 .highlights li { display: flex; flex-direction: column; gap: 4px; padding: 4px 24px; border-left: 1px solid var(--line); }
 .highlights li:first-child { padding-left: 0; border-left: none; }
-.highlights strong { font-family: var(--display); font-size: 22px; font-weight: 500; line-height: 1.25; }
+.highlights strong { font-family: var(--display); font-size: clamp(18px, 1.75vw, 22px); font-weight: 500; line-height: 1.25; }
 .highlights span { font-size: 14px; color: var(--muted); }
 
 /* 01 O hotel */
@@ -380,7 +380,7 @@
   .navigation { gap: 18px; }
   .navigation a { font-size: 13px; }
   .highlights { grid-template-columns: repeat(2, 1fr); row-gap: 24px; }
-  .highlights li:nth-child(3) { padding-left: 0; border-left: none; }
+  .highlights li:nth-child(odd) { padding-left: 0; border-left: none; }
   .roomGrid { gap: 56px 24px; }
   .roomDetails { grid-template-columns: 1fr; }
   .reviews { grid-template-columns: 1fr; }
