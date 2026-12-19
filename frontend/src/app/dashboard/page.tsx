@@ -24,6 +24,9 @@ import { isMaintenance } from "../../components/quartos/rooms-data";
 import type { Room } from "../../utils/models";
 import { buttonClasses } from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import TermoCheckoutDialog from "../../components/extrato/TermoCheckoutDialog";
+import { notifyStatementDelivery } from "../../components/extrato/notify-delivery";
+import { signatureRequiredTotal, termMissing, type DeliveryResult, type SignatureState } from "../../components/extrato/extrato-data";
 import { Kpi, KpiRow, type KpiStatus } from "../../components/ui/Kpi";
 import { toast } from "../../components/ui/Toast";
 
@@ -58,7 +61,9 @@ export default function TodayPage() {
   const queue = useCachedFetch<QueueResponse>("/api/whatsapp/queue", { cacheKey: "hoje:queue" });
 
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [checkoutWithBalance, setCheckoutWithBalance] = useState<{ reservation: ReservationDto; balance: number } | null>(null);
+  const [checkoutWithBalance, setCheckoutWithBalance] = useState<{ reservation: ReservationDto; balance: number; waiver?: string } | null>(null);
+  // Check-out com consumo: o termo (assinatura ou "não assinou") vem antes do saldo.
+  const [termCheckout, setTermCheckout] = useState<{ reservation: ReservationDto; consumptionsTotal: number | null } | null>(null);
   const [occupiedCheckIn, setOccupiedCheckIn] = useState<{ reservation: ReservationDto; version: number; message: string } | null>(null);
 
   const arrivalList = movementList(arrivals);
@@ -100,16 +105,31 @@ export default function TodayPage() {
     rooms.refetch();
   };
 
-  async function transition(reservation: ReservationDto, targetStatus: "EmAndamento" | "Concluída", version = reservation.version, confirmOccupiedRoom = false) {
+  async function transition(
+    reservation: ReservationDto,
+    targetStatus: "EmAndamento" | "Concluída",
+    version = reservation.version,
+    confirmOccupiedRoom = false,
+    waiver?: string
+  ) {
     const name = reservation.client?.fullName ?? reservation.client?.name ?? "hóspede";
     setBusyId(reservation.id);
     try {
-      await apiClient.post(`/api/reservations/${reservation.id}/transitions`, {
-        targetStatus, version, idempotencyKey: crypto.randomUUID(), ...(confirmOccupiedRoom ? { confirmOccupiedRoom: true } : {})
+      const response = await apiClient.post<{ statementDelivery?: DeliveryResult }>(`/api/reservations/${reservation.id}/transitions`, {
+        targetStatus, version, idempotencyKey: crypto.randomUUID(),
+        ...(confirmOccupiedRoom ? { confirmOccupiedRoom: true } : {}),
+        ...(waiver ? { consumptionsSignatureWaiver: { reason: waiver } } : {})
       });
       toast.success(targetStatus === "EmAndamento" ? `Check-in de ${name} feito.` : `Check-out de ${name} feito.`);
+      if (targetStatus === "Concluída") notifyStatementDelivery(response.data.statementDelivery);
       refreshMovement();
     } catch (error) {
+      // Consumo sem o termo: abre o termo antes de concluir.
+      const termTotal = targetStatus === "Concluída" ? signatureRequiredTotal(error) : null;
+      if (termTotal !== null) {
+        setTermCheckout({ reservation, consumptionsTotal: termTotal });
+        return;
+      }
       // Hóspede anterior ainda no quarto: pergunta antes de iniciar.
       const occupied = targetStatus === "EmAndamento" && !confirmOccupiedRoom ? roomOccupiedMessage(error) : null;
       if (occupied) {
@@ -130,16 +150,24 @@ export default function TodayPage() {
   }
 
   // Antes do check-out, confere o saldo: concluir com saldo pede confirmação e não apaga o que falta receber.
-  async function handleCheckOut(reservation: ReservationDto) {
+  async function handleCheckOut(reservation: ReservationDto, termChecked = false, waiver?: string) {
     setBusyId(reservation.id);
     try {
       const { data } = await apiClient.get<ReservationDto>(`/api/reservations/${reservation.id}`);
+      if (!termChecked && (data.consumptionsTotal ?? 0) > 0) {
+        const term = await apiClient.get<SignatureState>(`/api/reservations/${reservation.id}/statement/signature`).catch(() => null);
+        if (term && termMissing(term.data)) {
+          setBusyId(null);
+          setTermCheckout({ reservation: data, consumptionsTotal: data.consumptionsTotal ?? null });
+          return;
+        }
+      }
       if ((data.balanceDue ?? 0) > 0) {
         setBusyId(null);
-        setCheckoutWithBalance({ reservation: data, balance: data.balanceDue ?? 0 });
+        setCheckoutWithBalance({ reservation: data, balance: data.balanceDue ?? 0, waiver });
         return;
       }
-      await transition(data, "Concluída", data.version);
+      await transition(data, "Concluída", data.version, false, waiver);
     } catch (error) {
       setBusyId(null);
       toast.error(apiErrorMessage(error, "Não foi possível conferir o saldo da reserva."));
@@ -205,8 +233,8 @@ export default function TodayPage() {
         busy={!!checkoutWithBalance && busyId === checkoutWithBalance.reservation.id}
         onConfirm={() => {
           if (!checkoutWithBalance) return;
-          const { reservation } = checkoutWithBalance;
-          void transition(reservation, "Concluída", reservation.version).finally(() => setCheckoutWithBalance(null));
+          const { reservation, waiver } = checkoutWithBalance;
+          void transition(reservation, "Concluída", reservation.version, false, waiver).finally(() => setCheckoutWithBalance(null));
         }}
       />
 
@@ -221,6 +249,28 @@ export default function TodayPage() {
           if (!occupiedCheckIn) return;
           const { reservation, version } = occupiedCheckIn;
           void transition(reservation, "EmAndamento", version, true).finally(() => setOccupiedCheckIn(null));
+        }}
+      />
+
+      <TermoCheckoutDialog
+        target={termCheckout ? {
+          reservationId: termCheckout.reservation.id,
+          guestName: termCheckout.reservation.client?.fullName ?? termCheckout.reservation.client?.name ?? "O hóspede",
+          consumptionsTotal: termCheckout.consumptionsTotal
+        } : null}
+        busy={!!termCheckout && busyId === termCheckout.reservation.id}
+        onClose={() => setTermCheckout(null)}
+        onSigned={() => {
+          if (!termCheckout) return;
+          const { reservation } = termCheckout;
+          setTermCheckout(null);
+          void handleCheckOut(reservation, true);
+        }}
+        onWaive={(reason) => {
+          if (!termCheckout) return;
+          const { reservation } = termCheckout;
+          setTermCheckout(null);
+          void handleCheckOut(reservation, true, reason);
         }}
       />
     </div>

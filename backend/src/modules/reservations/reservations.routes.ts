@@ -47,6 +47,10 @@ import { canTransitionReservation, normalizeReservationStatus, transitionTimingE
 import { canManage, type UserRole } from "../../types/auth.js";
 import { auditActor, recordAudit } from "../audit/audit.service.js";
 import { maskCpf } from "../../utils/cpf.js";
+import { sendStatementByWhatsapp } from "../stay-statement/delivery.service.js";
+import {
+  consumptionsFingerprint, currentTermRecord, declineSignature, revokePendingSignatures
+} from "../stay-statement/signature.service.js";
 import {
   companionCheckInProblem, companionsCheckInError, holderCheckInProblem, resolveCompanions, storedToIdentity, STORED_COMPANION_COLUMNS,
   type CompanionGuardian, type ResolvedCompanion, type StoredCompanion
@@ -2417,6 +2421,21 @@ reservationsRouter.post(
           }
         }
       }
+      if (targetStatus === "Concluída") {
+        // Check-out com consumo: termo assinado (que bate com os consumos de agora) ou "não assinou" com motivo.
+        const consumptions = await consumptionsFingerprint(client, reservation.id);
+        if (consumptions.count > 0 && !(await currentTermRecord(client, reservation.id, consumptions.fingerprint))) {
+          const waiver = req.body.consumptionsSignatureWaiver;
+          if (!waiver) {
+            throw new HttpError(409, "Para concluir, o hóspede assina o termo de consumos ou registre por que ele não assinou.", {
+              code: "CONSUMPTIONS_SIGNATURE_REQUIRED",
+              consumptionsTotal: consumptions.total
+            });
+          }
+          await declineSignature(client, req.user?.id ?? null, reservation.id, waiver.reason);
+        }
+        await revokePendingSignatures(client, reservation.id);
+      }
       await client.query(
         `UPDATE reservations SET status = $1, version = version + 1, updated_at = NOW()
          WHERE id = $2 AND version = $3`,
@@ -2437,7 +2456,14 @@ reservationsRouter.post(
         correlationId: req.body.idempotencyKey ?? req.body.correlationId
       });
       await client.query("COMMIT");
-      res.json(await getReservationDetailById(reservation.id));
+      // Depois do commit: o extrato final vai pelo WhatsApp e a falha só vira aviso na resposta.
+      const statementDelivery = targetStatus === "Concluída"
+        ? await sendStatementByWhatsapp(req.user?.id ?? null, reservation.id).catch((error: unknown) => {
+          console.error("[stay-statement] extrato do check-out não enviado", { reservationId: reservation.id, error: error instanceof Error ? error.message : "unknown" });
+          return { status: "failed" as const, reason: "Não foi possível gerar ou enviar o extrato." };
+        })
+        : undefined;
+      res.json({ ...(await getReservationDetailById(reservation.id)), ...(statementDelivery ? { statementDelivery } : {}) });
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;

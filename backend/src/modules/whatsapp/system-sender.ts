@@ -52,14 +52,20 @@ async function resolveContact(client: PoolClient, recipient: Recipient & { phone
   return created.rows[0];
 }
 
-export async function sendSystemMessage(recipient: Recipient, payload: Payload, actorId: string | null): Promise<SystemSendResult> {
-  if (!env.WHATSAPP_ENABLED || !env.EVOLUTION_API_URL || !env.EVOLUTION_API_KEY) return { status: "skipped", reason: "whatsapp_disabled" };
-  if (!recipient.phoneE164) return { status: "skipped", reason: "no_phone" };
+/** Por que o envio nem começa (WhatsApp desligado, desconectado, cliente sem telefone), ou null. */
+export async function systemSendSkipReason(phoneE164: string | null): Promise<SystemSkipReason | null> {
+  if (!env.WHATSAPP_ENABLED || !env.EVOLUTION_API_URL || !env.EVOLUTION_API_KEY) return "whatsapp_disabled";
+  if (!phoneE164) return "no_phone";
   const state = await query<{ connection_state: string }>(
     "SELECT connection_state FROM whatsapp_instances WHERE name = $1 LIMIT 1",
     [env.EVOLUTION_INSTANCE]
   );
-  if (state[0]?.connection_state !== "open") return { status: "skipped", reason: "whatsapp_disconnected" };
+  return state[0]?.connection_state === "open" ? null : "whatsapp_disconnected";
+}
+
+export async function sendSystemMessage(recipient: Recipient, payload: Payload, actorId: string | null): Promise<SystemSendResult> {
+  const skip = await systemSendSkipReason(recipient.phoneE164);
+  if (skip || !recipient.phoneE164) return { status: "skipped", reason: skip ?? "no_phone" };
 
   // O corpo é exatamente o que a Evolution ecoa (texto ou legenda): o eco casa com esta mensagem pendente.
   const body = payload.kind === "text" ? payload.text : payload.caption;

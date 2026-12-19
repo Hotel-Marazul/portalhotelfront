@@ -234,3 +234,54 @@ test("link deixa de valer: consumo depois do pedido, vencido ou hóspede fora de
   await pool.query("UPDATE reservations SET status = 'Concluída' WHERE id = $1", [reservationId]);
   assert.equal((await view(left)).status, 410);
 });
+
+async function checkOut(reservationId: string, extra: Record<string, unknown> = {}) {
+  const detail = await (await api(`/reservations/${reservationId}`)).json() as { version: number };
+  return api(`/reservations/${reservationId}/transitions`, "receptionist", "POST", {
+    targetStatus: "Concluída", version: detail.version, idempotencyKey: randomUUID(), ...extra
+  });
+}
+
+test("check-out com consumo exige o termo; assinado, não assinado ou sem consumo concluem", async () => {
+  // Sem o termo: 409 e a reserva continua hospedada.
+  const pending = await reservationFixture("EmAndamento");
+  await launch(pending.reservationId, "Coca-Cola lata 350 ml", 2);
+  const blocked = await checkOut(pending.reservationId);
+  assert.equal(blocked.status, 409);
+  const blockedBody = await blocked.json() as { details: { code: string; consumptionsTotal: number } };
+  assert.deepEqual(blockedBody.details, { code: "CONSUMPTIONS_SIGNATURE_REQUIRED", consumptionsTotal: 14 });
+  assert.equal((await pool.query<{ status: string }>("SELECT status FROM reservations WHERE id = $1", [pending.reservationId])).rows[0].status, "EmAndamento");
+  assert.equal((await checkOut(pending.reservationId, { consumptionsSignatureWaiver: { reason: "x" } })).status, 400, "motivo curto");
+
+  // Não assinou: conclui com o motivo no histórico e no PDF; o link pendente cai.
+  const link = await requestLink(pending.reservationId);
+  const waived = await checkOut(pending.reservationId, { consumptionsSignatureWaiver: { reason: "hóspede saiu antes da recepção abrir" } });
+  assert.equal(waived.status, 200);
+  const waivedBody = await waived.json() as { status: string; statementDelivery: { status: string; reason: string } };
+  assert.equal(waivedBody.status, "Concluída");
+  // O cliente do teste não tem telefone (e o WhatsApp pode estar desligado): o envio é pulado e o check-out segue.
+  assert.equal(waivedBody.statementDelivery.status, "skipped", "envio que não sai não trava o check-out");
+  assert.equal((await view(link)).status, 410);
+  const term = await statementTermFor(pending.reservationId);
+  assert.deepEqual(term.kind === "declined" ? term.reason : null, "hóspede saiu antes da recepção abrir");
+  const events = (await pool.query<{ action: string; reason: string | null }>(
+    "SELECT action, reason FROM reservation_events WHERE reservation_id = $1 ORDER BY created_at", [pending.reservationId]
+  )).rows;
+  assert.ok(events.some((event) => event.action === "consumptions_signature_declined" && event.reason === "hóspede saiu antes da recepção abrir"));
+  assert.ok(events.some((event) => event.action === "statement_whatsapp_failed"));
+
+  // Assinado: conclui sem motivo. Consumo depois da assinatura volta a pedir o termo.
+  const signedStay = await reservationFixture("EmAndamento");
+  await launch(signedStay.reservationId, "Coca-Cola 600 ml", 1);
+  assert.equal((await sign(await requestLink(signedStay.reservationId))).status, 200);
+  await launch(signedStay.reservationId, "Água mineral 500 ml", 1);
+  assert.equal((await checkOut(signedStay.reservationId)).status, 409, "assinatura não vale para o consumo novo");
+  assert.equal((await sign(await requestLink(signedStay.reservationId))).status, 200);
+  const done = await checkOut(signedStay.reservationId);
+  assert.equal(done.status, 200);
+  assert.equal((await statementTermFor(signedStay.reservationId)).kind, "signed");
+
+  // Sem consumo: como antes.
+  const plain = await reservationFixture("EmAndamento");
+  assert.equal((await checkOut(plain.reservationId)).status, 200);
+});

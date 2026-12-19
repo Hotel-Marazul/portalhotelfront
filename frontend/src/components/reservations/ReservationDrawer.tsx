@@ -33,7 +33,8 @@ import ReservaObservacoes from "../reserva/ReservaObservacoes";
 import ReservaPagamentos, { type PaymentFormState } from "../reserva/ReservaPagamentos";
 import ReservaResumo, { type MealPlan } from "../reserva/ReservaResumo";
 import ExtratoAcoes from "../extrato/ExtratoAcoes";
-import { canUseStatement } from "../extrato/extrato-data";
+import TermoCheckoutDialog from "../extrato/TermoCheckoutDialog";
+import { canUseStatement, signatureRequiredTotal, termMissing, type SignatureState } from "../extrato/extrato-data";
 import {
   INCLUDED_ADDITIONAL_GUESTS,
   canCancel,
@@ -49,13 +50,19 @@ import {
 } from "../reserva/reserva-data";
 import { canManage } from "../../config/navigation";
 
+export interface StatusChangeOptions {
+  confirmOccupiedRoom?: boolean;
+  /** Check-out com consumo sem a assinatura do termo: por que o hóspede não assinou. */
+  consumptionsSignatureWaiver?: { reason: string };
+}
+
 interface ReservationDrawerProps {
   open: boolean;
   reservation: ReservationDto | null;
   mode: "view" | "edit";
   onClose: () => void;
   onSave: (reservation: ReservationDto) => void;
-  onStatusChange: (reservationId: string, status: ReservationStatus, options?: { confirmOccupiedRoom?: boolean }) => Promise<void>;
+  onStatusChange: (reservationId: string, status: ReservationStatus, options?: StatusChangeOptions) => Promise<void>;
   /** Abre direto nos acompanhantes, em edição (check-in barrado por falta de dados). */
   initialTab?: "hospedes";
 }
@@ -127,6 +134,9 @@ export default function ReservationDrawer({
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [concludeBalance, setConcludeBalance] = useState<number | null>(null);
   const [occupiedWarning, setOccupiedWarning] = useState<string | null>(null);
+  // Check-out com consumo: o termo vem antes do saldo; o motivo de "não assinou" vai junto na conclusão.
+  const [termCheckout, setTermCheckout] = useState<{ consumptionsTotal: number | null } | null>(null);
+  const termWaiverRef = useRef<string | null>(null);
   const statusSubmittingRef = useRef(false);
 
   const reservationId = reservation?.id ?? null;
@@ -355,13 +365,15 @@ export default function ReservationDrawer({
     }
   };
 
-  const handleStatusChange = async (newStatus: ReservationStatus, options?: { confirmOccupiedRoom?: boolean }) => {
+  const handleStatusChange = async (newStatus: ReservationStatus, options?: StatusChangeOptions) => {
     if (statusSubmittingRef.current) return;
     setStatusLoading(true);
     statusSubmittingRef.current = true;
     setError(null);
     try {
-      await onStatusChange(reservation.id, newStatus, options);
+      const waiver = newStatus === "Concluída" && termWaiverRef.current ? { consumptionsSignatureWaiver: { reason: termWaiverRef.current } } : {};
+      await onStatusChange(reservation.id, newStatus, { ...options, ...waiver });
+      termWaiverRef.current = null;
       setConfirmCancel(false);
       setConcludeBalance(null);
       setOccupiedWarning(null);
@@ -373,6 +385,13 @@ export default function ReservationDrawer({
       const occupied = newStatus === "EmAndamento" ? roomOccupiedMessage(err) : null;
       if (occupied) {
         setOccupiedWarning(occupied);
+        return;
+      }
+      // Consumo sem o termo (lançado agora há pouco, ou assinatura desatualizada): abre o termo.
+      const termTotal = newStatus === "Concluída" ? signatureRequiredTotal(err) : null;
+      if (termTotal !== null) {
+        termWaiverRef.current = null;
+        setTermCheckout({ consumptionsTotal: termTotal });
         return;
       }
       const message = apiErrorMessage(err, "Erro ao alterar status");
@@ -391,11 +410,28 @@ export default function ReservationDrawer({
   };
 
   // Antes de concluir, confere o saldo: concluir com saldo pede confirmação e não apaga o que falta receber.
-  const handleNextStep = async () => {
+  const handleNextStep = async (termChecked = false) => {
     if (!step || statusSubmittingRef.current) return;
     if (step.target !== "Concluída") {
       await handleStatusChange(step.target);
       return;
+    }
+    if (!termChecked) {
+      termWaiverRef.current = null;
+      if ((current.consumptionsTotal ?? 0) > 0) {
+        setStatusLoading(true);
+        try {
+          const { data } = await apiClient.get<SignatureState>(`/api/reservations/${reservation.id}/statement/signature`);
+          if (termMissing(data)) {
+            setTermCheckout({ consumptionsTotal: current.consumptionsTotal ?? null });
+            return;
+          }
+        } catch {
+          // Sem conseguir conferir, segue: o backend recusa se faltar o termo.
+        } finally {
+          setStatusLoading(false);
+        }
+      }
     }
     let balance = summary?.balance;
     if (balance === undefined) {
@@ -721,6 +757,14 @@ export default function ReservationDrawer({
         confirmLabel="Iniciar mesmo assim"
         busy={statusLoading}
         onConfirm={() => void handleStatusChange("EmAndamento", { confirmOccupiedRoom: true })}
+      />
+
+      <TermoCheckoutDialog
+        target={termCheckout ? { reservationId: reservation.id, guestName: clientName, consumptionsTotal: termCheckout.consumptionsTotal } : null}
+        busy={statusLoading}
+        onClose={() => { setTermCheckout(null); termWaiverRef.current = null; }}
+        onSigned={() => { setTermCheckout(null); void handleNextStep(true); }}
+        onWaive={(reason) => { termWaiverRef.current = reason; setTermCheckout(null); void handleNextStep(true); }}
       />
     </>
   );

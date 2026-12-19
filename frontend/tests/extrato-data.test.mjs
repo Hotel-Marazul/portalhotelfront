@@ -31,3 +31,16 @@ test('extrato: aviso do envio pelo WhatsApp', async () => {
   );
   assert.equal(deliveryMessage(undefined, 'extrato'), null);
 });
+
+test('extrato: check-out pede o termo', async () => {
+  const { signatureRequiredTotal, termMissing, validWaiverReason } = await import('../src/components/extrato/extrato-data.ts');
+  const error = { response: { status: 409, data: { details: { code: 'CONSUMPTIONS_SIGNATURE_REQUIRED', consumptionsTotal: 14 } } } };
+  assert.equal(signatureRequiredTotal(error), 14);
+  assert.equal(signatureRequiredTotal({ response: { status: 409, data: { details: { code: 'ROOM_OCCUPIED' } } } }), null);
+  assert.equal(signatureRequiredTotal(new Error('x')), null);
+  for (const state of ['none', 'pending', 'stale']) assert.equal(termMissing({ state }), true);
+  for (const state of ['not_required', 'signed', 'declined']) assert.equal(termMissing({ state }), false);
+  assert.equal(termMissing(null), false);
+  assert.equal(validWaiverReason(' ok '), false);
+  assert.equal(validWaiverReason('saiu cedo'), true);
+});

@@ -49,3 +49,21 @@ export function deliveryMessage(result: DeliveryResult | null | undefined, what:
   if (result.status === "sent") return { tone: "success", text: `${noun} enviado pelo WhatsApp.` };
   return { tone: "warning", text: `${noun} não enviado pelo WhatsApp: ${result.reason ?? "tente de novo."}` };
 }
+
+/** Check-out com consumo sem termo válido: o backend responde 409 com este código. */
+export function signatureRequiredTotal(error: unknown): number | null {
+  const response = (error as { response?: { status?: number; data?: { details?: { code?: unknown; consumptionsTotal?: unknown } } } })?.response;
+  if (response?.status !== 409 || response.data?.details?.code !== "CONSUMPTIONS_SIGNATURE_REQUIRED") return null;
+  const total = Number(response.data.details.consumptionsTotal);
+  return Number.isFinite(total) ? total : 0;
+}
+
+/** Antes do check-out: o termo ainda falta (nunca pedido, aguardando ou desatualizado)? */
+export function termMissing(state: SignatureState | null): boolean {
+  return state?.state === "none" || state?.state === "pending" || state?.state === "stale";
+}
+
+export function validWaiverReason(reason: string): boolean {
+  const trimmed = reason.trim();
+  return trimmed.length >= 3 && trimmed.length <= 300;
+}

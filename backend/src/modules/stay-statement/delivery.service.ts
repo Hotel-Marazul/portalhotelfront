@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { env } from "../../config/env.js";
 import { pool, query } from "../../db/client.js";
 import { HttpError } from "../../utils/http-error.js";
-import { SYSTEM_SEND_REASON_LABEL, sendSystemMessage, type SystemSendResult } from "../whatsapp/system-sender.js";
+import { SYSTEM_SEND_REASON_LABEL, sendSystemMessage, systemSendSkipReason, type SystemSendResult } from "../whatsapp/system-sender.js";
 import { statementTermFor } from "./signature.service.js";
 import { renderStatementPdf, statementFileName } from "./statement.pdf.js";
 import { assertStatementAvailable, HOTEL_INFO, loadStatementData } from "./statement.service.js";
@@ -46,6 +46,13 @@ export async function sendStatementByWhatsapp(actorId: string | null, reservatio
   const data = await loadStatementData(reservationId, await statementTermFor(reservationId));
   assertStatementAvailable(data);
   const recipient = await recipientOf(reservationId);
+  // Sem como enviar, nem gera o PDF: só registra o motivo.
+  const skip = await systemSendSkipReason(recipient.phoneE164);
+  if (skip) {
+    const skipped: SystemSendResult = { status: "skipped", reason: skip };
+    await recordDelivery(reservationId, actorId, "statement", skipped);
+    return toDelivery(skipped);
+  }
   const pdf = await renderStatementPdf(data);
   const caption = `Extrato da sua estadia no ${HOTEL_INFO.name}: quarto ${data.room.label}, de ${day(data.checkInDate)} a ${day(data.checkOutDate)}.`;
   let result: SystemSendResult;

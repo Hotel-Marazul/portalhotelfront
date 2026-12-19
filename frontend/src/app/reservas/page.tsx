@@ -32,6 +32,8 @@ import { usePersistentUiState } from "../../hooks/usePersistentUiState";
 import { getIdempotencyAttempt } from "../../utils/idempotency";
 import { apiErrorMessage } from "../../utils/api-error";
 import { cx } from "../../components/ui/cx";
+import { notifyStatementDelivery } from "../../components/extrato/notify-delivery";
+import type { DeliveryResult } from "../../components/extrato/extrato-data";
 
 const AGENDA_PAGE_SIZE = 100;
 const LIST_PAGE_SIZE = 50;
@@ -351,9 +353,11 @@ function ReservationsPageContent() {
               version: r.version,
               idempotencyKey: attempt.key,
               ...(targetStatus === "Cancelada" ? { reason: "Cancelamento confirmado pela operação." } : {}),
-              ...(options?.confirmOccupiedRoom ? { confirmOccupiedRoom: true } : {})
+              ...(options?.confirmOccupiedRoom ? { confirmOccupiedRoom: true } : {}),
+              ...(options?.consumptionsSignatureWaiver ? { consumptionsSignatureWaiver: options.consumptionsSignatureWaiver } : {})
             });
             setStatusAttempt(null);
+            notifyStatementDelivery((response.data as ReservationDto & { statementDelivery?: DeliveryResult }).statementDelivery);
             setViewing(response.data);
             refreshAll();
           } finally {

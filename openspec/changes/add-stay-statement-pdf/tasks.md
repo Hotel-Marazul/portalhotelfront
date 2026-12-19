@@ -62,7 +62,7 @@
 
 ## 4. Check-out com o termo
 
-- [ ] 4.1 Exigir o termo e enviar o extrato no check-out.
+- [x] 4.1 Exigir o termo e enviar o extrato no check-out.
   - Backend:
     - em `/transitions` para `Concluída` com consumo ativo, exigir assinatura válida ou `consumptionsSignatureWaiver`, ou responder 409 `CONSUMPTIONS_SIGNATURE_REQUIRED`;
     - revogar os pendentes;

@@ -181,7 +181,9 @@ export const reservationTransitionSchema = z.object({
   idempotencyKey: uuidSchema.optional(),
   correlationId: uuidSchema.optional(),
   /** A recepção viu o aviso de quarto ainda ocupado e decidiu iniciar mesmo assim. */
-  confirmOccupiedRoom: z.boolean().optional()
+  confirmOccupiedRoom: z.boolean().optional(),
+  /** Check-out com consumo sem a assinatura do termo: a recepção registra por que o hóspede não assinou. */
+  consumptionsSignatureWaiver: z.object({ reason: z.string().trim().min(3).max(300) }).strict().optional()
 }).superRefine((data, context) => {
   if (data.targetStatus === "Cancelada" && !data.reason) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["reason"], message: "Informe o motivo do cancelamento." });
