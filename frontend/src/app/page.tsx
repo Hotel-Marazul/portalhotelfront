@@ -4,7 +4,7 @@ import { GOOGLE_REVIEWS_URL } from "../components/landing/landing-content";
 
 // Precisa existir no build: a página é gerada estática e o Dockerfile repassa o valor.
 const siteUrl = process.env.SITE_URL;
-const description = "Há 30 anos recebendo famílias em Curumim, RS, a três quadras do mar. Quatro categorias de apartamentos, piscinas, espaço kids e café da manhã.";
+const description = "Há 30 anos recebendo famílias em Curumim, RS, a três quadras do mar. Piscinas, espaço kids, café da manhã e estacionamento gratuito.";
 const shareImage = "/hotel/tratadas/piscina-v2.jpg";
 
 export const metadata: Metadata = {
