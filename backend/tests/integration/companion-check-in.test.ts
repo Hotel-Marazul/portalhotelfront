@@ -36,7 +36,7 @@ test("check-in exige identificação dos acompanhantes e vínculo dos menores, s
   const year = Number(checkInDate.slice(0, 4));
   const stay = { clientId, roomId, checkInDate, checkOutDate };
   const checkIn = (id: string, version: number) =>
-    call(`/reservations/${id}/transitions`, { targetStatus: "EmAndamento", version, idempotencyKey: randomUUID() });
+    call(`/reservations/${id}/transitions`, { targetStatus: "EmAndamento", checkInFormWaiver: { reason: "teste sem ficha" }, version, idempotencyKey: randomUUID() });
 
   try {
     // Nascimento manda na idade: 30 anos informado, mas nasceu há 5 → criança com adicional.

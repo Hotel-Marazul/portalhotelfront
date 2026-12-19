@@ -65,7 +65,7 @@ test("reserva sem nomes mantém ocupação, preço e replay; identificação é 
     assert.equal(updated.status, 200, JSON.stringify(updated.body));
     assert.equal(updated.body.totalPrice, 330);
     assert.deepEqual(updated.body.guests.map((g: { name: string }) => g.name), completedGuests.map(g => g.name));
-    const checkedIn = await request(`/reservations/${id}/transitions`, { targetStatus: "EmAndamento", version: 2, idempotencyKey: randomUUID() });
+    const checkedIn = await request(`/reservations/${id}/transitions`, { targetStatus: "EmAndamento", checkInFormWaiver: { reason: "teste sem ficha" }, version: 2, idempotencyKey: randomUUID() });
     assert.equal(checkedIn.status, 200, JSON.stringify(checkedIn.body));
     assert.equal(checkedIn.body.status, "EmAndamento");
     const eraseNames = await request(`/reservations/${id}`, { ...payload, version: 3 }, "PUT");

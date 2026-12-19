@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canAskCheckInForm, canUseCheckInForm, checkInFormLabel, companionLine, holderAddressLine, isArrivalWindow
+  canAskCheckInForm, canUseCheckInForm, checkInFormLabel, checkInFormRequired, companionLine, holderAddressLine, isArrivalWindow
 } from '../src/components/ficha/ficha-data.ts';
 
 // 19/12/2026 às 10h em Brasília (13h UTC).
@@ -42,4 +42,14 @@ test('ficha: rótulos, endereço e acompanhantes', () => {
   assert.equal(companionLine({ name: 'Lia', age: 7, guardian: 'Filho(a) do titular' }), 'Lia · 7 anos · Filho(a) do titular');
   assert.equal(companionLine({ name: 'Bebê', age: 1, guardian: null }), 'Bebê · 1 ano');
   assert.equal(companionLine({ name: 'Pedro', age: null, guardian: null }), 'Pedro');
+});
+
+test('ficha: o 409 da ficha abre o diálogo; os outros 409 do check-in não', () => {
+  const conflict = (details) => ({ response: { status: 409, data: { message: 'x', details } } });
+  assert.equal(checkInFormRequired(conflict({ code: 'CHECK_IN_FORM_REQUIRED' })), true);
+  assert.equal(checkInFormRequired(conflict({ code: 'ROOM_OCCUPIED' })), false);
+  assert.equal(checkInFormRequired(conflict(undefined)), false, 'falta de dado do titular ou acompanhante');
+  assert.equal(checkInFormRequired({ response: { status: 400, data: { details: { code: 'CHECK_IN_FORM_REQUIRED' } } } }), false);
+  assert.equal(checkInFormRequired(new Error('rede')), false);
+  assert.equal(checkInFormRequired(undefined), false);
 });

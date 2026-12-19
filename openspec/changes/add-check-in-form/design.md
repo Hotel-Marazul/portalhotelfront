@@ -97,7 +97,7 @@ Tabela `hotel_settings (key TEXT PK, value JSONB, updated_at, updated_by)`, com 
 
 - `/ficha/[token]`: fora do `AppShell`, com o mesmo `SignaturePad`. Fica pública no middleware do Next, no `RootShell` e no Caddy, e com `noindex`.
 - Reserva Confirmada no dia da entrada: ações "Pedir assinatura da ficha" e "Baixar ficha" com o estado. Hospedada ou Concluída: "Baixar ficha".
-- O check-in (Hoje e Reservas) consulta o estado antes de transicionar. Sem ficha, abre o diálogo da ficha ("Pedir assinatura" ou "Hóspede não assinou" com motivo). O 409 `CHECK_IN_FORM_REQUIRED` abre o mesmo diálogo.
+- O check-in (Hoje e Reservas) vai direto ao backend. O 409 `CHECK_IN_FORM_REQUIRED` abre o diálogo da ficha ("Pedir assinatura" ou "Titular não assinou" com motivo). Sem consulta prévia ao estado: assim a falta de dado do titular ou de acompanhante aparece antes da ficha, na mesma ordem do backend.
 - O diálogo de assinatura (QR, estado a cada 3 s) vira um componente para os dois documentos e ganha "Reenviar link pelo WhatsApp".
 - Tarifas: "Regras do hotel" (só o gerente) abre um painel com um campo por regra, adicionar e remover.
 

@@ -131,10 +131,13 @@ async function assertLinkInvalid(response: Response) {
   assert.deepEqual(body, { message: "Este link não vale mais. Peça um novo link na recepção.", details: { code: "link_invalid" } }, "nenhum dado da ficha");
 }
 
-async function checkIn(reservationId: string) {
+async function checkIn(reservationId: string, extra: Record<string, unknown> = {}) {
   const { version } = (await pool.query<{ version: number }>("SELECT version FROM reservations WHERE id = $1", [reservationId])).rows[0];
-  return api(`/reservations/${reservationId}/transitions`, "receptionist", "POST", { targetStatus: "EmAndamento", version });
+  return api(`/reservations/${reservationId}/transitions`, "receptionist", "POST", { targetStatus: "EmAndamento", version, ...extra });
 }
+
+const statusOf = async (reservationId: string) =>
+  (await pool.query<{ status: string }>("SELECT status FROM reservations WHERE id = $1", [reservationId])).rows[0].status;
 
 test("pedido e PDF: só no dia da entrada, com os dados do check-in completos", async () => {
   const tomorrow = await reservationFixture({ arrival: "tomorrow" });
@@ -273,4 +276,48 @@ test("o PDF da ficha assinada mantém a regra apagada depois", async () => {
   } finally {
     await api("/hotel-rules", "admin", "PUT", { rules: INITIAL_CHECK_IN_RULES });
   }
+});
+
+test("check-in: sem ficha 409, motivo curto 400, não assinou conclui e aparece no PDF", async () => {
+  const { reservationId } = await reservationFixture();
+  const blocked = await checkIn(reservationId);
+  assert.equal(blocked.status, 409);
+  assert.equal(((await blocked.json()) as { details: { code: string } }).details.code, "CHECK_IN_FORM_REQUIRED");
+  assert.equal(await statusOf(reservationId), "Confirmada");
+
+  assert.equal((await checkIn(reservationId, { checkInFormWaiver: { reason: "ab" } })).status, 400);
+  assert.equal(await statusOf(reservationId), "Confirmada");
+
+  const waived = await checkIn(reservationId, { checkInFormWaiver: { reason: "hóspede preferiu não assinar" } });
+  assert.equal(waived.status, 200, await waived.clone().text());
+  assert.equal(await statusOf(reservationId), "EmAndamento");
+  const pdf = await loadCheckInFormForPdf(reservationId);
+  assert.deepEqual(pdf.term.kind === "declined" ? pdf.term.reason : null, "hóspede preferiu não assinar");
+  const declined = (await pool.query<{ reason: string; actor_id: string }>(
+    "SELECT reason, actor_id FROM reservation_events WHERE reservation_id = $1 AND action = 'check_in_form_declined'",
+    [reservationId]
+  )).rows;
+  assert.deepEqual(declined, [{ reason: "hóspede preferiu não assinar", actor_id: users.receptionist.id }]);
+  assert.equal((await api(`/reservations/${reservationId}/check-in-form.pdf`)).status, 200);
+});
+
+test("check-in: ficha assinada conclui e revoga o link pendente; CPF corrigido depois volta a exigir", async () => {
+  const { reservationId } = await reservationFixture();
+  assert.equal((await sign(await requestLink(reservationId))).status, 200);
+  const pending = await requestLink(reservationId);
+  const done = await checkIn(reservationId);
+  assert.equal(done.status, 200, await done.clone().text());
+  await assertLinkInvalid(await view(pending));
+  assert.equal(
+    (await pool.query("SELECT 1 FROM check_in_form_signatures WHERE reservation_id = $1 AND status = 'pending'", [reservationId])).rowCount,
+    0
+  );
+  assert.equal((await loadCheckInFormForPdf(reservationId)).term.kind, "signed");
+
+  const corrected = await reservationFixture();
+  assert.equal((await sign(await requestLink(corrected.reservationId))).status, 200);
+  await pool.query("UPDATE clients SET cpf = $2 WHERE id = $1", [corrected.clientId, String(10000000000 + Math.floor(Math.random() * 8e10))]);
+  const refused = await checkIn(corrected.reservationId);
+  assert.equal(refused.status, 409);
+  assert.equal(((await refused.json()) as { details: { code: string } }).details.code, "CHECK_IN_FORM_REQUIRED");
 });

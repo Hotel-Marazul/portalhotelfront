@@ -25,6 +25,7 @@ import type { Room } from "../../utils/models";
 import { buttonClasses } from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import TermoCheckoutDialog from "../../components/extrato/TermoCheckoutDialog";
+import { checkInFormRequired } from "../../components/ficha/ficha-data";
 import { notifyStatementDelivery } from "../../components/extrato/notify-delivery";
 import { signatureRequiredTotal, termMissing, type DeliveryResult, type SignatureState } from "../../components/extrato/extrato-data";
 import { Kpi, KpiRow, type KpiStatus } from "../../components/ui/Kpi";
@@ -64,7 +65,9 @@ export default function TodayPage() {
   const [checkoutWithBalance, setCheckoutWithBalance] = useState<{ reservation: ReservationDto; balance: number; waiver?: string } | null>(null);
   // Check-out com consumo: o termo (assinatura ou "não assinou") vem antes do saldo.
   const [termCheckout, setTermCheckout] = useState<{ reservation: ReservationDto; consumptionsTotal: number | null } | null>(null);
-  const [occupiedCheckIn, setOccupiedCheckIn] = useState<{ reservation: ReservationDto; version: number; message: string } | null>(null);
+  const [occupiedCheckIn, setOccupiedCheckIn] = useState<{ reservation: ReservationDto; version: number; message: string; waiver?: string } | null>(null);
+  // Check-in sem a ficha de entrada: o titular assina ou a recepção registra por que não assinou.
+  const [formCheckIn, setFormCheckIn] = useState<ReservationDto | null>(null);
 
   const arrivalList = movementList(arrivals);
   // Partes de divisão entram pela troca da original, não como chegada; ficam à parte para a linha da saída.
@@ -118,7 +121,8 @@ export default function TodayPage() {
       const response = await apiClient.post<{ statementDelivery?: DeliveryResult }>(`/api/reservations/${reservation.id}/transitions`, {
         targetStatus, version, idempotencyKey: crypto.randomUUID(),
         ...(confirmOccupiedRoom ? { confirmOccupiedRoom: true } : {}),
-        ...(waiver ? { consumptionsSignatureWaiver: { reason: waiver } } : {})
+        ...(waiver && targetStatus === "Concluída" ? { consumptionsSignatureWaiver: { reason: waiver } } : {}),
+        ...(waiver && targetStatus === "EmAndamento" ? { checkInFormWaiver: { reason: waiver } } : {})
       });
       toast.success(targetStatus === "EmAndamento" ? `Check-in de ${name} feito.` : `Check-out de ${name} feito.`);
       if (targetStatus === "Concluída") notifyStatementDelivery(response.data.statementDelivery);
@@ -130,10 +134,15 @@ export default function TodayPage() {
         setTermCheckout({ reservation, consumptionsTotal: termTotal });
         return;
       }
-      // Hóspede anterior ainda no quarto: pergunta antes de iniciar.
+      // Ficha de entrada sem assinatura: abre a ficha antes do check-in.
+      if (targetStatus === "EmAndamento" && checkInFormRequired(error)) {
+        setFormCheckIn(reservation);
+        return;
+      }
+      // Hóspede anterior ainda no quarto: pergunta antes de iniciar (a ficha já resolvida vai junto).
       const occupied = targetStatus === "EmAndamento" && !confirmOccupiedRoom ? roomOccupiedMessage(error) : null;
       if (occupied) {
-        setOccupiedCheckIn({ reservation, version, message: occupied });
+        setOccupiedCheckIn({ reservation, version, message: occupied, waiver });
         return;
       }
       const message = apiErrorMessage(error, targetStatus === "EmAndamento" ? "Não foi possível fazer o check-in." : "Não foi possível fazer o check-out.");
@@ -247,8 +256,31 @@ export default function TodayPage() {
         busy={!!occupiedCheckIn && busyId === occupiedCheckIn.reservation.id}
         onConfirm={() => {
           if (!occupiedCheckIn) return;
-          const { reservation, version } = occupiedCheckIn;
-          void transition(reservation, "EmAndamento", version, true).finally(() => setOccupiedCheckIn(null));
+          const { reservation, version, waiver } = occupiedCheckIn;
+          void transition(reservation, "EmAndamento", version, true, waiver).finally(() => setOccupiedCheckIn(null));
+        }}
+      />
+
+      <TermoCheckoutDialog
+        kind="check_in_form"
+        target={formCheckIn ? {
+          reservationId: formCheckIn.id,
+          guestName: formCheckIn.client?.fullName ?? formCheckIn.client?.name ?? "Titular",
+          consumptionsTotal: null
+        } : null}
+        busy={!!formCheckIn && busyId === formCheckIn.id}
+        onClose={() => setFormCheckIn(null)}
+        onSigned={() => {
+          if (!formCheckIn) return;
+          const reservation = formCheckIn;
+          setFormCheckIn(null);
+          void transition(reservation, "EmAndamento");
+        }}
+        onWaive={(reason) => {
+          if (!formCheckIn) return;
+          const reservation = formCheckIn;
+          setFormCheckIn(null);
+          void transition(reservation, "EmAndamento", reservation.version, false, reason);
         }}
       />
 

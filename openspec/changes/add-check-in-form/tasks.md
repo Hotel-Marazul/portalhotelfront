@@ -30,7 +30,7 @@
 
 ## 3. Check-in
 
-- [ ] 3.1 Ficha exigida no check-in.
+- [x] 3.1 Ficha exigida no check-in.
   - Backend: em `/transitions` para `EmAndamento`, 409 `CHECK_IN_FORM_REQUIRED` ou `declined` com `checkInFormWaiver`; o link pendente é revogado na conclusão.
   - Frontend: o check-in no Hoje e nas Reservas abre o diálogo da ficha (pedir assinatura ou "Hóspede não assinou" com motivo); o 409 abre o mesmo diálogo.
   - Verificar:

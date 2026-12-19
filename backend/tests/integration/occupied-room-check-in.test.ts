@@ -40,7 +40,7 @@ test("check-in avisa quando o hóspede anterior ainda está no quarto e segue co
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${signAccessToken({ id: userId, email: `${userId}@example.test`, role: "receptionist" })}` };
   async function checkIn(body: Record<string, unknown>) {
     const response = await fetch(`http://127.0.0.1:${address.port}/api/reservations/${arriving}/transitions`, {
-      method: "POST", headers, body: JSON.stringify({ targetStatus: "EmAndamento", version: 1, idempotencyKey: randomUUID(), ...body })
+      method: "POST", headers, body: JSON.stringify({ targetStatus: "EmAndamento", checkInFormWaiver: { reason: "teste sem ficha" }, version: 1, idempotencyKey: randomUUID(), ...body })
     });
     return { status: response.status, body: await response.json() as Body };
   }

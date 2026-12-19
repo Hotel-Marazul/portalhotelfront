@@ -34,7 +34,7 @@ import ReservaPagamentos, { type PaymentFormState } from "../reserva/ReservaPaga
 import ReservaResumo, { type MealPlan } from "../reserva/ReservaResumo";
 import ExtratoAcoes from "../extrato/ExtratoAcoes";
 import FichaAcoes from "../ficha/FichaAcoes";
-import { canUseCheckInForm } from "../ficha/ficha-data";
+import { canUseCheckInForm, checkInFormRequired } from "../ficha/ficha-data";
 import TermoCheckoutDialog from "../extrato/TermoCheckoutDialog";
 import { canUseStatement, signatureRequiredTotal, termMissing, type SignatureState } from "../extrato/extrato-data";
 import {
@@ -56,6 +56,8 @@ export interface StatusChangeOptions {
   confirmOccupiedRoom?: boolean;
   /** Check-out com consumo sem a assinatura do termo: por que o hóspede não assinou. */
   consumptionsSignatureWaiver?: { reason: string };
+  /** Check-in sem a ficha de entrada assinada: por que o titular não assinou. */
+  checkInFormWaiver?: { reason: string };
 }
 
 interface ReservationDrawerProps {
@@ -139,6 +141,9 @@ export default function ReservationDrawer({
   // Check-out com consumo: o termo vem antes do saldo; o motivo de "não assinou" vai junto na conclusão.
   const [termCheckout, setTermCheckout] = useState<{ consumptionsTotal: number | null } | null>(null);
   const termWaiverRef = useRef<string | null>(null);
+  // Check-in sem a ficha de entrada: diálogo da ficha e o motivo de "não assinou" (vai junto na confirmação de quarto ocupado).
+  const [formCheckIn, setFormCheckIn] = useState(false);
+  const formWaiverRef = useRef<string | null>(null);
   const statusSubmittingRef = useRef(false);
 
   const reservationId = reservation?.id ?? null;
@@ -374,8 +379,10 @@ export default function ReservationDrawer({
     setError(null);
     try {
       const waiver = newStatus === "Concluída" && termWaiverRef.current ? { consumptionsSignatureWaiver: { reason: termWaiverRef.current } } : {};
-      await onStatusChange(reservation.id, newStatus, { ...options, ...waiver });
+      const formWaiver = newStatus === "EmAndamento" && formWaiverRef.current ? { checkInFormWaiver: { reason: formWaiverRef.current } } : {};
+      await onStatusChange(reservation.id, newStatus, { ...options, ...waiver, ...formWaiver });
       termWaiverRef.current = null;
+      formWaiverRef.current = null;
       setConfirmCancel(false);
       setConcludeBalance(null);
       setOccupiedWarning(null);
@@ -383,6 +390,12 @@ export default function ReservationDrawer({
       setConfirmCancel(false);
       setConcludeBalance(null);
       setOccupiedWarning(null);
+      // Ficha de entrada sem assinatura: abre a ficha antes do check-in.
+      if (newStatus === "EmAndamento" && checkInFormRequired(err)) {
+        formWaiverRef.current = null;
+        setFormCheckIn(true);
+        return;
+      }
       // Hóspede anterior ainda no quarto: pergunta antes de iniciar.
       const occupied = newStatus === "EmAndamento" ? roomOccupiedMessage(err) : null;
       if (occupied) {
@@ -415,6 +428,8 @@ export default function ReservationDrawer({
   const handleNextStep = async (termChecked = false) => {
     if (!step || statusSubmittingRef.current) return;
     if (step.target !== "Concluída") {
+      // Check-in novo: só leva o "não assinou" quando vem do diálogo da ficha.
+      if (!termChecked) formWaiverRef.current = null;
       await handleStatusChange(step.target);
       return;
     }
@@ -760,6 +775,15 @@ export default function ReservationDrawer({
         confirmLabel="Iniciar mesmo assim"
         busy={statusLoading}
         onConfirm={() => void handleStatusChange("EmAndamento", { confirmOccupiedRoom: true })}
+      />
+
+      <TermoCheckoutDialog
+        kind="check_in_form"
+        target={formCheckIn ? { reservationId: reservation.id, guestName: clientName, consumptionsTotal: null } : null}
+        busy={statusLoading}
+        onClose={() => { setFormCheckIn(false); formWaiverRef.current = null; }}
+        onSigned={() => { setFormCheckIn(false); void handleNextStep(true); }}
+        onWaive={(reason) => { formWaiverRef.current = reason; setFormCheckIn(false); void handleNextStep(true); }}
       />
 
       <TermoCheckoutDialog

@@ -354,7 +354,8 @@ function ReservationsPageContent() {
               idempotencyKey: attempt.key,
               ...(targetStatus === "Cancelada" ? { reason: "Cancelamento confirmado pela operação." } : {}),
               ...(options?.confirmOccupiedRoom ? { confirmOccupiedRoom: true } : {}),
-              ...(options?.consumptionsSignatureWaiver ? { consumptionsSignatureWaiver: options.consumptionsSignatureWaiver } : {})
+              ...(options?.consumptionsSignatureWaiver ? { consumptionsSignatureWaiver: options.consumptionsSignatureWaiver } : {}),
+              ...(options?.checkInFormWaiver ? { checkInFormWaiver: options.checkInFormWaiver } : {})
             });
             setStatusAttempt(null);
             notifyStatementDelivery((response.data as ReservationDto & { statementDelivery?: DeliveryResult }).statementDelivery);

@@ -44,6 +44,9 @@ import {
 } from "./reservations.schema.js";
 import { planSplitSides, splitStatuses } from "./split.js";
 import { checkInDataProblem } from "./check-in-data.js";
+import {
+  checkInFormFingerprint, currentCheckInFormRecord, declineCheckInForm, revokePendingCheckInForms
+} from "../check-in-form/check-in-form.service.js";
 import { canTransitionReservation, normalizeReservationStatus, transitionTimingError } from "../../utils/reservation-lifecycle.js";
 import { canManage, type UserRole } from "../../types/auth.js";
 import { auditActor, recordAudit } from "../audit/audit.service.js";
@@ -2386,6 +2389,19 @@ reservationsRouter.post(
       if (targetStatus === "EmAndamento") {
         const dataProblem = await checkInDataProblem(client, reservation);
         if (dataProblem) throw new HttpError(409, dataProblem);
+        // Ficha de entrada assinada (que bate com os dados de agora) ou "não assinou" com motivo.
+        // Vem antes do aviso de quarto ocupado: a confirmação reenvia o mesmo pedido, já com a ficha resolvida.
+        const formFingerprint = await checkInFormFingerprint(client, reservation.id);
+        if (!(await currentCheckInFormRecord(client, reservation.id, formFingerprint))) {
+          const waiver = req.body.checkInFormWaiver;
+          if (!waiver) {
+            throw new HttpError(409, "Para fazer o check-in, o titular assina a ficha de entrada ou registre por que ele não assinou.", {
+              code: "CHECK_IN_FORM_REQUIRED"
+            });
+          }
+          await declineCheckInForm(client, req.user?.id ?? null, reservation.id, waiver.reason);
+        }
+        await revokePendingCheckInForms(client, reservation.id);
         // Com entrada liberada o dia todo, o hóspede anterior pode ainda não ter saído.
         // É só um aviso: a recepção confirma e o check-in segue.
         if (!req.body.confirmOccupiedRoom) {

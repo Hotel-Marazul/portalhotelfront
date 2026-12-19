@@ -85,3 +85,9 @@ export function companionLine(companion: PublicCheckInForm["companions"][number]
   const age = companion.age === null ? "" : ` · ${companion.age} ${companion.age === 1 ? "ano" : "anos"}`;
   return `${companion.name}${age}${companion.guardian ? ` · ${companion.guardian}` : ""}`;
 }
+
+/** Check-in sem a ficha resolvida: o backend responde 409 com este código. */
+export function checkInFormRequired(error: unknown): boolean {
+  const response = (error as { response?: { status?: number; data?: { details?: { code?: unknown } } } })?.response;
+  return response?.status === 409 && response.data?.details?.code === "CHECK_IN_FORM_REQUIRED";
+}
