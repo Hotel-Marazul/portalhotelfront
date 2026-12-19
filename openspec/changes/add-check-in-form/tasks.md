@@ -40,7 +40,7 @@
 
 ## 4. WhatsApp
 
-- [ ] 4.1 PDF assinado na hora e reenvio do link.
+- [x] 4.1 PDF assinado na hora e reenvio do link.
   - Backend:
     - a ficha e o termo de consumos mandam o PDF assinado depois do COMMIT da assinatura, sem segurar a resposta;
     - `POST …/check-in-form/whatsapp` (reenviar ficha);

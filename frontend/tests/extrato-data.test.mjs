@@ -30,6 +30,8 @@ test('extrato: aviso do envio pelo WhatsApp', async () => {
     { tone: 'warning', text: 'Link não enviado pelo WhatsApp: O cliente não tem telefone no cadastro.' }
   );
   assert.equal(deliveryMessage(undefined, 'extrato'), null);
+  assert.deepEqual(deliveryMessage({ status: 'sent' }, 'ficha'), { tone: 'success', text: 'Ficha enviada pelo WhatsApp.' });
+  assert.equal(deliveryMessage({ status: 'failed' }, 'ficha')?.text, 'Ficha não enviada pelo WhatsApp: tente de novo.');
 });
 
 test('extrato: check-out pede o termo', async () => {

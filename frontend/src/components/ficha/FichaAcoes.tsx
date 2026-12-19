@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ClipboardSignature, FileDown } from "lucide-react";
+import { ClipboardSignature, FileDown, Send } from "lucide-react";
 import apiClient from "../../services/api";
 import { apiErrorMessage } from "../../utils/api-error";
 import Button from "../ui/Button";
 import { toast } from "../ui/Toast";
 import PedirAssinaturaDialog from "../extrato/PedirAssinaturaDialog";
-import { fileNameFromDisposition } from "../extrato/extrato-data";
+import { deliveryMessage, fileNameFromDisposition, type DeliveryResult } from "../extrato/extrato-data";
 import { canAskCheckInForm, canUseCheckInForm, checkInFormLabel, type CheckInFormState } from "./ficha-data";
 
 interface FichaAcoesProps {
@@ -21,6 +21,7 @@ interface FichaAcoesProps {
 export default function FichaAcoes({ reservationId, status, checkInDate, checkOutDate }: FichaAcoesProps) {
   const [downloading, setDownloading] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState(false);
   const [form, setForm] = useState<CheckInFormState | null>(null);
   const available = canUseCheckInForm(status, checkInDate, checkOutDate);
   const canAsk = canAskCheckInForm(status, checkInDate, checkOutDate);
@@ -56,6 +57,20 @@ export default function FichaAcoes({ reservationId, status, checkInDate, checkOu
     }
   }
 
+  async function sendWhatsapp() {
+    setSending(true);
+    try {
+      const response = await apiClient.post<DeliveryResult>(`/api/reservations/${reservationId}/check-in-form/whatsapp`);
+      const message = deliveryMessage(response.data, "ficha");
+      if (message?.tone === "success") toast.success(message.text);
+      else if (message) toast.error(message.text);
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Não foi possível enviar a ficha."));
+    } finally {
+      setSending(false);
+    }
+  }
+
   if (!available) return null;
   // Depois do check-in, o que vale é o registro do balcão: "Dados mudaram" não se aplica mais.
   const label = status === "Confirmada" ? checkInFormLabel(form) : checkInFormLabel(form?.state === "stale" ? null : form);
@@ -66,6 +81,12 @@ export default function FichaAcoes({ reservationId, status, checkInDate, checkOu
         <FileDown aria-hidden="true" />
         <span className="max-[639px]:sr-only">{downloading ? "Gerando…" : "Baixar ficha"}</span>
       </Button>
+      {(form?.state === "signed" || form?.state === "declined" || status !== "Confirmada") && (
+        <Button size="sm" disabled={sending} onClick={() => void sendWhatsapp()} title="Manda a ficha em PDF para o WhatsApp do titular">
+          <Send aria-hidden="true" />
+          <span className="max-[639px]:sr-only">{sending ? "Enviando…" : "Enviar ficha pelo WhatsApp"}</span>
+        </Button>
+      )}
       {canAsk && (
         <Button size="sm" onClick={() => setAsking(true)} title={label ?? "O titular confere os dados e assina a ficha pelo celular"}>
           <ClipboardSignature aria-hidden="true" />

@@ -3,7 +3,9 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { validate } from "../../middlewares/validate.js";
 import { asyncHandler } from "../../utils/async-handler.js";
+import { resendSignatureLink, sendSignedInBackground } from "../signatures/delivery.js";
 import { sendSignatureLinkByWhatsapp } from "../stay-statement/delivery.service.js";
+import { sendCheckInFormByWhatsapp } from "./check-in-form.delivery.js";
 import { checkInFormFileName, renderCheckInFormPdf } from "./check-in-form.pdf.js";
 import {
   getCheckInFormState, loadCheckInFormForPdf, requestCheckInFormSignature, signCheckInFormByToken, viewCheckInFormByToken
@@ -12,6 +14,8 @@ import {
 export const checkInFormRouter = Router();
 
 const reservationParamSchema = z.object({ id: z.string().uuid() });
+
+const linkBodySchema = z.object({ url: z.string().trim().min(10).max(500) }).strict();
 
 // Ficha de entrada em PDF: qualquer perfil, a partir do dia da entrada.
 checkInFormRouter.get(
@@ -45,6 +49,24 @@ checkInFormRouter.get(
   validate({ params: reservationParamSchema }),
   asyncHandler(async (req, res) => {
     res.json(await getCheckInFormState(req.params.id));
+  })
+);
+
+// Reenvia pelo WhatsApp o link em aberto (o que o diálogo mostra). Resultado sempre 200 quando o link vale.
+checkInFormRouter.post(
+  "/reservations/:id/check-in-form/signature-link/whatsapp",
+  validate({ params: reservationParamSchema, body: linkBodySchema }),
+  asyncHandler(async (req, res) => {
+    res.json(await resendSignatureLink("check_in_form", req.user?.id ?? null, req.params.id, req.body.url));
+  })
+);
+
+// Ficha em PDF pelo WhatsApp do hotel: o resultado vem sempre com 200 (enviada, pulada ou falhou).
+checkInFormRouter.post(
+  "/reservations/:id/check-in-form/whatsapp",
+  validate({ params: reservationParamSchema }),
+  asyncHandler(async (req, res) => {
+    res.json(await sendCheckInFormByWhatsapp(req.user?.id ?? null, req.params.id));
   })
 );
 
@@ -82,5 +104,7 @@ publicCheckInFormRouter.post(
       userAgent: req.get("user-agent") ?? null
     });
     res.json({ signedAt: result.signedAt, holderName: result.holderName });
+    // Depois do COMMIT e da resposta: a ficha assinada vai para o WhatsApp do titular.
+    sendSignedInBackground("check_in_form", result.reservationId, () => sendCheckInFormByWhatsapp(null, result.reservationId));
   })
 );

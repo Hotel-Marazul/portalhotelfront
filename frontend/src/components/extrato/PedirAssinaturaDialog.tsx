@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Send } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import apiClient from "../../services/api";
 import { apiErrorMessage } from "../../utils/api-error";
@@ -52,6 +52,7 @@ export default function PedirAssinaturaDialog({ reservationId, kind = "statement
   const [request, setRequest] = useState<SignatureRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [signed, setSigned] = useState(false);
+  const [resending, setResending] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -80,6 +81,22 @@ export default function PedirAssinaturaDialog({ reservationId, kind = "statement
     }, 3000);
     return () => clearInterval(timer);
   }, [open, request, signed, reservationId, onSigned, texts.path]);
+
+  // Reenvia o mesmo link (o pendente) para o WhatsApp do cadastro.
+  async function resend() {
+    if (!request) return;
+    setResending(true);
+    try {
+      const response = await apiClient.post<DeliveryResult>(`/api/reservations/${reservationId}/${texts.path}/signature-link/whatsapp`, { url: request.url });
+      const message = deliveryMessage(response.data, "link");
+      if (message?.tone === "success") toast.success(message.text);
+      else if (message) toast.error(message.text);
+    } catch (reason) {
+      toast.error(apiErrorMessage(reason, "Não foi possível reenviar o link."));
+    } finally {
+      setResending(false);
+    }
+  }
 
   async function copy() {
     if (!request) return;
@@ -118,9 +135,14 @@ export default function PedirAssinaturaDialog({ reservationId, kind = "statement
               {request.whatsapp && request.whatsapp.status !== "sent" && (
                 <p className="m-0 text-center text-xs text-fg-2">{deliveryMessage(request.whatsapp, "link")?.text} Use o QR code.</p>
               )}
-              <Button size="sm" variant="outline" onClick={() => void copy()}>
-                <Copy aria-hidden="true" />Copiar link
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button size="sm" variant="outline" disabled={resending} onClick={() => void resend()}>
+                  <Send aria-hidden="true" />{resending ? "Enviando…" : "Reenviar link pelo WhatsApp"}
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => void copy()}>
+                  <Copy aria-hidden="true" />Copiar link
+                </Button>
+              </div>
               <p className="m-0 text-center text-xs text-fg-3">
                 {texts.hint}
               </p>

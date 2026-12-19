@@ -11,7 +11,8 @@ import {
   appendEvent, decodeSignaturePng, hashToken, inTransaction, LINK_INVALID_MESSAGE, publicAppUrl, SIGNATURE_LINK_HOURS,
   type Db
 } from "../signatures/common.js";
-import { formatCpf, HOTEL_INFO, loadStatementData } from "../stay-statement/statement.service.js";
+import { HOTEL_INFO } from "../stay-statement/hotel-info.js";
+import { formatCpf, loadStatementData } from "../stay-statement/statement.service.js";
 
 /** Vínculo do menor com o titular, como aparece na ficha. */
 const GUARDIAN_LABEL: Record<CompanionGuardian, string> = {

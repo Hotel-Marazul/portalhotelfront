@@ -43,11 +43,11 @@ export interface DeliveryResult {
 }
 
 /** Aviso curto para a recepção depois de um envio. */
-export function deliveryMessage(result: DeliveryResult | null | undefined, what: "extrato" | "link"): { tone: "success" | "warning"; text: string } | null {
+export function deliveryMessage(result: DeliveryResult | null | undefined, what: "extrato" | "link" | "ficha"): { tone: "success" | "warning"; text: string } | null {
   if (!result) return null;
-  const noun = what === "extrato" ? "Extrato" : "Link";
-  if (result.status === "sent") return { tone: "success", text: `${noun} enviado pelo WhatsApp.` };
-  return { tone: "warning", text: `${noun} não enviado pelo WhatsApp: ${result.reason ?? "tente de novo."}` };
+  const [noun, sent] = what === "extrato" ? ["Extrato", "enviado"] : what === "ficha" ? ["Ficha", "enviada"] : ["Link", "enviado"];
+  if (result.status === "sent") return { tone: "success", text: `${noun} ${sent} pelo WhatsApp.` };
+  return { tone: "warning", text: `${noun} não ${sent} pelo WhatsApp: ${result.reason ?? "tente de novo."}` };
 }
 
 /** Check-out com consumo sem termo válido: o backend responde 409 com este código. */

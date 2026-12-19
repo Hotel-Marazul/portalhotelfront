@@ -210,7 +210,7 @@ test("assinatura: a página não mostra documento de acompanhante e assinar grav
   assert.match(row.content_hash, /^[0-9a-f]{64}$/);
   assert.equal(row.token_hash, null);
   const events = (await pool.query<{ action: string; actor_type: string }>(
-    "SELECT action, actor_type FROM reservation_events WHERE reservation_id = $1 AND action LIKE 'check_in_form_%' ORDER BY created_at",
+    "SELECT action, actor_type FROM reservation_events WHERE reservation_id = $1 AND action LIKE 'check_in_form_%' AND action NOT LIKE '%whatsapp%' ORDER BY created_at",
     [reservationId]
   )).rows;
   assert.deepEqual(events.map((event) => event.action), ["check_in_form_signature_requested", "check_in_form_signed"]);

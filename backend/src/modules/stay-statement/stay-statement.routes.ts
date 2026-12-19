@@ -3,6 +3,7 @@ import { z } from "zod";
 import { validate } from "../../middlewares/validate.js";
 import { asyncHandler } from "../../utils/async-handler.js";
 import { renderStatementPdf, statementFileName } from "./statement.pdf.js";
+import { resendSignatureLink } from "../signatures/delivery.js";
 import { sendSignatureLinkByWhatsapp, sendStatementByWhatsapp } from "./delivery.service.js";
 import { getSignatureState, requestSignature, statementTermFor } from "./signature.service.js";
 import { assertStatementAvailable, loadStatementData } from "./statement.service.js";
@@ -35,6 +36,15 @@ stayStatementRouter.post(
     // Depois do commit: o link já vale pelo QR code mesmo se o WhatsApp falhar.
     const whatsapp = await sendSignatureLinkByWhatsapp(req.user?.id ?? null, req.params.id, request.url);
     res.status(201).json({ url: request.url, expiresAt: request.expiresAt, whatsapp });
+  })
+);
+
+// Reenvia pelo WhatsApp o link em aberto (o que o diálogo mostra).
+stayStatementRouter.post(
+  "/reservations/:id/statement/signature-link/whatsapp",
+  validate({ params: reservationParamSchema, body: z.object({ url: z.string().trim().min(10).max(500) }).strict() }),
+  asyncHandler(async (req, res) => {
+    res.json(await resendSignatureLink("statement", req.user?.id ?? null, req.params.id, req.body.url));
   })
 );
 

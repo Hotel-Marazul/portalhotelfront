@@ -113,7 +113,7 @@ export default function AssinarPage() {
             </div>
             <h1 className="m-0 mb-2.5 text-xl font-bold">Assinatura registrada</h1>
             <p className="m-0 mb-3 text-[#5f6b70]">
-              Obrigado, {firstName(state.result.holderName)}. Quando a recepção concluir o check-out, você recebe o extrato final com a assinatura no seu WhatsApp.
+              Obrigado, {firstName(state.result.holderName)}. Você recebe agora o extrato assinado no seu WhatsApp, e o extrato final quando a recepção concluir o check-out.
             </p>
             {state.result.balanceDue > 0 && (
               <div className="inline-flex items-center gap-1.5 rounded-[10px] bg-[#f3f6f8] px-3 py-2 text-[13px]">

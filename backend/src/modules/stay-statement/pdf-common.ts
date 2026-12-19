@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import PDFDocument from "pdfkit";
 import { env } from "../../config/env.js";
-import { HOTEL_INFO } from "./statement.service.js";
+import { HOTEL_INFO } from "./hotel-info.js";
 
 /** Peças comuns aos PDFs do hotel (extrato e ficha de entrada): fonte, cores, cabeçalho e rodapé. */
 

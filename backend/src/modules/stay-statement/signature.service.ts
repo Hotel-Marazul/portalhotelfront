@@ -217,6 +217,7 @@ export async function signByToken(token: string, signature: string, signer: { ip
       nextState: { signatureId: row.id, consumptionsTotal: data.consumptionsTotal, contentHash }
     });
     return {
+      reservationId: row.reservation_id,
       signedAt: signed.rows[0].signed_at.toISOString(),
       holderName: data.holder.name,
       holderCpf: data.holder.cpf,

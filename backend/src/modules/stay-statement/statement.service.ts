@@ -6,11 +6,7 @@ import { getReservationDetailsByIds } from "../reservations/reservations.routes.
 /** Situações em que o extrato existe: hóspede em casa ou estadia encerrada. */
 export const STATEMENT_STATUSES = ["EmAndamento", "Concluída"];
 
-export const HOTEL_INFO = {
-  name: "Hotel Marazul",
-  address: "Avenida Aimoré, 250 · Curumim, Capão da Canoa — RS",
-  phone: "(51) 9 8218-0262"
-};
+export { HOTEL_INFO } from "./hotel-info.js";
 
 export type StatementTerm =
   | { kind: "none" }

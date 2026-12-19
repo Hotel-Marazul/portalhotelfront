@@ -3,6 +3,8 @@ import rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { validate } from "../../middlewares/validate.js";
 import { asyncHandler } from "../../utils/async-handler.js";
+import { sendSignedInBackground } from "../signatures/delivery.js";
+import { sendStatementByWhatsapp } from "./delivery.service.js";
 import { signByToken, viewByToken } from "./signature.service.js";
 
 /**
@@ -38,6 +40,9 @@ publicSignatureRouter.post(
       ip: req.ip ?? null,
       userAgent: req.get("user-agent") ?? null
     });
-    res.json(result);
+    const { reservationId, ...answer } = result;
+    res.json(answer);
+    // Depois do COMMIT e da resposta: o extrato com o termo assinado vai para o WhatsApp do hóspede.
+    sendSignedInBackground("statement", reservationId, () => sendStatementByWhatsapp(null, reservationId));
   })
 );
