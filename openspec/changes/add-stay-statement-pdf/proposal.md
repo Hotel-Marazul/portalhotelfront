@@ -1,55 +1,71 @@
 ## Why
 
-O hóspede não tem como conferir a conta antes do check-out. A recepção só consegue mostrar a tela do portal ou ditar os valores. O hotel ainda não tem impressora, então o jeito de entregar a conta é por e-mail, ou por um PDF que a recepção baixa e encaminha.
+No check-out, o hóspede confere os consumos, assina embaixo que os reconhece e paga. Hoje isso é feito no papel, e o hotel ainda não tem impressora. O portal já sabe tudo o que entra nessa conta (diárias, consumos e pagamentos), mas não gera documento, não colhe assinatura e não entrega nada ao hóspede.
 
 ## What Changes
 
-- **Extrato da estadia:** um PDF de um quarto (uma reserva) com:
+- **Extrato da estadia em PDF.** Cobre um quarto (uma reserva) e traz:
   - cabeçalho do hotel;
-  - hóspede principal e acompanhantes (só os nomes);
-  - quarto e categoria;
-  - entrada, saída e número de noites;
-  - valor das diárias;
-  - cada consumo não cancelado: data, item, quantidade, preço e valor;
-  - cada pagamento;
-  - no fim, diárias + consumos − pagamentos = saldo, o mesmo número da aba Pagamentos.
-- **Baixar PDF:** um botão na reserva aberta gera e baixa o extrato. Serve para encaminhar pelo WhatsApp e, no futuro, para imprimir.
-- **Enviar por e-mail:** outro botão abre um diálogo com o e-mail do cadastro do cliente já preenchido. A recepção pode trocar o endereço só para aquele envio. O e-mail sai da conta Gmail do hotel (marazulhotel@gmail.com), por SMTP, com o PDF anexado.
-  - Cada envio entra no histórico da reserva, com quem enviou e para qual endereço.
-  - Baixar o PDF não fica registrado.
-- **Quando:** só com a reserva Hospedada (`EmAndamento`) ou Concluída. Pendente, Confirmada e Cancelada recusam, a mesma regra do lançamento de consumo.
-- **Quem:** Recepção, Gerente e Administrador.
-- **Sem SMTP configurado:** o envio responde com um aviso claro e baixar continua funcionando.
+  - titular com o **CPF completo** e nome dos acompanhantes;
+  - quarto, categoria, entrada, saída e noites;
+  - diárias, cada consumo não cancelado e cada pagamento;
+  - no fim, diárias + consumos − pagamentos = saldo, o mesmo número da aba Pagamentos;
+  - quando há consumo, o **termo de reconhecimento de consumos**, com a assinatura do hóspede, a marca "não assinado: motivo" ou uma linha em branco para assinar no papel.
+
+  O botão **"Baixar PDF"** aparece na reserva Hospedada (`EmAndamento`) ou Concluída.
+- **Assinatura pelo celular do hóspede.** Na reserva hospedada com consumo, a recepção clica em **"Pedir assinatura"**. O portal cria um link de uso único, mostra o QR code na tela e manda o link pelo WhatsApp do hotel, quando ele está ligado.
+  - O hóspede abre `/assinar/…` sem login, confere quarto, datas, consumos, conta e o termo (com nome e CPF), assina com o dedo e confirma.
+  - A recepção vê "Assinado" na hora.
+  - O link vence em 24 h e deixa de valer quando é usado, quando um consumo é lançado ou cancelado depois do pedido, quando a reserva sai de Hospedada ou quando a recepção pede um link novo.
+  - Junto com a assinatura ficam guardados: data e hora, IP e aparelho, total assinado e o hash do conteúdo conferido.
+- **Check-out com consumo exige o termo.** Para concluir uma reserva com consumo, é preciso ter a assinatura válida (que bate com os consumos de agora) ou a marcação "hóspede não assinou" com o motivo, feita na hora do check-out.
+  - Sem consumo, o check-out segue como hoje.
+  - A troca de quarto (dividir estadia) não passa por essa regra.
+- **PDF automático no check-out.** Depois de concluir, o portal manda o extrato final, com a assinatura, pelo WhatsApp do hotel para o telefone do cadastro.
+  - Se o WhatsApp estiver desligado, o cliente não tiver telefone ou a Evolution falhar, o check-out não trava: a tela avisa.
+  - O botão **"Enviar pelo WhatsApp"** manda de novo a qualquer momento.
+- **Mensagens do sistema no WhatsApp.** O link e o PDF entram na conversa do hóspede como mensagens automáticas. Elas não tiram a conversa de "aguardando" e não contam como resposta da recepção.
+- **Quem usa:** Recepção, Gerente e Administrador. Tudo entra no histórico da reserva: pedido de assinatura, assinatura, não assinou e envio do extrato.
 
 Fora do escopo:
-- extrato do grupo inteiro (reserva com vários quartos): cada quarto tem o seu;
-- envio automático no check-out;
-- nota fiscal ou recibo com valor fiscal;
-- botão de imprimir direto;
-- modelos de e-mail editáveis;
-- anexar comprovantes;
-- CPF ou documento de acompanhantes e menores no PDF.
+- e-mail;
+- extrato do grupo inteiro (cada quarto tem o seu);
+- nota fiscal;
+- assinatura com certificado digital;
+- link mandado sem a recepção pedir;
+- CPF ou documento dos acompanhantes.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `stay-statement`: geração do extrato da estadia em PDF e envio por e-mail ao hóspede.
+- `stay-statement`: extrato da estadia em PDF, assinatura do termo de consumos pelo celular do hóspede, exigência do termo no check-out com consumo e entrega do extrato pelo WhatsApp.
 
 ### Modified Capabilities
 
-(nenhuma)
+(nenhuma; `guest-consumptions` e as transições de reserva ainda não têm spec arquivada em `openspec/specs/`)
 
 ## Impact
 
+- **Banco:**
+  - tabela nova `stay_statement_signatures`;
+  - origem nova `system` em `whatsapp_messages.origin`.
 - **Backend:**
-  - módulo novo `modules/stay-statement` (montagem dos dados, PDF e envio);
-  - rotas `GET /api/reservations/:id/statement.pdf` e `POST /api/reservations/:id/statement/email`;
-  - dependências novas: `pdfkit` e `nodemailer`;
-  - `config/env.ts` ganha as variáveis `SMTP_*`, todas opcionais.
-- **Frontend:** reserva aberta (`ReservationDrawer.tsx`), com os botões "Baixar PDF" e "Enviar por e-mail" e o diálogo de envio. O Histórico da reserva ganha o rótulo da ação nova.
-- **Banco:** nenhuma tabela nova. O envio vai para `reservation_events` com a ação `statement_emailed`.
+  - módulo novo `modules/stay-statement` (dados, PDF, assinatura, envio);
+  - rotas autenticadas em `/api/reservations/:id/statement*`;
+  - rotas públicas em `/api/public/statement-signature/*`, montadas antes do login, com limitador próprio;
+  - `POST /reservations/:id/transitions` ganha a exigência do termo e o campo `consumptionsSignatureWaiver`;
+  - `EvolutionClient` ganha o envio de documento;
+  - a ingestão do WhatsApp preserva a marca automática da mensagem pendente;
+  - dependências `pdfkit` e `@types/pdfkit`.
+- **Frontend:**
+  - página pública `app/assinar/[token]`;
+  - na reserva aberta, os botões "Baixar PDF", "Pedir assinatura" e "Enviar pelo WhatsApp";
+  - o check-out com consumo abre o diálogo do termo (Hoje, Reservas e Dashboard);
+  - dependência `qrcode.react`.
 - **Produção:**
-  - variáveis novas no `docker-compose.prod.yaml` e no `.env` da VPS: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` (senha de app do Google) e `SMTP_FROM`;
-  - saída da VPS para `smtp.gmail.com:465`.
+  - `APP_PUBLIC_URL` no Compose (padrão `https://app.${DOMAIN}`);
+  - `/assinar*` no redirecionamento do domínio raiz no Caddy;
+  - a imagem do backend leva `assets/` (logo do PDF);
+  - sem DNS novo.
 - **Agents:** não muda.
