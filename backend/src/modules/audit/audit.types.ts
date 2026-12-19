@@ -21,7 +21,8 @@ export const AUDIT_ACTIONS = [
   "consumption_item_changed",
   "client_updated",
   "whatsapp_automatic_reply_added",
-  "whatsapp_automatic_reply_removed"
+  "whatsapp_automatic_reply_removed",
+  "hotel_rules_changed"
 ] as const;
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
@@ -69,6 +70,7 @@ export type AuditEvent =
       target: { type: "pricing_rule"; id: string };
       details: { label: string; changes: Record<string, Change<PriceValue>> };
     }
+  | { action: "hotel_rules_changed"; target: null; details: { before: string[]; after: string[] } }
   | {
       action: "whatsapp_automatic_reply_added" | "whatsapp_automatic_reply_removed";
       target: { type: "whatsapp_automatic_reply"; id: string };

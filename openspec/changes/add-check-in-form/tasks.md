@@ -1,6 +1,6 @@
 ## 1. Regras do hotel
 
-- [ ] 1.1 Regras editáveis pelo gerente.
+- [x] 1.1 Regras editáveis pelo gerente.
   - Banco: `hotel_settings` com as três regras iniciais; ação `hotel_rules_changed` no `audit_events`.
   - Backend: `GET /api/hotel-rules` (todos) e `PUT` (`admin`, `platform_admin`), com auditoria na mesma transação.
   - Frontend: botão "Regras do hotel" em Tarifas, painel com uma regra por campo; rótulo da ação no Histórico do Administrador.

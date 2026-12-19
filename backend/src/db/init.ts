@@ -11,6 +11,7 @@ import { migrateUserAdministrationSchema } from "./user-administration-schema.js
 import { migrateAuditEventsSchema } from "./audit-events-schema.js";
 import { migrateFinanceSchema } from "./finance-schema.js";
 import { migrateConsumptionsSchema } from "./consumptions-schema.js";
+import { migrateHotelSettingsSchema } from "./hotel-settings-schema.js";
 import { migrateStayStatementSchema } from "./stay-statement-schema.js";
 import { migrateManagementGoalsSchema } from "./management-goals-schema.js";
 
@@ -907,6 +908,7 @@ export async function initializeDatabase() {
   await migrateFinanceSchema();
   await migrateConsumptionsSchema();
   await migrateStayStatementSchema();
+  await migrateHotelSettingsSchema();
   await migrateReservationPricingSchema();
   await migrateSeasonalPricingSchema();
   await migrateRatePlansSchema();

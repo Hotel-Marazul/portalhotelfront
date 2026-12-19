@@ -85,6 +85,7 @@ export const AUDIT_ACTION_LABELS = {
   client_updated: "Hóspede alterado",
   whatsapp_automatic_reply_added: "Mensagem automática cadastrada",
   whatsapp_automatic_reply_removed: "Mensagem automática removida",
+  hotel_rules_changed: "Regras do hotel alteradas",
 } as const;
 
 export type AuditAction = keyof typeof AUDIT_ACTION_LABELS;
@@ -200,6 +201,16 @@ const LOGIN_REASONS: Record<string, string> = {
 };
 
 /** Uma linha em português com o alvo e o antes e depois do que mudou. */
+/** "+ Silêncio depois das 22h. · − Não aceitamos animais de estimação." */
+function describeRulesChange(before: unknown, after: unknown): string {
+  const list = (value: unknown) => (Array.isArray(value) ? value.filter((rule): rule is string => typeof rule === "string") : []);
+  const previous = list(before);
+  const next = list(after);
+  const added = next.filter((rule) => !previous.includes(rule)).map((rule) => `+ ${rule}`);
+  const removed = previous.filter((rule) => !next.includes(rule)).map((rule) => `− ${rule}`);
+  return [...added, ...removed].join(" · ") || "Ordem das regras alterada";
+}
+
 export function describeAuditEvent(event: AuditEventDto): string {
   const details = event.details ?? {};
   const targetName = event.target?.name ?? (typeof details.email === "string" ? details.email : "");
@@ -245,6 +256,8 @@ export function describeAuditEvent(event: AuditEventDto): string {
     case "whatsapp_automatic_reply_added":
     case "whatsapp_automatic_reply_removed":
       return typeof details.preview === "string" ? `“${details.preview}”` : "";
+    case "hotel_rules_changed":
+      return describeRulesChange(details.before, details.after);
     default:
       return "";
   }

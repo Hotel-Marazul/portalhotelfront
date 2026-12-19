@@ -1,13 +1,14 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Archive, CupSoda, Plus } from "lucide-react";
+import { Archive, CupSoda, Plus, ScrollText } from "lucide-react";
 import { useCachedFetch } from "../../hooks/useCachedFetch";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import type { Category, Room } from "../../utils/models";
 import { formatReservationCalendarDate } from "../../utils/reservation";
 import InactiveRecordsSheet from "../../components/cadastros/InactiveRecordsSheet";
 import ConsumptionItemsSheet from "../../components/consumos/ConsumptionItemsSheet";
+import HotelRulesSheet from "../../components/regras/HotelRulesSheet";
 import RatePlans from "../../components/categorias/RatePlans";
 import CategoriaSheet from "../../components/categorias/CategoriaSheet";
 import HospedesAdicionais from "../../components/categorias/HospedesAdicionais";
@@ -45,6 +46,7 @@ export default function CategoriasPage() {
   const [ruleSheet, setRuleSheet] = useState<RuleSheetState>({ open: false, rule: null });
   const [inactiveOpen, setInactiveOpen] = useState(false);
   const [itemsOpen, setItemsOpen] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const today = formatReservationCalendarDate(new Date());
 
   const categoriesState = indicatorState(categories);
@@ -71,6 +73,10 @@ export default function CategoriasPage() {
             <Button variant="outline" onClick={() => setItemsOpen(true)}>
               <CupSoda aria-hidden="true" />
               Itens de consumo
+            </Button>
+            <Button variant="outline" onClick={() => setRulesOpen(true)}>
+              <ScrollText aria-hidden="true" />
+              Regras do hotel
             </Button>
             <Button variant="outline" onClick={() => setInactiveOpen(true)}>
               <Archive aria-hidden="true" />
@@ -152,6 +158,7 @@ export default function CategoriasPage() {
       )}
 
       {canEdit && <ConsumptionItemsSheet open={itemsOpen} onOpenChange={setItemsOpen} />}
+      {canEdit && <HotelRulesSheet open={rulesOpen} onOpenChange={setRulesOpen} />}
 
       {canEdit && (
         <RegraSheet

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lastAccessLabel, sortUsers, validatePasswordChange, validateUserForm } from '../src/components/usuarios/usuarios-data.ts';
+import { describeAuditEvent, lastAccessLabel, sortUsers, validatePasswordChange, validateUserForm } from '../src/components/usuarios/usuarios-data.ts';
 
 test('troca de senha: atual, 12 caracteres, diferente e confirmada', () => {
   assert.equal(validatePasswordChange('', 'nova-senha-123', 'nova-senha-123'), 'Digite a senha atual.');
@@ -43,4 +43,11 @@ test('histórico em português, com antes e depois', async () => {
   assert.equal(summarizeUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'), 'Chrome · Windows');
   assert.equal(summarizeUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'), 'Safari · iPhone');
   assert.deepEqual(periodRange(7, new Date(2026, 10, 19)), { from: '2026-11-13', to: '2026-11-19' });
+});
+
+test('hotel rules change lists added and removed rules', () => {
+  const event = { id: 'e', occurredAt: '', action: 'hotel_rules_changed', actor: null, target: null, ip: null, userAgent: null,
+    details: { before: ['Sem animais.', 'Check-out até 12h.'], after: ['Check-out até 12h.', 'Silêncio depois das 22h.'] } };
+  assert.equal(describeAuditEvent(event), '+ Silêncio depois das 22h. · − Sem animais.');
+  assert.equal(describeAuditEvent({ ...event, details: { before: ['A b c', 'D e f'], after: ['D e f', 'A b c'] } }), 'Ordem das regras alterada');
 });

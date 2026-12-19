@@ -68,6 +68,8 @@ function protectedRoutes(id: string): Route[] {
     { method: "GET", path: `/reservations/${id}/statement.pdf` },
     { method: "POST", path: `/reservations/${id}/statement/signature-requests` },
     { method: "GET", path: `/reservations/${id}/statement/signature` },
+    { method: "GET", path: "/hotel-rules" },
+    { method: "PUT", path: "/hotel-rules" },
     { method: "POST", path: `/reservations/${id}/statement/whatsapp` },
     ...platformAdminOnlyRoutes(id)
   ];
@@ -116,6 +118,7 @@ function adminOnlyRoutes(id: string): Route[] {
     { method: "GET", path: "/reservations/revenue-summary" },
     { method: "POST", path: "/consumption-items" },
     { method: "PUT", path: `/consumption-items/${id}` },
+    { method: "PUT", path: "/hotel-rules" },
     { method: "POST", path: `/consumption-items/${id}/deactivate` },
     { method: "POST", path: `/consumption-items/${id}/reactivate` },
     { method: "GET", path: "/whatsapp/configuration" },
