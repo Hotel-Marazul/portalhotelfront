@@ -11,7 +11,7 @@ import { displayName, useCurrentUser } from "../../hooks/useCurrentUser";
 import { formatHotelDateTime, greetingFor, useHotelNow } from "../../hooks/useHotelNow";
 import type { ReservationDto, ReservationsResponse } from "../../types/reservations";
 import type { QueueResponse } from "../../types/whatsapp";
-import { apiErrorMessage } from "../../utils/api-error";
+import { apiErrorMessage, roomOccupiedMessage } from "../../utils/api-error";
 import { formatCurrency } from "../../utils/format";
 import { addReservationCalendarDays, formatReservationCalendarDate } from "../../utils/reservation";
 import { CommandBarTrigger } from "../../components/command/CommandBar";
@@ -59,6 +59,7 @@ export default function TodayPage() {
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [checkoutWithBalance, setCheckoutWithBalance] = useState<{ reservation: ReservationDto; balance: number } | null>(null);
+  const [occupiedCheckIn, setOccupiedCheckIn] = useState<{ reservation: ReservationDto; version: number; message: string } | null>(null);
 
   const arrivalList = movementList(arrivals);
   // Partes de divisão entram pela troca da original, não como chegada; ficam à parte para a linha da saída.
@@ -99,14 +100,22 @@ export default function TodayPage() {
     rooms.refetch();
   };
 
-  async function transition(reservation: ReservationDto, targetStatus: "EmAndamento" | "Concluída", version = reservation.version) {
+  async function transition(reservation: ReservationDto, targetStatus: "EmAndamento" | "Concluída", version = reservation.version, confirmOccupiedRoom = false) {
     const name = reservation.client?.fullName ?? reservation.client?.name ?? "hóspede";
     setBusyId(reservation.id);
     try {
-      await apiClient.post(`/api/reservations/${reservation.id}/transitions`, { targetStatus, version, idempotencyKey: crypto.randomUUID() });
+      await apiClient.post(`/api/reservations/${reservation.id}/transitions`, {
+        targetStatus, version, idempotencyKey: crypto.randomUUID(), ...(confirmOccupiedRoom ? { confirmOccupiedRoom: true } : {})
+      });
       toast.success(targetStatus === "EmAndamento" ? `Check-in de ${name} feito.` : `Check-out de ${name} feito.`);
       refreshMovement();
     } catch (error) {
+      // Hóspede anterior ainda no quarto: pergunta antes de iniciar.
+      const occupied = targetStatus === "EmAndamento" && !confirmOccupiedRoom ? roomOccupiedMessage(error) : null;
+      if (occupied) {
+        setOccupiedCheckIn({ reservation, version, message: occupied });
+        return;
+      }
       const message = apiErrorMessage(error, targetStatus === "EmAndamento" ? "Não foi possível fazer o check-in." : "Não foi possível fazer o check-out.");
       toast.error(message);
       // Falta dado de acompanhante: abre a reserva na aba onde ele se completa.
@@ -198,6 +207,20 @@ export default function TodayPage() {
           if (!checkoutWithBalance) return;
           const { reservation } = checkoutWithBalance;
           void transition(reservation, "Concluída", reservation.version).finally(() => setCheckoutWithBalance(null));
+        }}
+      />
+
+      <ConfirmDialog
+        open={!!occupiedCheckIn}
+        onOpenChange={(open) => { if (!open) setOccupiedCheckIn(null); }}
+        title="Quarto ainda ocupado"
+        description={`${occupiedCheckIn?.message ?? ""} Confira se o quarto já está livre antes de iniciar a hospedagem.`}
+        confirmLabel="Iniciar mesmo assim"
+        busy={!!occupiedCheckIn && busyId === occupiedCheckIn.reservation.id}
+        onConfirm={() => {
+          if (!occupiedCheckIn) return;
+          const { reservation, version } = occupiedCheckIn;
+          void transition(reservation, "EmAndamento", version, true).finally(() => setOccupiedCheckIn(null));
         }}
       />
     </div>

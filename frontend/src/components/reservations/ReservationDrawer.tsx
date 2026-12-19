@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Pencil, Split } from "lucide-react";
 import apiClient from "../../services/api";
 import type { GuestForm, PricingRule, ReservationDto, ReservationPaymentDto, ReservationStatus } from "../../types/reservations";
-import { apiErrorMessage } from "../../utils/api-error";
+import { apiErrorMessage, roomOccupiedMessage } from "../../utils/api-error";
 import { calculateNights, formatCurrency, formatNights, formatStayPeriod } from "../../utils/format";
 import { getIdempotencyAttempt, type IdempotencyAttempt } from "../../utils/idempotency";
 import { formatReservationPickerDate, parseReservationPickerDate } from "../../utils/reservation";
@@ -53,7 +53,7 @@ interface ReservationDrawerProps {
   mode: "view" | "edit";
   onClose: () => void;
   onSave: (reservation: ReservationDto) => void;
-  onStatusChange: (reservationId: string, status: ReservationStatus) => Promise<void>;
+  onStatusChange: (reservationId: string, status: ReservationStatus, options?: { confirmOccupiedRoom?: boolean }) => Promise<void>;
   /** Abre direto nos acompanhantes, em edição (check-in barrado por falta de dados). */
   initialTab?: "hospedes";
 }
@@ -124,6 +124,7 @@ export default function ReservationDrawer({
   const [statusLoading, setStatusLoading] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [concludeBalance, setConcludeBalance] = useState<number | null>(null);
+  const [occupiedWarning, setOccupiedWarning] = useState<string | null>(null);
   const statusSubmittingRef = useRef(false);
 
   const reservationId = reservation?.id ?? null;
@@ -352,18 +353,26 @@ export default function ReservationDrawer({
     }
   };
 
-  const handleStatusChange = async (newStatus: ReservationStatus) => {
+  const handleStatusChange = async (newStatus: ReservationStatus, options?: { confirmOccupiedRoom?: boolean }) => {
     if (statusSubmittingRef.current) return;
     setStatusLoading(true);
     statusSubmittingRef.current = true;
     setError(null);
     try {
-      await onStatusChange(reservation.id, newStatus);
+      await onStatusChange(reservation.id, newStatus, options);
       setConfirmCancel(false);
       setConcludeBalance(null);
+      setOccupiedWarning(null);
     } catch (err) {
       setConfirmCancel(false);
       setConcludeBalance(null);
+      setOccupiedWarning(null);
+      // Hóspede anterior ainda no quarto: pergunta antes de iniciar.
+      const occupied = newStatus === "EmAndamento" ? roomOccupiedMessage(err) : null;
+      if (occupied) {
+        setOccupiedWarning(occupied);
+        return;
+      }
       const message = apiErrorMessage(err, "Erro ao alterar status");
       setError(message);
       // Falta dado de acompanhante: abre a aba onde ele se completa.
@@ -699,6 +708,16 @@ export default function ReservationDrawer({
         confirmLabel="Concluir hospedagem"
         busy={statusLoading}
         onConfirm={() => void handleStatusChange("Concluída")}
+      />
+
+      <ConfirmDialog
+        open={occupiedWarning !== null}
+        onOpenChange={(next) => { if (!next) setOccupiedWarning(null); }}
+        title="Quarto ainda ocupado"
+        description={`${occupiedWarning ?? ""} Confira se o quarto já está livre antes de iniciar a hospedagem.`}
+        confirmLabel="Iniciar mesmo assim"
+        busy={statusLoading}
+        onConfirm={() => void handleStatusChange("EmAndamento", { confirmOccupiedRoom: true })}
       />
     </>
   );

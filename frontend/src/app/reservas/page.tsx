@@ -335,7 +335,7 @@ function ReservationsPageContent() {
           setViewing(updated);
           if (agendaPeriod) void loadAgendaReservations(agendaFetchRange(agendaPeriod.start, agendaPeriod.days));
         }}
-        onStatusChange={async (id, status) => {
+        onStatusChange={async (id, status, options) => {
           if (statusSubmittingRef.current) return;
           statusSubmittingRef.current = true;
           try {
@@ -350,7 +350,8 @@ function ReservationsPageContent() {
               targetStatus,
               version: r.version,
               idempotencyKey: attempt.key,
-              ...(targetStatus === "Cancelada" ? { reason: "Cancelamento confirmado pela operação." } : {})
+              ...(targetStatus === "Cancelada" ? { reason: "Cancelamento confirmado pela operação." } : {}),
+              ...(options?.confirmOccupiedRoom ? { confirmOccupiedRoom: true } : {})
             });
             setStatusAttempt(null);
             setViewing(response.data);

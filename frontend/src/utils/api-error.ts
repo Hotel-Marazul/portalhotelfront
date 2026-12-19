@@ -16,6 +16,17 @@ export function classifyApiError(error: unknown): ApiErrorKind {
   return error.response ? "unknown" : "network";
 }
 
+/**
+ * Check-in num quarto onde a hospedagem anterior ainda não fez check-out: o backend
+ * devolve 409 com details.code ROOM_OCCUPIED. Retorna a mensagem do aviso, ou null.
+ */
+export function roomOccupiedMessage(error: unknown): string | null {
+  if (!isAxiosError(error) || error.response?.status !== 409) return null;
+  const data = error.response.data as { message?: unknown; details?: { code?: unknown } } | undefined;
+  if (data?.details?.code !== "ROOM_OCCUPIED") return null;
+  return typeof data.message === "string" && data.message.trim() ? data.message : "O quarto ainda está ocupado.";
+}
+
 export function apiErrorMessage(error: unknown, fallback: string): string {
   const kind = classifyApiError(error);
   if (kind === "authentication") return "Sua sessão expirou. Faça login novamente.";
