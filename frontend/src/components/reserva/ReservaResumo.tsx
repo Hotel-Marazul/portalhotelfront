@@ -4,6 +4,7 @@ import RatePlanSelect, { type RatePlanSelection } from "../categorias/RatePlanSe
 import { formatReservationPickerDate } from "../../utils/reservation";
 import { useState, type ReactNode } from "react";
 import GuestFichaSheet from "../hospedes/GuestFichaSheet";
+import { useOpenClientWhatsapp } from "../whatsapp/useOpenClientWhatsapp";
 import type { AdditionalGuestChargeDto, ReservationDto, ReservationPricingDto } from "../../types/reservations";
 import { calculateNights, formatCurrency, formatNights, formatStayPeriod } from "../../utils/format";
 import Button from "../ui/Button";
@@ -105,6 +106,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 export default function ReservaResumo({ reservation, pricing, additionalGuests = [], edit }: Props) {
   const [fichaOpen, setFichaOpen] = useState(false);
+  const whatsapp = useOpenClientWhatsapp();
   const room = reservation.room;
   const roomText = room ? [room.displayNumber ?? (room.number !== undefined ? String(room.number) : room.name), room.type].filter(Boolean) : [];
   const total = pricing?.totalPrice ?? reservation.totalPrice;
@@ -215,9 +217,15 @@ export default function ReservaResumo({ reservation, pricing, additionalGuests =
             {cpf && <span className="text-xs text-fg-3">CPF <span className="font-mono">{cpf}</span></span>}
           </span>
           {reservation.clientId && (
-            <button type="button" onClick={() => setFichaOpen(true)} className="shrink-0 cursor-pointer border-0 bg-transparent p-0 text-[13px] text-accent hover:underline">
-              Ver ficha
-            </button>
+            <span className="flex shrink-0 items-center gap-3">
+              <button type="button" disabled={whatsapp.busy} onClick={() => void whatsapp.open(reservation.clientId)}
+                className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-accent hover:underline disabled:cursor-wait disabled:opacity-60">
+                WhatsApp
+              </button>
+              <button type="button" onClick={() => setFichaOpen(true)} className="cursor-pointer border-0 bg-transparent p-0 text-[13px] text-accent hover:underline">
+                Ver ficha
+              </button>
+            </span>
           )}
         </div>
       </section>

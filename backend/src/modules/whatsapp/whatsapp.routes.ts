@@ -36,6 +36,7 @@ import { auditActor } from "../audit/audit.service.js";
 import { requestConversationReanalysis } from "./triage.worker.js";
 import { HistorySyncBusyError, runHistorySync } from "./history-sync.service.js";
 import { createEvolutionClient, EvolutionError } from "./evolution-client.js";
+import { openClientConversation } from "./system-sender.js";
 import { contentDispositionFor, mediaContentSecurityPolicy, parseByteRange, servedContentType } from "./media.js";
 import { enqueueMissingMedia, fetchMediaNow, getMediaInfo, readMediaBytes, retryFailedMedia } from "./media.service.js";
 import {
@@ -293,6 +294,18 @@ whatsappRouter.get(
   "/queue/count",
   asyncHandler(async (_req, res) => {
     res.json({ waiting: await getQueueCount() });
+  })
+);
+
+// POST porque pode criar contato e conversa vazios; não envia mensagem.
+whatsappRouter.post(
+  "/clients/:id/conversation",
+  validate({ params: whatsappContactIdSchema }),
+  asyncHandler(async (req, res) => {
+    const result = await openClientConversation(req.params.id, req.user!.id);
+    if (result.status === "client_not_found") throw new HttpError(404, "Cliente não encontrado.");
+    if (result.status === "no_phone") throw new HttpError(422, "O cliente não tem telefone válido no cadastro.");
+    res.json({ conversationId: result.conversationId });
   })
 );
 

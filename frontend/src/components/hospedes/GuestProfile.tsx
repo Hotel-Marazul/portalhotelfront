@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, CalendarPlus, Pencil } from "lucide-react";
+import { Archive, CalendarPlus, MessageCircle, Pencil } from "lucide-react";
+import { useOpenClientWhatsapp } from "../whatsapp/useOpenClientWhatsapp";
 import { useCurrentUser } from "../../hooks/useCurrentUser";
 import { apiErrorMessage } from "../../utils/api-error";
 import type { ReservationStatus } from "../../types/reservations";
@@ -60,6 +61,7 @@ export default function GuestProfile({ client, today, onEdit, onNewReservation, 
   const { user } = useCurrentUser();
   const canDeactivate = canManage(user?.role);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const whatsapp = useOpenClientWhatsapp();
   const [deactivating, setDeactivating] = useState(false);
 
   async function handleDeactivate() {
@@ -95,6 +97,12 @@ export default function GuestProfile({ client, today, onEdit, onNewReservation, 
           <Pencil aria-hidden="true" />
           Editar
         </Button>
+        {client.fone && (
+          <Button variant="outline" size="sm" className="w-8 px-0" aria-label="Chamar no WhatsApp" title="Chamar no WhatsApp"
+            disabled={whatsapp.busy} onClick={() => void whatsapp.open(client.id)}>
+            <MessageCircle aria-hidden="true" />
+          </Button>
+        )}
         {canDeactivate && (
           // Só ícone: com três botões, o rótulo não cabe na ficha de 340px.
           <Button variant="outline" size="sm" className="w-8 px-0" aria-label="Desativar hóspede" title="Desativar hóspede" onClick={() => setConfirmOpen(true)}>

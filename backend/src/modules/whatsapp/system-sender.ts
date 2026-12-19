@@ -4,6 +4,7 @@ import { env } from "../../config/env.js";
 import { pool, query } from "../../db/client.js";
 import { createEvolutionClient, EvolutionError } from "./evolution-client.js";
 import { ensureConversation } from "./ingestion.service.js";
+import { phoneVariants } from "./phone.js";
 
 /**
  * Mensagens do sistema (link de assinatura, extrato) para o telefone do cliente.
@@ -34,12 +35,14 @@ type Payload =
   | { kind: "document"; caption: string; fileName: string; base64: string };
 
 async function resolveContact(client: PoolClient, recipient: Recipient & { phoneE164: string }) {
+  // Com e sem o nono dígito: o contato pode ter chegado pela Evolution no formato antigo.
+  const variants = phoneVariants(recipient.phoneE164);
   const known = await client.query<{ id: string; phone_e164: string | null; remote_jid: string }>(
     `SELECT id, phone_e164, remote_jid FROM whatsapp_contacts
-     WHERE client_id = $1 OR phone_e164 = $2
+     WHERE client_id = $1 OR phone_e164 = ANY($2::text[])
      ORDER BY (client_id = $1) DESC, updated_at DESC
      LIMIT 1`,
-    [recipient.clientId, recipient.phoneE164]
+    [recipient.clientId, variants.length > 0 ? variants : [recipient.phoneE164]]
   );
   if (known.rows[0]) return known.rows[0];
   const created = await client.query<{ id: string; phone_e164: string | null; remote_jid: string }>(
@@ -50,6 +53,51 @@ async function resolveContact(client: PoolClient, recipient: Recipient & { phone
     [randomUUID(), `${recipient.phoneE164.replace(/\D/g, "")}@s.whatsapp.net`, recipient.phoneE164, recipient.clientId]
   );
   return created.rows[0];
+}
+
+export type OpenClientConversationResult =
+  | { status: "ok"; conversationId: string }
+  | { status: "client_not_found" }
+  | { status: "no_phone" };
+
+/**
+ * Conversa do WhatsApp do cliente, achada pelo telefone do cadastro. Cria contato e
+ * conversa vazios quando o cliente nunca escreveu; não manda nada ao cliente.
+ */
+export async function openClientConversation(clientId: string, userId: string): Promise<OpenClientConversationResult> {
+  const db = await pool.connect();
+  try {
+    await db.query("BEGIN");
+    const found = await db.query<{ fone_e164: string | null }>(
+      "SELECT fone_e164 FROM clients WHERE id = $1 AND active LIMIT 1",
+      [clientId]
+    );
+    if (!found.rows[0]) {
+      await db.query("ROLLBACK");
+      return { status: "client_not_found" };
+    }
+    const phoneE164 = found.rows[0].fone_e164;
+    if (!phoneE164) {
+      await db.query("ROLLBACK");
+      return { status: "no_phone" };
+    }
+    const contact = await resolveContact(db, { clientId, phoneE164 });
+    // Achado só pelo telefone e ainda sem cliente: a recepção acabou de apontar quem é.
+    await db.query(
+      `UPDATE whatsapp_contacts
+       SET client_id = $1, linked_at = now(), linked_by_user_id = $3, updated_at = now()
+       WHERE id = $2 AND client_id IS NULL`,
+      [clientId, contact.id, userId]
+    );
+    const conversation = await ensureConversation(db, contact.id);
+    await db.query("COMMIT");
+    return { status: "ok", conversationId: conversation.id };
+  } catch (error) {
+    await db.query("ROLLBACK");
+    throw error;
+  } finally {
+    db.release();
+  }
 }
 
 /** Por que o envio nem começa (WhatsApp desligado, desconectado, cliente sem telefone), ou null. */
