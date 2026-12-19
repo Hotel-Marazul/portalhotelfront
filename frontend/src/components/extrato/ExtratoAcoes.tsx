@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { FileDown, PenLine, Send } from "lucide-react";
 import apiClient from "../../services/api";
 import { apiErrorMessage } from "../../utils/api-error";
-import Button from "../ui/Button";
+import DocumentoLinha, { DocumentoAcao } from "../reserva/DocumentoLinha";
 import { toast } from "../ui/Toast";
 import PedirAssinaturaDialog from "./PedirAssinaturaDialog";
 import {
-  canUseStatement, deliveryMessage, fileNameFromDisposition, signatureLabel, type DeliveryResult, type SignatureState
+  canUseStatement, deliveryMessage, fileNameFromDisposition, termStatus, type DeliveryResult, type SignatureState
 } from "./extrato-data";
 
 interface ExtratoAcoesProps {
@@ -73,40 +73,35 @@ export default function ExtratoAcoes({ reservationId, status, consumptionsTotal 
     }
   }
 
-  const label = signatureLabel(signature);
+  if (!available) return null;
+  const situation = termStatus(signature, consumptionsTotal);
 
   return (
-    <>
-      <Button
-        size="sm"
-        disabled={!available || downloading}
-        title={available ? "Extrato da estadia em PDF" : "Disponível depois do check-in"}
-        onClick={() => void download()}
-      >
-        <FileDown aria-hidden="true" />
-        <span className="max-[639px]:sr-only">{downloading ? "Gerando…" : "Baixar extrato"}</span>
-      </Button>
-      {available && (
-        <Button size="sm" disabled={sending} onClick={() => void sendWhatsapp()} title="Manda o extrato em PDF para o WhatsApp do hóspede">
-          <Send aria-hidden="true" />
-          <span className="max-[639px]:sr-only">{sending ? "Enviando…" : "Enviar extrato"}</span>
-        </Button>
-      )}
+    <DocumentoLinha name="Extrato e termo" status={situation}>
       {canAsk && (
-        <Button size="sm" onClick={() => setAsking(true)} title={label ?? "O hóspede assina o termo de consumos pelo celular"}>
+        <DocumentoAcao
+          highlight={situation?.tone === "pending"}
+          onClick={() => setAsking(true)}
+          title="O hóspede confere os consumos e assina o termo pelo celular"
+        >
           <PenLine aria-hidden="true" />
-          <span className="max-[639px]:sr-only">{signature?.state === "signed" ? "Assinar termo de novo" : "Pedir assinatura do termo"}</span>
-        </Button>
+          {signature?.state === "signed" ? "Assinar de novo" : "Pedir assinatura"}
+        </DocumentoAcao>
       )}
-      {label && (
-        <span className={signature?.state === "signed" ? "self-center text-xs text-accent" : "self-center text-xs text-fg-2"}>{label}</span>
-      )}
+      <DocumentoAcao disabled={downloading} title="Extrato da estadia em PDF" onClick={() => void download()}>
+        <FileDown aria-hidden="true" />
+        {downloading ? "Gerando…" : "Baixar"}
+      </DocumentoAcao>
+      <DocumentoAcao disabled={sending} onClick={() => void sendWhatsapp()} title="Manda o extrato em PDF para o WhatsApp do hóspede">
+        <Send aria-hidden="true" />
+        {sending ? "Enviando…" : "Enviar"}
+      </DocumentoAcao>
       <PedirAssinaturaDialog
         reservationId={reservationId}
         open={asking}
         onClose={() => { setAsking(false); loadSignature(); }}
         onSigned={loadSignature}
       />
-    </>
+    </DocumentoLinha>
   );
 }

@@ -1,3 +1,5 @@
+import { signedAtLabel, type DocumentStatus } from "../reserva/documento-status.ts";
+
 /** Situações da reserva em que o extrato existe (mesma regra do backend). */
 export const STATEMENT_STATUSES = ["EmAndamento", "Concluída"];
 
@@ -25,14 +27,17 @@ export type SignatureState =
   | { state: "declined"; reason: string; declinedAt: string }
   | { state: "stale" };
 
-/** Rótulo curto do termo na reserva aberta. */
-export function signatureLabel(state: SignatureState | null): string | null {
-  switch (state?.state) {
-    case "signed": return "Termo assinado";
-    case "declined": return "Termo não assinado";
-    case "pending": return "Aguardando assinatura";
-    case "stale": return "Consumo mudou: assinar de novo";
-    default: return null;
+/** Situação do termo de consumos na linha "Extrato e termo". Sem consumo não há termo. */
+export function termStatus(signature: SignatureState | null, consumptionsTotal: number): DocumentStatus | null {
+  if (consumptionsTotal <= 0) return { text: "Sem consumo, sem termo", tone: "muted" };
+  switch (signature?.state) {
+    case undefined: return null;
+    case "signed": return { text: `Termo assinado em ${signedAtLabel(signature.signedAt)}`, tone: "ok" };
+    case "pending": return { text: "Aguardando assinatura do termo", tone: "pending" };
+    case "declined": return { text: "Hóspede não assinou o termo", tone: "pending", title: `Motivo: ${signature.reason}` };
+    case "stale": return { text: "Consumo mudou: assinar de novo", tone: "pending" };
+    case "not_required": return { text: "Sem consumo, sem termo", tone: "muted" };
+    default: return { text: "Termo não assinado", tone: "pending" };
   }
 }
 

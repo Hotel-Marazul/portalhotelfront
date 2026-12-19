@@ -4,11 +4,11 @@ import { useCallback, useEffect, useState } from "react";
 import { ClipboardSignature, FileDown, Send } from "lucide-react";
 import apiClient from "../../services/api";
 import { apiErrorMessage } from "../../utils/api-error";
-import Button from "../ui/Button";
+import DocumentoLinha, { DocumentoAcao } from "../reserva/DocumentoLinha";
 import { toast } from "../ui/Toast";
 import PedirAssinaturaDialog from "../extrato/PedirAssinaturaDialog";
 import { deliveryMessage, fileNameFromDisposition, type DeliveryResult } from "../extrato/extrato-data";
-import { canAskCheckInForm, canUseCheckInForm, checkInFormLabel, type CheckInFormState } from "./ficha-data";
+import { canAskCheckInForm, canUseCheckInForm, checkInFormStatus, type CheckInFormState } from "./ficha-data";
 
 interface FichaAcoesProps {
   reservationId: string;
@@ -72,29 +72,29 @@ export default function FichaAcoes({ reservationId, status, checkInDate, checkOu
 
   if (!available) return null;
   const canAsk = canAskCheckInForm(status, checkInDate, checkOutDate, form);
-  // Depois do check-in, o que vale é o registro do balcão: "Dados mudaram" não se aplica mais.
-  const label = status === "Confirmada" ? checkInFormLabel(form) : checkInFormLabel(form?.state === "stale" ? null : form);
+  const situation = checkInFormStatus(form, status);
 
   return (
-    <>
-      <Button size="sm" disabled={downloading} title="Ficha de entrada em PDF" onClick={() => void download()}>
-        <FileDown aria-hidden="true" />
-        <span className="max-[639px]:sr-only">{downloading ? "Gerando…" : "Baixar ficha"}</span>
-      </Button>
-      {(form?.state === "signed" || form?.state === "declined" || status !== "Confirmada") && (
-        <Button size="sm" disabled={sending} onClick={() => void sendWhatsapp()} title="Manda a ficha em PDF para o WhatsApp do titular">
-          <Send aria-hidden="true" />
-          <span className="max-[639px]:sr-only">{sending ? "Enviando…" : "Enviar ficha"}</span>
-        </Button>
-      )}
+    <DocumentoLinha name="Ficha de entrada" status={situation}>
       {canAsk && (
-        <Button size="sm" onClick={() => setAsking(true)} title={label ?? "O titular confere os dados e assina a ficha pelo celular"}>
+        <DocumentoAcao
+          highlight={situation?.tone === "pending"}
+          onClick={() => setAsking(true)}
+          title="O titular confere os dados e assina a ficha pelo celular"
+        >
           <ClipboardSignature aria-hidden="true" />
-          <span className="max-[639px]:sr-only">{form?.state === "signed" ? "Assinar ficha de novo" : "Pedir assinatura da ficha"}</span>
-        </Button>
+          {form?.state === "signed" ? "Assinar de novo" : "Pedir assinatura"}
+        </DocumentoAcao>
       )}
-      {label && (
-        <span className={form?.state === "signed" ? "self-center text-xs text-accent" : "self-center text-xs text-fg-2"}>{label}</span>
+      <DocumentoAcao disabled={downloading} title="Ficha de entrada em PDF" onClick={() => void download()}>
+        <FileDown aria-hidden="true" />
+        {downloading ? "Gerando…" : "Baixar"}
+      </DocumentoAcao>
+      {(form?.state === "signed" || form?.state === "declined" || status !== "Confirmada") && (
+        <DocumentoAcao disabled={sending} onClick={() => void sendWhatsapp()} title="Manda a ficha em PDF para o WhatsApp do titular">
+          <Send aria-hidden="true" />
+          {sending ? "Enviando…" : "Enviar"}
+        </DocumentoAcao>
       )}
       <PedirAssinaturaDialog
         reservationId={reservationId}
@@ -103,6 +103,6 @@ export default function FichaAcoes({ reservationId, status, checkInDate, checkOu
         onClose={() => { setAsking(false); loadForm(); }}
         onSigned={loadForm}
       />
-    </>
+    </DocumentoLinha>
   );
 }

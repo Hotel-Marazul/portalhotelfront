@@ -651,7 +651,7 @@ export default function ReservationDrawer({
               <p className="m-0 text-xs text-fg-2">Parte da estadia dividida em <span className="font-mono">{shortDate(current.checkInDate)}</span>.</p>
             )}
 
-            {!editing && (step || canEdit(status) || canCancel(status) || canSplit || canUseStatement(status) || canUseCheckInForm(status, current.checkInDate, current.checkOutDate)) && (
+            {!editing && (step || canEdit(status) || canCancel(status) || canSplit) && (
               <div className="flex flex-wrap gap-1.5">
                 {step && (
                   <Button variant="primary" size="sm" disabled={statusLoading} onClick={() => void handleNextStep()}>
@@ -670,13 +670,18 @@ export default function ReservationDrawer({
                     Dividir estadia
                   </Button>
                 )}
-                <FichaAcoes reservationId={reservation.id} status={status} checkInDate={current.checkInDate} checkOutDate={current.checkOutDate} />
-                {canUseStatement(status) && <ExtratoAcoes reservationId={reservation.id} status={status} consumptionsTotal={current.consumptionsTotal ?? 0} />}
                 {canCancel(status) && (
                   <Button variant="ghost" size="sm" className="hover:text-danger" disabled={statusLoading} onClick={() => setConfirmCancel(true)}>
                     Cancelar reserva
                   </Button>
                 )}
+              </div>
+            )}
+            {/* Documentos com assinatura: cada linha diz se já foi assinado e o que falta fazer. */}
+            {!editing && (canUseCheckInForm(status, current.checkInDate, current.checkOutDate) || canUseStatement(status)) && (
+              <div className="divide-y divide-border-soft rounded-block border border-border-soft" role="group" aria-label="Documentos">
+                <FichaAcoes reservationId={reservation.id} status={status} checkInDate={current.checkInDate} checkOutDate={current.checkOutDate} />
+                <ExtratoAcoes reservationId={reservation.id} status={status} consumptionsTotal={current.consumptionsTotal ?? 0} />
               </div>
             )}
             {!editing && showBalanceWarning && summary && (

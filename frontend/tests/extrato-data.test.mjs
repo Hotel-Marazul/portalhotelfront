@@ -14,12 +14,14 @@ test('extrato: nome do arquivo pelo cabeçalho', () => {
   assert.equal(fileNameFromDisposition('inline', 'x.pdf'), 'x.pdf');
 });
 
-test('extrato: rótulo do termo', async () => {
-  const { signatureLabel } = await import('../src/components/extrato/extrato-data.ts');
-  assert.equal(signatureLabel({ state: 'signed', signedAt: '' }), 'Termo assinado');
-  assert.equal(signatureLabel({ state: 'stale' }), 'Consumo mudou: assinar de novo');
-  assert.equal(signatureLabel({ state: 'none' }), null);
-  assert.equal(signatureLabel(null), null);
+test('extrato: situação do termo', async () => {
+  const { termStatus } = await import('../src/components/extrato/extrato-data.ts');
+  assert.deepEqual(termStatus(null, 0), { text: 'Sem consumo, sem termo', tone: 'muted' });
+  assert.deepEqual(termStatus({ state: 'signed', signedAt: '2026-12-21T14:40:00.000Z' }, 12), { text: 'Termo assinado em 21/12, 11:40', tone: 'ok' });
+  assert.deepEqual(termStatus({ state: 'none' }, 12), { text: 'Termo não assinado', tone: 'pending' });
+  assert.deepEqual(termStatus({ state: 'stale' }, 12), { text: 'Consumo mudou: assinar de novo', tone: 'pending' });
+  assert.equal(termStatus({ state: 'declined', reason: 'saiu cedo', declinedAt: 'x' }, 12).title, 'Motivo: saiu cedo');
+  assert.equal(termStatus(null, 12), null);
 });
 
 test('extrato: aviso do envio pelo WhatsApp', async () => {

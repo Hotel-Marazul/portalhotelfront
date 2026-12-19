@@ -1,4 +1,5 @@
 import { formatReservationCalendarDate, parseReservationDate } from "../../utils/reservation.ts";
+import { signedAtLabel, type DocumentStatus } from "../reserva/documento-status.ts";
 
 /** Ficha de entrada como a página do titular recebe (rota pública `check-in-form/view`). */
 export interface PublicCheckInForm {
@@ -67,14 +68,21 @@ export function canAskCheckInForm(
   return status === "Confirmada" && isArrivalWindow(checkInDate, checkOutDate, now);
 }
 
-/** Rótulo curto da ficha na reserva aberta. */
-export function checkInFormLabel(state: CheckInFormState | null): string | null {
-  switch (state?.state) {
-    case "signed": return "Ficha assinada";
-    case "declined": return "Ficha não assinada";
-    case "pending": return "Aguardando assinatura da ficha";
-    case "stale": return "Dados mudaram: assinar de novo";
-    default: return null;
+/**
+ * Situação da ficha na linha "Ficha de entrada". Depois do check-in, "dados mudaram" não derruba
+ * a ficha resolvida no balcão: o PDF continua com a assinatura.
+ */
+export function checkInFormStatus(form: CheckInFormState | null, status: string): DocumentStatus | null {
+  switch (form?.state) {
+    case undefined: return null;
+    case "signed": return { text: `Assinada em ${signedAtLabel(form.signedAt)}`, tone: "ok" };
+    case "pending": return { text: "Aguardando assinatura", tone: "pending" };
+    case "declined": return { text: "Titular não assinou", tone: "pending", title: `Motivo: ${form.reason}` };
+    case "stale":
+      return status === "Confirmada"
+        ? { text: "Dados mudaram: assinar de novo", tone: "pending" }
+        : { text: "Assinada; dados mudaram depois", tone: "muted" };
+    default: return { text: "Não assinada", tone: "pending" };
   }
 }
 

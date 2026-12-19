@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canAskCheckInForm, canUseCheckInForm, checkInFormLabel, checkInFormRequired, companionLine, holderAddressLine, isArrivalWindow
+  canAskCheckInForm, canUseCheckInForm, checkInFormRequired, checkInFormStatus, companionLine, holderAddressLine, isArrivalWindow
 } from '../src/components/ficha/ficha-data.ts';
 
 // 19/12/2026 às 10h em Brasília (13h UTC).
@@ -35,10 +35,14 @@ test('ficha: o PDF existe do dia da entrada em diante', () => {
 });
 
 test('ficha: rótulos, endereço e acompanhantes', () => {
-  assert.equal(checkInFormLabel({ state: 'signed', signedAt: '' }), 'Ficha assinada');
-  assert.equal(checkInFormLabel({ state: 'stale' }), 'Dados mudaram: assinar de novo');
-  assert.equal(checkInFormLabel({ state: 'none' }), null);
-  assert.equal(checkInFormLabel(null), null);
+  assert.deepEqual(checkInFormStatus({ state: 'signed', signedAt: '2026-12-19T20:10:00.000Z' }, 'EmAndamento'), { text: 'Assinada em 19/12, 17:10', tone: 'ok' });
+  assert.deepEqual(checkInFormStatus({ state: 'none' }, 'EmAndamento'), { text: 'Não assinada', tone: 'pending' });
+  assert.deepEqual(checkInFormStatus({ state: 'pending', expiresAt: 'x' }, 'Confirmada'), { text: 'Aguardando assinatura', tone: 'pending' });
+  assert.deepEqual(checkInFormStatus({ state: 'declined', reason: 'preferiu não assinar', declinedAt: 'x' }, 'EmAndamento'),
+    { text: 'Titular não assinou', tone: 'pending', title: 'Motivo: preferiu não assinar' });
+  assert.deepEqual(checkInFormStatus({ state: 'stale' }, 'Confirmada'), { text: 'Dados mudaram: assinar de novo', tone: 'pending' });
+  assert.equal(checkInFormStatus({ state: 'stale' }, 'EmAndamento').tone, 'muted', 'depois do check-in o PDF segue assinado');
+  assert.equal(checkInFormStatus(null, 'EmAndamento'), null);
   const holder = {
     address: 'Rua das Gaivotas, 10', neighborhood: 'Curumim', city: 'Capão da Canoa', state: 'RS', cep: '95555000',
     country: '', livesAbroad: false
