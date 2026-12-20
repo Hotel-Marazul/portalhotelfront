@@ -2035,8 +2035,13 @@ reservationsRouter.put(
         throw new HttpError(409, "A reserva foi alterada por outra operação. Atualize os dados e tente novamente.");
       }
       const currentStatus = normalizeReservationStatus(existingReservation.status ?? "");
-      if (currentStatus === "Cancelada" || currentStatus === "Concluída") {
-        throw new HttpError(409, "Reservas canceladas ou concluídas não podem ser editadas.");
+      if (currentStatus === "Cancelada") {
+        throw new HttpError(409, "Reservas canceladas não podem ser editadas.");
+      }
+      // Concluída: a conta já foi fechada; a alteração só entra com o motivo, que vai para o histórico.
+      const concluded = currentStatus === "Concluída";
+      if (concluded && !req.body.editReason) {
+        throw new HttpError(400, "Informe por que está alterando uma reserva já concluída.", { code: "CONCLUDED_EDIT_REASON_REQUIRED" });
       }
       if (existingReservation.details_pending && (req.body.mealPlan === undefined || req.body.guests === undefined)) {
         throw new HttpError(409, "Informe alimentação e ocupação ao completar os dados desta reserva.");
@@ -2117,8 +2122,8 @@ reservationsRouter.put(
           }));
       const guests: ReservationGuest[] = companions.map((companion) => companion.guest);
 
-      if (existingReservation.status === "EmAndamento") {
-        // Hospedado: quem entra agora passa pela regra completa do check-in; quem já
+      if (existingReservation.status === "EmAndamento" || concluded) {
+        // Hospedado ou concluída: quem entra agora passa pela regra completa do check-in; quem já
         // estava no quarto antes dela continua só com nome e idade.
         for (const [index, companion] of companions.entries()) {
           const problem = companion.existing
@@ -2209,7 +2214,7 @@ reservationsRouter.put(
           version: existingReservation.version! + 1,
           requestFingerprint: operationFingerprint
         },
-        reason: req.body.priceOverrideReason ?? existingReservation.price_override_reason ?? undefined,
+        reason: req.body.editReason ?? req.body.priceOverrideReason ?? existingReservation.price_override_reason ?? undefined,
         correlationId: req.body.idempotencyKey ?? req.body.correlationId
       });
 

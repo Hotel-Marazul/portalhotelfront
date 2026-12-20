@@ -160,7 +160,9 @@ export const updateReservationSchema = reservationBodySchema
   .extend({
     guests: z.array(guestSchema).max(100).optional(),
     version: z.coerce.number().int().positive(),
-    idempotencyKey: uuidSchema.optional()
+    idempotencyKey: uuidSchema.optional(),
+    /** Reserva concluída: por que está sendo alterada. Vai para o histórico, não para o motivo do preço. */
+    editReason: z.string().trim().min(3).max(500).optional()
   })
   .superRefine(validatePricingAdjustment);
 
