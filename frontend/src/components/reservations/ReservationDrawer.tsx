@@ -35,7 +35,9 @@ import DividirEstadia, { type SplitFooterState } from "../reserva/DividirEstadia
 import { canSplitStay, shortDate } from "../reserva/dividir-estadia-data";
 import ReservaObservacoes from "../reserva/ReservaObservacoes";
 import ReservaPagamentos, { type PaymentFormState } from "../reserva/ReservaPagamentos";
-import ReservaResumo, { type MealPlan } from "../reserva/ReservaResumo";
+import ReservaResumo, { type MealPlan, type RoomOption } from "../reserva/ReservaResumo";
+import { normalizeOperationalRoomStatus } from "../../utils/roomStatus";
+
 import ExtratoAcoes from "../extrato/ExtratoAcoes";
 import FichaAcoes from "../ficha/FichaAcoes";
 import { canUseCheckInForm, checkInFormRequired } from "../ficha/ficha-data";
@@ -57,6 +59,17 @@ import {
   validateReservationEdit,
 } from "../reserva/reserva-data";
 import { canManage } from "../../config/navigation";
+
+/** O que a edição usa de GET /api/rooms. */
+interface EditableRoom {
+  id: string;
+  number: number;
+  displayNumber?: string;
+  type: string;
+  capacity: number;
+  status: string;
+  active?: boolean;
+}
 
 export interface StatusChangeOptions {
   confirmOccupiedRoom?: boolean;
@@ -123,6 +136,8 @@ export default function ReservationDrawer({
   const [priceOverrideReason, setPriceOverrideReason] = useState("");
   const [clearDailyRateOverride, setClearDailyRateOverride] = useState(false);
   const [pricingRules, setPricingRules] = useState<PricingRule[] | null>(null);
+  const [roomId, setRoomId] = useState("");
+  const [roomOptions, setRoomOptions] = useState<RoomOption[] | null>(null);
   const [updateAttempt, setUpdateAttempt] = useState<IdempotencyAttempt | null>(null);
   const saveSubmittingRef = useRef(false);
 
@@ -174,10 +189,12 @@ export default function ReservationDrawer({
     setFocusPending(initialTab === "hospedes");
     setSplitting(false);
     setPricingRules(null);
+    setRoomOptions(null);
     reversalAttempts.current.clear();
   }, [reservationId, mode, initialTab]);
 
   function resetForm(source: ReservationDto) {
+    setRoomId(source.roomId);
     setCheckInDate(parseReservationPickerDate(source.checkInDate));
     setCheckOutDate(parseReservationPickerDate(source.checkOutDate));
     setGuests(source.guests.map(guestToForm));
@@ -260,11 +277,29 @@ export default function ReservationDrawer({
     return () => { active = false; };
   }, [open, editing, pricingRules]);
 
+  // Quartos para trocar na edição: os ativos fora de manutenção, mais o atual.
+  useEffect(() => {
+    if (!open || !editing || roomOptions || !reservation) return;
+    let active = true;
+    const currentRoomId = reservation.roomId;
+    apiClient
+      .get<EditableRoom[]>("/api/rooms")
+      .then((response) => {
+        if (!active) return;
+        const rooms = Array.isArray(response.data) ? response.data : [];
+        setRoomOptions(rooms
+          .filter((room) => room.id === currentRoomId || (room.active !== false && normalizeOperationalRoomStatus(room.status) !== "Manutencao"))
+          .map((room) => ({ id: room.id, label: room.displayNumber ?? String(room.number), type: room.type, capacity: room.capacity })));
+      })
+      .catch((err) => { if (active) setError(apiErrorMessage(err, "Não foi possível carregar os quartos.")); });
+    return () => { active = false; };
+  }, [open, editing, roomOptions, reservation]);
+
   const quote = useReservationQuote(open && editing && reservation &&
     checkInDate && !Number.isNaN(checkInDate.getTime()) && checkOutDate && !Number.isNaN(checkOutDate.getTime()) &&
     guests.every((guest) => (guest.name.trim() === "" || guest.name.trim().length >= 2) && (guest.age === null || guest.age >= 0))
     ? {
-      reservationId: reservation.id, roomId: reservation.roomId, clientId: reservation.clientId,
+      reservationId: reservation.id, roomId: roomId || reservation.roomId, clientId: reservation.clientId,
       checkInDate: formatReservationPickerDate(checkInDate), checkOutDate: formatReservationPickerDate(checkOutDate),
       guests: guests.map(pricingGuest), mealPlan, ...ratePlanFields, clearDailyRateOverride,
       ...(dailyRateOverride.trim() ? { dailyRateOverride: Number(dailyRateOverride) } : {}),
@@ -374,7 +409,7 @@ export default function ReservationDrawer({
         id: reservation.id,
         mealPlan,
         ...ratePlanFields,
-        roomId: reservation.roomId,
+        roomId: roomId || reservation.roomId,
         clientId: reservation.clientId,
         checkInDate: formatReservationPickerDate(checkInDate!),
         checkOutDate: formatReservationPickerDate(checkOutDate!),
@@ -620,6 +655,9 @@ export default function ReservationDrawer({
 
   const resumoEdit = editing
     ? {
+      roomId: roomId || current.roomId,
+      rooms: roomOptions,
+      onRoom: setRoomId,
       checkIn: checkInDate,
       checkOut: checkOutDate,
       mealPlan,
@@ -764,7 +802,7 @@ export default function ReservationDrawer({
                 Saldo de <span className="font-mono">{formatCurrency(summary.balance)}</span> em aberto. Receba antes de concluir, ou conclua e deixe o saldo pendente.
               </p>
             )}
-            {editing && <p className="m-0 text-xs text-fg-2">Editando datas, alimentação, preço e hóspedes. O total é recalculado pelo servidor.</p>}
+            {editing && <p className="m-0 text-xs text-fg-2">Editando quarto, datas, alimentação, preço e hóspedes. O total é recalculado pelo servidor.</p>}
             {error && <p role="alert" className="m-0 text-[13px] text-danger">{error}</p>}
 
             <TabsList variant="line" aria-label="Partes da reserva" className="-mx-6 overflow-x-auto px-4 max-[639px]:flex-wrap max-[639px]:overflow-visible">

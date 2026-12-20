@@ -18,7 +18,19 @@ import { priceRows, type PriceRow } from "./resumo-data";
 
 export type MealPlan = "breakfast" | "half_board";
 
+/** Quarto que a edição oferece: os ativos, com o atual sempre presente. */
+export interface RoomOption {
+  id: string;
+  label: string;
+  type: string;
+  capacity: number;
+}
+
 export interface ResumoEdit {
+  roomId: string;
+  /** Null enquanto a lista de quartos carrega. */
+  rooms: RoomOption[] | null;
+  onRoom: (roomId: string) => void;
   checkIn: Date | null;
   checkOut: Date | null;
   mealPlan: MealPlan;
@@ -105,6 +117,12 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+function groupRoomOptions(rooms: RoomOption[]): Array<[string, RoomOption[]]> {
+  const groups = new Map<string, RoomOption[]>();
+  for (const room of rooms) groups.set(room.type, [...(groups.get(room.type) ?? []), room]);
+  return [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], "pt-BR"));
+}
+
 export default function ReservaResumo({ reservation, pricing, additionalGuests = [], edit }: Props) {
   const [fichaOpen, setFichaOpen] = useState(false);
   const whatsapp = useOpenClientWhatsapp();
@@ -127,15 +145,30 @@ export default function ReservaResumo({ reservation, pricing, additionalGuests =
             {formatStayPeriod(reservation.checkInDate, reservation.checkOutDate)} · {formatNights(calculateNights(reservation.checkInDate, reservation.checkOutDate))}
           </Row>
         )}
-        <Row label="Quarto">
-          {roomText.length ? <><span className="font-mono">{roomText[0]}</span>{roomText[1] ? ` · ${roomText[1]}` : ""}</> : "—"}
-        </Row>
+        {!edit && (
+          <Row label="Quarto">
+            {roomText.length ? <><span className="font-mono">{roomText[0]}</span>{roomText[1] ? ` · ${roomText[1]}` : ""}</> : "—"}
+          </Row>
+        )}
         {!edit && pricing?.ratePlan && <Row label="Tarifa">{pricing.ratePlan.name} · {pricing.ratePlan.billingMode === "package" ? "Pacote fechado" : "Diária especial"}</Row>}
         {!edit && <Row label="Alimentação">{pricing?.mealPlan ? MEAL_LABELS[pricing.mealPlan] : "—"}</Row>}
       </dl>
 
       {edit && (
         <div className="grid grid-cols-2 gap-3 max-[480px]:grid-cols-1">
+          <Field label="Quarto" className="col-span-2 max-[480px]:col-span-1"
+            hint={edit.roomId !== reservation.roomId && roomText[0] ? `Hoje no ${roomText[0]}. A troca só é salva se o quarto estiver livre nessas datas.` : undefined}>
+            <Select value={edit.roomId} disabled={!edit.rooms} onChange={(event) => edit.onRoom(event.target.value)}>
+              {!edit.rooms && <option value={edit.roomId}>{roomText.length ? `${roomText[0]}${roomText[1] ? ` · ${roomText[1]}` : ""}` : "Carregando quartos…"}</option>}
+              {edit.rooms && groupRoomOptions(edit.rooms).map(([type, options]) => (
+                <optgroup key={type} label={type}>
+                  {options.map((option) => (
+                    <option key={option.id} value={option.id}>{option.label} · até {option.capacity} pessoas</option>
+                  ))}
+                </optgroup>
+              ))}
+            </Select>
+          </Field>
           <Field label="Check-in">
             <DatePicker value={edit.checkIn} onChange={edit.onCheckIn} />
           </Field>
