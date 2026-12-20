@@ -36,6 +36,7 @@ import { canSplitStay, shortDate } from "../reserva/dividir-estadia-data";
 import ReservaObservacoes from "../reserva/ReservaObservacoes";
 import ReservaPagamentos, { type PaymentFormState } from "../reserva/ReservaPagamentos";
 import ReservaResumo, { type MealPlan, type RoomOption } from "../reserva/ReservaResumo";
+import MotivoConcluidaDialog from "../reserva/MotivoConcluidaDialog";
 import { normalizeOperationalRoomStatus } from "../../utils/roomStatus";
 
 import ExtratoAcoes from "../extrato/ExtratoAcoes";
@@ -50,6 +51,7 @@ import {
   defaultPaymentStage,
   financialSummary,
   needsBalanceWarning,
+  isConcluded,
   conclusionPrompt,
   type ConclusionPrompt,
   nextStep,
@@ -138,6 +140,8 @@ export default function ReservationDrawer({
   const [pricingRules, setPricingRules] = useState<PricingRule[] | null>(null);
   const [roomId, setRoomId] = useState("");
   const [roomOptions, setRoomOptions] = useState<RoomOption[] | null>(null);
+  // Reserva concluída: a alteração espera o motivo nesta janela.
+  const [reasonPrompt, setReasonPrompt] = useState<{ description: string; confirmLabel: string; resolve: (reason: string | null) => void } | null>(null);
   const [updateAttempt, setUpdateAttempt] = useState<IdempotencyAttempt | null>(null);
   const saveSubmittingRef = useRef(false);
 
@@ -382,6 +386,13 @@ export default function ReservationDrawer({
     setEditing(false);
   }
 
+  const askEditReason = (description: string, confirmLabel: string) =>
+    new Promise<string | null>((resolve) => setReasonPrompt({ description, confirmLabel, resolve }));
+  const closeReasonPrompt = (reason: string | null) => {
+    reasonPrompt?.resolve(reason);
+    setReasonPrompt(null);
+  };
+
   const handleSave = async () => {
     if (!reservation || saveSubmittingRef.current || !quote.pricing) return;
 
@@ -389,7 +400,7 @@ export default function ReservationDrawer({
       checkIn: checkInDate,
       checkOut: checkOutDate,
       guests,
-      requireGuestNames: current.status === "EmAndamento",
+      requireGuestNames: current.status === "EmAndamento" || isConcluded(current.status),
       dailyRateOverride,
       discountAmount,
       priceOverrideReason,
@@ -398,6 +409,16 @@ export default function ReservationDrawer({
     if ("error" in validation) {
       setError(validation.error);
       return;
+    }
+
+    let editReason: string | undefined;
+    if (isConcluded(current.status)) {
+      const nextRoom = roomOptions?.find((room) => room.id === roomId);
+      const roomChange = roomId && roomId !== current.roomId && nextRoom && roomNumber
+        ? ` Quarto ${roomNumber} → ${nextRoom.label}.` : "";
+      const reason = await askEditReason(`Reserva de ${clientName}.${roomChange}`, "Salvar alterações");
+      if (reason === null) return;
+      editReason = reason;
     }
 
     setLoading(true);
@@ -418,7 +439,8 @@ export default function ReservationDrawer({
         ...(validation.dailyRate !== undefined ? { dailyRateOverride: validation.dailyRate } : {}),
         ...(validation.discount !== undefined ? { discountAmount: validation.discount } : {}),
         ...(priceOverrideReason.trim() ? { priceOverrideReason: priceOverrideReason.trim() } : {}),
-        ...(clearDailyRateOverride ? { clearDailyRateOverride: true } : {})
+        ...(clearDailyRateOverride ? { clearDailyRateOverride: true } : {}),
+        ...(editReason ? { editReason } : {})
       };
       const attempt = getIdempotencyAttempt(updateAttempt, updateData);
       setUpdateAttempt(attempt);
@@ -555,6 +577,13 @@ export default function ReservationDrawer({
   // Salva só a identificação de um acompanhante; o backend mantém o preço se idade e regra não mudarem.
   const handleSaveCompanion = async (index: number, guest: GuestForm) => {
     const before = current.totalPrice;
+    let editReason: string | undefined;
+    if (isConcluded(current.status)) {
+      const reason = await askEditReason(`Dados de ${guest.name.trim() || "acompanhante"} na reserva de ${clientName}.`, "Salvar acompanhante");
+      // Sem motivo, nada é salvo: o painel continua aberto com o aviso.
+      if (reason === null) throw new Error("Alteração não salva: informe o motivo.");
+      editReason = reason;
+    }
     const updateData = {
       id: current.id,
       roomId: current.roomId,
@@ -563,6 +592,7 @@ export default function ReservationDrawer({
       checkOutDate: formatReservationPickerDate(parseReservationPickerDate(current.checkOutDate)),
       version: current.version,
       guests: current.guests.map(guestToForm).map((item, i) => companionPayload(i === index ? guest : item)),
+      ...(editReason ? { editReason } : {}),
     };
     const attempt = getIdempotencyAttempt(null, updateData);
     const response = await apiClient.put<ReservationDto>(`/api/reservations/${current.id}`, { ...updateData, idempotencyKey: attempt.key });
@@ -919,6 +949,14 @@ export default function ReservationDrawer({
         confirmLabel="Iniciar mesmo assim"
         busy={statusLoading}
         onConfirm={() => void handleStatusChange("EmAndamento", { confirmOccupiedRoom: true })}
+      />
+
+      <MotivoConcluidaDialog
+        open={reasonPrompt !== null}
+        description={reasonPrompt?.description ?? ""}
+        confirmLabel={reasonPrompt?.confirmLabel ?? "Salvar"}
+        onCancel={() => closeReasonPrompt(null)}
+        onConfirm={(reason) => closeReasonPrompt(reason)}
       />
 
       <TermoCheckoutDialog

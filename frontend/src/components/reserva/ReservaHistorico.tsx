@@ -15,6 +15,7 @@ export default function ReservaHistorico({ audit, loading }: { audit: Reservatio
         <span className="font-mono text-xs text-fg-3">{entry.occurredAt ? formatDateTime(entry.occurredAt) : "—"}</span>
         <span className="flex flex-col">
           <span>{entry.text}</span>
+          {entry.reason && <span className="text-fg-2">Motivo: {entry.reason}</span>}
           {entry.actor && <span className="text-xs text-fg-3">{entry.actor}</span>}
         </span>
       </div>

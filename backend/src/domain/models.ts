@@ -92,6 +92,7 @@ export interface Reservation {
     action: string;
     actorType: "user" | "agents-service" | "system" | null;
     occurredAt: string | null;
+    reason?: string | null;
   };
   totalPrice: number;
   notes?: string;

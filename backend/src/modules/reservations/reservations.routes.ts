@@ -90,6 +90,7 @@ interface ReservationRow {
   last_event_action: string | null;
   last_event_actor_type: "user" | "agents-service" | "system" | null;
   last_event_created_at: string | null;
+  last_event_reason?: string | null;
   room_number: number | null;
   connected_room_number: number | null;
   room_type: string | null;
@@ -582,7 +583,8 @@ function reservationRowsToDto(reservations: ReservationRow[], guests: GuestRow[]
       ? {
           action: reservation.last_event_action,
           actorType: reservation.last_event_actor_type,
-          occurredAt: reservation.last_event_created_at
+          occurredAt: reservation.last_event_created_at,
+          reason: reservation.last_event_reason ?? null
         }
       : undefined,
     totalPrice: Number(reservation.total_price),
@@ -682,6 +684,7 @@ async function getReservationsByIds(reservationIds?: string[], withCharges = fal
         last_event.action AS last_event_action,
         last_event.actor_type AS last_event_actor_type,
         last_event.created_at::text AS last_event_created_at,
+        last_event.reason AS last_event_reason,
         rm.number AS room_number, rm.connected_room_number,
         rm.type AS room_type,
         rm.daily_price::text AS room_daily_price,
@@ -691,7 +694,7 @@ async function getReservationsByIds(reservationIds?: string[], withCharges = fal
       LEFT JOIN rooms rm ON rm.id = r.room_id
       LEFT JOIN clients cl ON cl.id = r.client_id
       LEFT JOIN LATERAL (
-        SELECT e.action, e.actor_type, e.created_at
+        SELECT e.action, e.actor_type, e.created_at, e.reason
         FROM reservation_events e
         WHERE e.reservation_id = r.id
         ORDER BY e.created_at DESC, e.id DESC
@@ -1166,7 +1169,7 @@ export async function listReservationsRead(rawQuery: unknown) {
       LEFT JOIN rooms rm ON rm.id = r.room_id
       LEFT JOIN clients cl ON cl.id = r.client_id
       LEFT JOIN LATERAL (
-        SELECT e.action, e.actor_type, e.created_at
+        SELECT e.action, e.actor_type, e.created_at, e.reason
         FROM reservation_events e
         WHERE e.reservation_id = r.id
         ORDER BY e.created_at DESC, e.id DESC
@@ -1212,6 +1215,7 @@ export async function listReservationsRead(rawQuery: unknown) {
             last_event.action AS last_event_action,
             last_event.actor_type AS last_event_actor_type,
             last_event.created_at::text AS last_event_created_at,
+            last_event.reason AS last_event_reason,
             rm.number AS room_number, rm.connected_room_number,
             rm.type AS room_type,
             rm.daily_price::text AS room_daily_price,

@@ -92,6 +92,7 @@ test("reserva concluída: troca de quarto e de valor com motivo, sem mudar o sta
   assert.equal(moved.status, 200, JSON.stringify(moved.body));
   assert.equal(moved.body.status, "Concluída");
   assert.equal(moved.body.roomId, roomB);
+  assert.equal(moved.body.audit?.reason, "Hóspede ficou no quarto B, erro na criação.", "a última alteração mostra o motivo");
   let saved = await snapshot(reservationId);
   assert.equal(saved.status, "Concluída");
   assert.equal(saved.room_id, roomB);

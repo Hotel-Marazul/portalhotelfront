@@ -21,7 +21,9 @@ test('o próximo passo segue a máquina de estados; cancelar e editar só onde o
   assert.equal(nextStep('Cancelada'), null);
   assert.ok(canCancel('Pendente') && canCancel('Confirmada'));
   assert.ok(!canCancel('EmAndamento') && !canCancel('Concluída'));
-  assert.ok(canEdit('EmAndamento') && !canEdit('Cancelada') && !canEdit('Concluida'));
+  assert.ok(canEdit('EmAndamento') && !canEdit('Cancelada'));
+  // Concluída é editável, com motivo.
+  assert.ok(canEdit('Concluída'));
 });
 
 test('o saldo vem do backend; sem os agregados, nada de zero', () => {
@@ -89,7 +91,8 @@ test('edição mantém as mensagens de antes, na mesma ordem', () => {
 
 test('a última alteração vira texto em português, sem inventar quem fez', () => {
   assert.deepEqual(auditEntry({ action: 'payment_reversed', actorType: 'user', occurredAt: '2026-10-27 09:02' }),
-    { text: 'Pagamento estornado', actor: 'Equipe, pelo portal', occurredAt: '2026-10-27 09:02' });
+    { text: 'Pagamento estornado', actor: 'Equipe, pelo portal', occurredAt: '2026-10-27 09:02', reason: null });
+  assert.equal(auditEntry({ action: 'updated', actorType: 'user', occurredAt: null, reason: ' Hóspede no 104 ' }).reason, 'Hóspede no 104');
   assert.equal(auditEntry({ action: 'created', actorType: null, occurredAt: null }).actor, null);
   assert.equal(auditEntry(undefined), null);
 });
@@ -112,4 +115,12 @@ test('concluir sempre pergunta, com quarto e check-out; saída antecipada pelo d
   assert.equal(owing.title, 'Concluir a hospedagem de Marcos?');
   assert.match(owing.balance, /Ainda faltam R\$\s240,00/);
   assert.equal(conclusionPrompt({ ...base, balance: null, now: new Date('2026-12-23T12:00:00Z') }).balance, null);
+});
+
+test('alterar uma concluída exige o motivo de 3 a 500 caracteres', async () => {
+  const { isConcluded, validEditReason } = await import('../src/components/reserva/reserva-data.ts');
+  assert.ok(isConcluded('Concluída') && isConcluded('Concluida') && !isConcluded('EmAndamento'));
+  assert.equal(validEditReason('  ok '), false);
+  assert.equal(validEditReason('Hóspede no 104'), true);
+  assert.equal(validEditReason('x'.repeat(501)), false);
 });

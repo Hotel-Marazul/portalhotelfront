@@ -20,6 +20,8 @@ import { buildMovePayload, findGaps, gapSummary, type Gap } from "../agenda/gaps
 import { apiErrorMessage } from "../../utils/api-error";
 import { getIdempotencyAttempt, type IdempotencyAttempt } from "../../utils/idempotency";
 import ConfirmDialog from "../ui/ConfirmDialog";
+import MotivoConcluidaDialog from "../reserva/MotivoConcluidaDialog";
+import { isConcluded } from "../reserva/reserva-data";
 import { toast } from "../ui/Toast";
 import TimelineAvailability from "./TimelineAvailability";
 import TimelineGrid, { guestName, HATCH_STYLE, type TimelineRoom } from "./TimelineGrid";
@@ -145,7 +147,10 @@ export default function ReservationTimeline({
   const partial = !reservationsLoading && !error && totalReservations > reservations.length;
   const originRoom = moveRequest ? rooms.find((room) => room.id === (moveRequest.reservation.room?.id || moveRequest.reservation.roomId)) : undefined;
 
-  async function confirmRoomMove() {
+  // Concluída: a troca pede o motivo, que vai para o histórico.
+  const concludedMove = Boolean(moveRequest && isConcluded(moveRequest.reservation.status));
+
+  async function confirmRoomMove(editReason?: string) {
     if (!moveRequest || !originRoom) return;
     setMoving(true);
     try {
@@ -155,9 +160,10 @@ export default function ReservationTimeline({
         { id: moveRequest.room.id, categoryId: moveRequest.room.categoryId, label: roomLabel(moveRequest.room) },
         { categoryId: originRoom.categoryId, label: roomLabel(originRoom) },
       );
-      const attempt = getIdempotencyAttempt(moveAttempt, payload);
+      const body = editReason ? { ...payload, editReason } : payload;
+      const attempt = getIdempotencyAttempt(moveAttempt, body);
       setMoveAttempt(attempt);
-      await apiClient.put(`/api/reservations/${moveRequest.reservation.id}`, { ...payload, idempotencyKey: attempt.key });
+      await apiClient.put(`/api/reservations/${moveRequest.reservation.id}`, { ...body, idempotencyKey: attempt.key });
       toast.success(`${guestName(moveRequest.reservation)} foi movido para ${roomLabel(moveRequest.room)}.`);
       setMoveAttempt(null);
       setMoveRequest(null);
@@ -288,14 +294,22 @@ export default function ReservationTimeline({
         onOpenReservation={(reservation) => { setSelectedGapId(null); onOpenReservation(reservation); }}
         onMoved={() => onReservationsChanged?.()}
       />
+      <MotivoConcluidaDialog
+        open={Boolean(moveRequest && originRoom) && concludedMove}
+        description={moveRequest && originRoom ? `${guestName(moveRequest.reservation)}: ${roomLabel(originRoom)} → ${roomLabel(moveRequest.room)}. As datas, hóspedes e diária serão mantidos.` : ""}
+        confirmLabel="Alterar quarto"
+        busy={moving}
+        onCancel={() => { if (!moving) setMoveRequest(null); }}
+        onConfirm={(reason) => void confirmRoomMove(reason)}
+      />
       <ConfirmDialog
-        open={Boolean(moveRequest && originRoom)}
+        open={Boolean(moveRequest && originRoom) && !concludedMove}
         onOpenChange={(open) => { if (!open && !moving) setMoveRequest(null); }}
         title="Alterar quarto da reserva?"
         description={moveRequest && originRoom ? `${guestName(moveRequest.reservation)}: ${roomLabel(originRoom)} → ${roomLabel(moveRequest.room)}. As datas, hóspedes e diária serão mantidos. A troca só será salva se o quarto estiver disponível.` : ""}
         confirmLabel="Alterar quarto"
         busy={moving}
-        onConfirm={confirmRoomMove}
+        onConfirm={() => void confirmRoomMove()}
       />
     </>
   );

@@ -136,6 +136,8 @@ export interface ReservationDto {
     action: string;
     actorType: "user" | "agents-service" | "system" | null;
     occurredAt: string | null;
+    /** Motivo gravado na última alteração (ex.: por que uma concluída foi alterada). */
+    reason?: string | null;
   };
   totalPrice?: number | null;
   notes?: string;

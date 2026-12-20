@@ -64,8 +64,13 @@ export function nextStep(status: string): NextStep | null {
 /** O backend só cancela Pendente ou Confirmada. */
 export const canCancel = (status: string) => status === "Pendente" || status === "Confirmada";
 
-/** Canceladas e concluídas não podem ser editadas (o backend responde 409). */
-export const canEdit = (status: string) => !isClosed(status);
+/** Cancelada não pode ser editada (o backend responde 409); concluída pode, com motivo. */
+export const canEdit = (status: string) => status !== "Cancelada";
+
+export const isConcluded = (status: string) => status === "Concluída" || status === "Concluida";
+
+/** Motivo de alterar uma reserva concluída: o backend exige de 3 a 500 caracteres. */
+export const validEditReason = (reason: string) => reason.trim().length >= 3 && reason.trim().length <= 500;
 
 interface FinancialLike {
   totalPrice?: number | null;
@@ -218,11 +223,12 @@ const AUDIT_ACTORS: Record<string, string> = {
   system: "Sistema",
 };
 
-export function auditEntry(audit: { action: string; actorType: string | null; occurredAt: string | null } | null | undefined) {
+export function auditEntry(audit: { action: string; actorType: string | null; occurredAt: string | null; reason?: string | null } | null | undefined) {
   if (!audit) return null;
   return {
     text: AUDIT_ACTIONS[audit.action] ?? audit.action,
     actor: audit.actorType ? AUDIT_ACTORS[audit.actorType] ?? null : null,
     occurredAt: audit.occurredAt,
+    reason: audit.reason?.trim() || null,
   };
 }
