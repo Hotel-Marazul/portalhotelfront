@@ -36,6 +36,21 @@ A criação inicia em `Pendente`. Somente `admin` pode criar diretamente em
 `Confirmada`, informando justificativa. O `PUT` altera dados da reserva, não o
 status; status usa o comando de transição.
 
+- **Concluir hospedagem (2026-12-20):** o portal sempre pede confirmação, com o
+  nome do titular, o quarto e a data do check-out. Antes do dia do check-out, no
+  fuso do hotel, destaca "Saída antecipada". O saldo em aberto aparece na mesma
+  janela. Com consumo sem termo, o termo vem antes da confirmação. Não existe
+  reabrir: concluída não volta para Hospedada.
+- **Trocar o quarto:** pela edição da reserva (campo Quarto) ou arrastando no mapa
+  da Agenda. Valor manual continua igual na troca; na edição, valor de tabela é
+  recalculado pelo novo quarto e a cotação avisa antes de salvar se o quarto está
+  ocupado.
+- **Reserva concluída pode ser editada (2026-12-20):** quarto, datas, acompanhantes
+  e valor, por todos os perfis, sempre com o motivo ("Por que está alterando uma
+  reserva já concluída?"), que vai para o histórico. A reserva continua concluída e
+  nenhum extrato é reenviado; a recepção usa "Enviar" se precisar. Cancelada
+  continua sem edição.
+
 ## Cancelamento e histórico
 
 `POST /api/reservations/:id/cancel` e a rota legada

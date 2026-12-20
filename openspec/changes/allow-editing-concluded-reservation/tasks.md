@@ -12,4 +12,4 @@
 
 ## 2. Fechamento
 
-- [ ] 2.1 `.mente` (domínio e decisão técnica), `openspec-observe` e `openspec-verify` com `verification.md` aprovado.
+- [x] 2.1 `.mente` (domínio e decisão técnica), `openspec-observe` e `openspec-verify` com `verification.md` aprovado.
