@@ -28,7 +28,7 @@ APROVADA. A edição tem o campo Quarto, e a reserva concluída pode ser editada
 
 ## Ressalvas
 - O frontend não tem testes de componente; o campo Quarto, a janela do motivo e o arrastar foram conferidos no navegador local.
-- Salvar uma pessoa na aba Hóspedes de uma concluída pede o mesmo motivo (`ReservationDrawer.tsx:582`), mas não foi clicado no navegador: a reserva de teste não tinha acompanhante.
+- Salvar uma pessoa na aba Hóspedes de uma concluída pede o mesmo motivo (`handleSaveCompanion` em `ReservationDrawer.tsx`); desistir do motivo devolve `false` e o painel continua aberto, sem erro. Não foi clicado no navegador: a reserva de teste não tinha acompanhante.
 - Na edição pelo drawer, valor de tabela é recalculado pelo novo quarto; no arrastar da Agenda, a diária é mantida quando a categoria muda. A diferença é de propósito (`design.md`, decisão 4).
 
 ## Observabilidade

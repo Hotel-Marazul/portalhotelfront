@@ -1,6 +1,6 @@
 # Verificação: confirm-stay-conclusion
 
-Data: 2026-12-20 · Commit: c468ef4
+Data: 2026-12-20 · Commit: dbb84e3 + painel Hoje
 
 ## Resultado
 APROVADA. "Concluir hospedagem" sempre passa pela confirmação, com saída antecipada e saldo na mesma janela, e "Voltar" não conclui.
@@ -13,6 +13,7 @@ APROVADA. "Concluir hospedagem" sempre passa pela confirmação, com saída ante
 | Voltar na confirmação | `ConfirmDialog` com "Voltar" fecha sem chamar `handleStatusChange` | navegador local: depois de "Voltar", `GET /api/reservations/…0004` devolveu `EmAndamento` | ⚠️ sem teste automatizado de componente |
 | Saída antecipada | `reserva-data.ts:107`, comparação pelo dia do hotel (`formatReservationCalendarDate`) | `reserva-data.test.mjs:100` (antes, no dia e depois do check-out, inclusive 22/12 23:30 no hotel = 23/12 UTC) | ✅ |
 | Saldo em aberto | `reserva-data.ts:107` (`balance`) e o texto na mesma janela | `reserva-data.test.mjs:100` | ✅ |
+| Check-out pelo painel Hoje | `frontend/src/app/dashboard/page.tsx` (`handleCheckOut` sempre abre `ConcluirDialog`, que substituiu "Concluir com saldo em aberto?") | navegador local: Check-out da Mariana (saída hoje) abriu "Concluir a hospedagem de Mariana Exemplo Souza, quarto 103?" com o saldo de R$ 59,00 e sem aviso de saída antecipada; "Voltar" fechou | ⚠️ sem teste automatizado de componente |
 | Consumo sem termo | `ReservationDrawer.tsx:544`: o termo abre antes; `onSigned`/`onWaive` voltam a `handleNextStep(true)`, que abre a confirmação | sem teste: o fluxo do termo não mudou, só o passo seguinte | ⚠️ |
 
 ## Testes executados
@@ -22,4 +23,5 @@ APROVADA. "Concluir hospedagem" sempre passa pela confirmação, com saída ante
 
 ## Ressalvas
 - O frontend não tem testes de componente; os cenários de clique foram conferidos no navegador local.
+- A mesma janela (`frontend/src/components/reserva/ConcluirDialog.tsx`) serve à reserva e ao painel Hoje; a troca de estadia dividida (`/split/handover`) continua sem confirmação, porque é outro fluxo.
 - Só frontend: backend, banco e produção não mudam. `openspec-observe` não se aplica.
