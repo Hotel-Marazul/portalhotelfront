@@ -12,7 +12,6 @@ import { formatHotelDateTime, greetingFor, useHotelNow } from "../../hooks/useHo
 import type { ReservationDto, ReservationsResponse } from "../../types/reservations";
 import type { QueueResponse } from "../../types/whatsapp";
 import { apiErrorMessage, roomOccupiedMessage } from "../../utils/api-error";
-import { formatCurrency } from "../../utils/format";
 import { addReservationCalendarDays, formatReservationCalendarDate } from "../../utils/reservation";
 import { CommandBarTrigger } from "../../components/command/CommandBar";
 import RoomsNow, { type RoomSummary } from "../../components/today/RoomsNow";
@@ -24,6 +23,8 @@ import { isMaintenance } from "../../components/quartos/rooms-data";
 import type { Room } from "../../utils/models";
 import { buttonClasses } from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import ConcluirDialog from "../../components/reserva/ConcluirDialog";
+import { conclusionPrompt, type ConclusionPrompt } from "../../components/reserva/reserva-data";
 import TermoCheckoutDialog from "../../components/extrato/TermoCheckoutDialog";
 import { checkInFormRequired } from "../../components/ficha/ficha-data";
 import { notifyStatementDelivery } from "../../components/extrato/notify-delivery";
@@ -62,7 +63,8 @@ export default function TodayPage() {
   const queue = useCachedFetch<QueueResponse>("/api/whatsapp/queue", { cacheKey: "hoje:queue" });
 
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [checkoutWithBalance, setCheckoutWithBalance] = useState<{ reservation: ReservationDto; balance: number; waiver?: string } | null>(null);
+  // Check-out: sempre confirma, com saldo e saída antecipada na mesma janela.
+  const [checkoutConfirm, setCheckoutConfirm] = useState<{ reservation: ReservationDto; prompt: ConclusionPrompt; waiver?: string } | null>(null);
   // Check-out com consumo: o termo (assinatura ou "não assinou") vem antes do saldo.
   const [termCheckout, setTermCheckout] = useState<{ reservation: ReservationDto; consumptionsTotal: number | null } | null>(null);
   const [occupiedCheckIn, setOccupiedCheckIn] = useState<{ reservation: ReservationDto; version: number; message: string; waiver?: string } | null>(null);
@@ -156,7 +158,7 @@ export default function TodayPage() {
     }
   }
 
-  // Antes do check-out, confere o saldo: concluir com saldo pede confirmação e não apaga o que falta receber.
+  // Antes do check-out: o termo, se houver consumo sem assinatura, e depois sempre a confirmação.
   async function handleCheckOut(reservation: ReservationDto, termChecked = false, waiver?: string) {
     setBusyId(reservation.id);
     try {
@@ -169,12 +171,18 @@ export default function TodayPage() {
           return;
         }
       }
-      if ((data.balanceDue ?? 0) > 0) {
-        setBusyId(null);
-        setCheckoutWithBalance({ reservation: data, balance: data.balanceDue ?? 0, waiver });
-        return;
-      }
-      await transition(data, "Concluída", data.version, false, waiver);
+      setBusyId(null);
+      setCheckoutConfirm({
+        reservation: data,
+        waiver,
+        prompt: conclusionPrompt({
+          guestName: data.client?.fullName ?? data.client?.name ?? "hóspede",
+          roomNumber: data.room?.displayNumber ?? (data.room?.number !== undefined ? String(data.room.number) : null),
+          checkOutDate: data.checkOutDate,
+          balance: data.balanceDue,
+          now: new Date(),
+        }),
+      });
     } catch (error) {
       setBusyId(null);
       toast.error(apiErrorMessage(error, "Não foi possível conferir o saldo da reserva."));
@@ -229,19 +237,14 @@ export default function TodayPage() {
         </div>
       </div>
 
-      <ConfirmDialog
-        open={!!checkoutWithBalance}
-        onOpenChange={(open) => { if (!open) setCheckoutWithBalance(null); }}
-        title="Concluir com saldo em aberto?"
-        description={checkoutWithBalance
-          ? `Ainda faltam ${formatCurrency(checkoutWithBalance.balance)} desta hospedagem. Concluir não apaga o saldo: ele continua a receber na reserva.`
-          : ""}
-        confirmLabel="Concluir hospedagem"
-        busy={!!checkoutWithBalance && busyId === checkoutWithBalance.reservation.id}
+      <ConcluirDialog
+        prompt={checkoutConfirm?.prompt ?? null}
+        busy={!!checkoutConfirm && busyId === checkoutConfirm.reservation.id}
+        onCancel={() => setCheckoutConfirm(null)}
         onConfirm={() => {
-          if (!checkoutWithBalance) return;
-          const { reservation, waiver } = checkoutWithBalance;
-          void transition(reservation, "Concluída", reservation.version, false, waiver).finally(() => setCheckoutWithBalance(null));
+          if (!checkoutConfirm) return;
+          const { reservation, waiver } = checkoutConfirm;
+          void transition(reservation, "Concluída", reservation.version, false, waiver).finally(() => setCheckoutConfirm(null));
         }}
       />
 

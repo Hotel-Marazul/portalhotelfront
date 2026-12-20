@@ -37,6 +37,7 @@ import ReservaObservacoes from "../reserva/ReservaObservacoes";
 import ReservaPagamentos, { type PaymentFormState } from "../reserva/ReservaPagamentos";
 import ReservaResumo, { type MealPlan, type RoomOption } from "../reserva/ReservaResumo";
 import MotivoConcluidaDialog from "../reserva/MotivoConcluidaDialog";
+import ConcluirDialog from "../reserva/ConcluirDialog";
 import { normalizeOperationalRoomStatus } from "../../utils/roomStatus";
 
 import ExtratoAcoes from "../extrato/ExtratoAcoes";
@@ -575,13 +576,13 @@ export default function ReservationDrawer({
   };
 
   // Salva só a identificação de um acompanhante; o backend mantém o preço se idade e regra não mudarem.
-  const handleSaveCompanion = async (index: number, guest: GuestForm) => {
+  const handleSaveCompanion = async (index: number, guest: GuestForm): Promise<void | false> => {
     const before = current.totalPrice;
     let editReason: string | undefined;
     if (isConcluded(current.status)) {
       const reason = await askEditReason(`Dados de ${guest.name.trim() || "acompanhante"} na reserva de ${clientName}.`, "Salvar acompanhante");
-      // Sem motivo, nada é salvo: o painel continua aberto com o aviso.
-      if (reason === null) throw new Error("Alteração não salva: informe o motivo.");
+      // Sem motivo, nada é salvo e o painel da pessoa continua aberto.
+      if (reason === null) return false;
       editReason = reason;
     }
     const updateData = {
@@ -925,19 +926,10 @@ export default function ReservationDrawer({
         onConfirm={() => void handleStatusChange("Cancelada")}
       />
 
-      <ConfirmDialog
-        open={concludePrompt !== null}
-        onOpenChange={(next) => { if (!next) setConcludePrompt(null); }}
-        title={concludePrompt?.title ?? ""}
-        description={concludePrompt ? (
-          <>
-            {concludePrompt.earlyCheckout && <strong className="mb-1.5 block font-semibold text-warn-fg">{concludePrompt.earlyCheckout}</strong>}
-            {concludePrompt.balance && <span className="mb-1.5 block text-fg">{concludePrompt.balance}</span>}
-            {concludePrompt.description}
-          </>
-        ) : ""}
-        confirmLabel="Concluir hospedagem"
+      <ConcluirDialog
+        prompt={concludePrompt}
         busy={statusLoading}
+        onCancel={() => setConcludePrompt(null)}
         onConfirm={() => void handleStatusChange("Concluída")}
       />
 

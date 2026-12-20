@@ -87,7 +87,8 @@ interface Props {
   holder: HolderState;
   onSaveHolder: (form: ClientFormData) => Promise<void>;
   guests: GuestForm[];
-  onSaveGuest: (index: number, guest: GuestForm) => Promise<void>;
+  /** `false`: não salvou (a recepção desistiu do motivo de alterar uma concluída); o painel continua aberto. */
+  onSaveGuest: (index: number, guest: GuestForm) => Promise<void | false>;
   /** AAAA-MM-DD: a idade dos acompanhantes conta nessa data. */
   checkInDate: string;
   pricingRules: PricingRule[];
@@ -225,7 +226,7 @@ export default function CheckInPessoas({
                   editable={editable}
                   onCancel={() => onOpenChange(null)}
                   onSave={async (next) => {
-                    await onSaveGuest(index, next);
+                    if (await onSaveGuest(index, next) === false) return;
                     // Salvo: segue para a próxima pessoa que ainda tem pendência.
                     const after = guests.map((item, i) => (i === index ? next : item));
                     const nextIndex = after.findIndex((item, i) => i !== index && companionMissing(item, checkInDate).length > 0);
