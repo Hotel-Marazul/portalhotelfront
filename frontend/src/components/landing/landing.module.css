@@ -167,6 +167,16 @@
 .childAges label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
 .childAges select { height: 44px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font: inherit; font-size: 16px; }
 .childAges label[data-invalid="true"] select { border-color: var(--error); }
+/* A lista aberta segue a paleta da landing; a regra geral do portal usa --muted como fundo, e aqui ele é texto. */
+@supports selector(::picker(select)) {
+  .childAges select:open { border-color: var(--sea); }
+  .childAges select::picker-icon { color: var(--muted); }
+  .childAges select::picker(select) { border-color: var(--line-strong); border-radius: var(--r-sm); background: var(--paper); color: var(--ink); font-size: 15px; }
+  .childAges select option { color: var(--ink); }
+  .childAges select option:hover, .childAges select option:focus-visible { background: var(--sand-deep); }
+  .childAges select option:checked { background: var(--foam); color: var(--sea-deep); }
+  .childAges select option::checkmark { color: var(--sea); }
+}
 .popoverDone { display: block; margin: 16px 0 0 auto; padding: 8px 0; border: none; border-bottom: 1px solid currentColor; background: none; font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--sea); }
 
 /* Destaques */

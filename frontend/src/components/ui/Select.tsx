@@ -17,7 +17,7 @@ export default function Select({ className, id, required, children, ...props }: 
         required={required ?? field?.required}
         aria-invalid={field?.invalid || undefined}
         aria-describedby={field?.describedBy}
-        className={cx(controlClass, "appearance-none pr-9")}
+        className={cx(controlClass, "select-ui appearance-none pr-9")}
         {...props}
       >
         {children}

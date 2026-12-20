@@ -613,7 +613,7 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
                   <select
                     value={detail.episode?.outcome ?? ""}
                     onChange={(event) => void updateOutcome(event.target.value || null)}
-                    className="h-8 pointer-coarse:h-10 cursor-pointer rounded-control border border-border bg-surface px-2.5 text-[13px] text-fg"
+                    className="h-8 pointer-coarse:h-10 cursor-pointer rounded-control border border-border bg-surface px-2.5 text-[13px] text-fg w-36"
                   >
                     <option value="">Em andamento</option>
                     <option value="booked">Virou reserva</option>
@@ -646,7 +646,7 @@ function WhatsappWorkspace({ conversationId, status, nextConversation, openConve
               quickReplyControls={<>
                 {detail.guest?.reservations.length ? <label className="flex flex-wrap items-center gap-2 text-xs text-fg-2">
                   Reserva para respostas rápidas
-                  <select value={selectedReservation} onChange={event => { setSelectedReservation(event.target.value); setQuickPreview(null); quickRequest.current += 1; setQuickBusy(false); }} className="min-h-8 max-w-full rounded-control border border-border bg-surface px-2 text-fg">
+                  <select value={selectedReservation} onChange={event => { setSelectedReservation(event.target.value); setQuickPreview(null); quickRequest.current += 1; setQuickBusy(false); }} className="min-h-8 w-88 max-w-full rounded-control border border-border bg-surface px-2 text-fg">
                     <option value="">Selecionar quando o modelo usar datas ou quarto</option>
                     {detail.guest.reservations.map(r => <option key={r.id} value={r.id}>{r.code} · {r.room || "sem quarto"} · {r.checkIn.slice(0, 10)}</option>)}
                   </select>

@@ -88,6 +88,76 @@ input, select, textarea { scroll-margin: 80px; }
 .skip-link { position: fixed; top: -80px; left: 16px; z-index: 1600; padding: 12px 16px; background: var(--accent); color: var(--on-dark); border-radius: 8px; }
 .skip-link:focus { top: 8px; }
 
+/*
+ * Lista dos selects com a cara do portal. No Chrome/Edge (a recepção usa Chrome no Windows) a lista
+ * aberta segue os tokens; Safari/iPhone e Firefox mantêm a lista nativa. O select continua nativo:
+ * teclado, leitor de tela e formulário não mudam. Nesse modo o select mede o texto escolhido, não a
+ * maior opção: select que não ocupa a largura toda precisa de largura fixa. O teste é pelo seletor: o build descarta
+ * `@supports (appearance: base-select)` por não reconhecer o valor.
+ */
+@supports selector(::picker(select)) {
+  select, ::picker(select) { appearance: base-select; }
+  select { align-items: center; column-gap: 6px; white-space: nowrap; }
+  select::picker-icon {
+    content: "";
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    color: var(--fg-3);
+    transition: rotate .15s ease;
+  }
+  select:open::picker-icon { rotate: 180deg; }
+  select:open { border-color: var(--accent-300); }
+  /* O Select do portal já desenha a seta dele. */
+  select.select-ui::picker-icon { display: none; }
+
+  ::picker(select) {
+    margin-block: 4px;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-block);
+    background: var(--surface);
+    color: var(--fg);
+    box-shadow: 0 12px 32px rgb(28 29 31 / 14%);
+    max-height: min(340px, 60vh);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    font-size: 13px;
+  }
+  select option {
+    white-space: normal;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 6px 10px;
+    border-radius: var(--radius-bar);
+    color: var(--fg);
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    cursor: pointer;
+  }
+  select option:hover { background: var(--muted); }
+  select option:focus-visible { outline: none !important; background: var(--muted); }
+  select option:checked { background: var(--accent-50); color: var(--accent-700); font-weight: 600; }
+  select option::checkmark { order: 1; margin-left: auto; color: var(--accent); }
+  select option:disabled { color: var(--fg-3); cursor: default; background: none; }
+  select optgroup {
+    padding-top: 6px;
+    color: var(--fg-3);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  select optgroup + optgroup { margin-top: 4px; border-top: 1px solid var(--rule); }
+  select optgroup option { font-size: 13px; }
+}
+
 .hotel-logo { position: relative; display: block; width: 176px; max-width: 100%; aspect-ratio: 1448 / 642; overflow: hidden; flex-shrink: 0; }
 .hotel-logo img { position: absolute; top: -41.433%; left: 0; width: 100%; height: auto; }
 

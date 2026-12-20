@@ -220,15 +220,15 @@ export default function ReservationTimeline({
         />
         {/* No celular os filtros ficam numa linha só, que rola para o lado. */}
         <div className="flex w-full items-center gap-3 overflow-x-auto [scrollbar-width:none] min-[600px]:contents">
-          <Select aria-label="Categoria" value={category} onChange={(event) => update({ category: event.target.value })} className="shrink-0">
+          <Select aria-label="Categoria" value={category} onChange={(event) => update({ category: event.target.value })} className="shrink-0 w-44">
             <option value="">Categoria: todas</option>
             {categories.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </Select>
-          <Select aria-label="Capacidade" value={capacity} onChange={(event) => update({ capacity: event.target.value })} className="shrink-0">
+          <Select aria-label="Capacidade" value={capacity} onChange={(event) => update({ capacity: event.target.value })} className="shrink-0 w-[208px]">
             <option value="">Capacidade: qualquer</option>
             {capacities.map((value) => <option key={value} value={String(value)}>Para {value} ou mais</option>)}
           </Select>
-          <Select aria-label="Dias visíveis" value={String(days)} onChange={(event) => update({ days: Number(event.target.value) === 7 ? 7 : 14 })} className="shrink-0">
+          <Select aria-label="Dias visíveis" value={String(days)} onChange={(event) => update({ days: Number(event.target.value) === 7 ? 7 : 14 })} className="shrink-0 w-[104px]">
             <option value="14">14 dias</option>
             <option value="7">7 dias</option>
           </Select>
