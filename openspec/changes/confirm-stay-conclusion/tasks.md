@@ -1,6 +1,6 @@
 ## 1. Confirmação ao concluir
 
-- [ ] 1.1 Confirmação sempre, com saída antecipada e saldo na mesma janela.
+- [x] 1.1 Confirmação sempre, com saída antecipada e saldo na mesma janela.
   - `reserva-data.ts`: função pura com título, texto, aviso de saída antecipada (dia do hotel) e saldo.
   - `ReservationDrawer.tsx`: "Concluir hospedagem" passa pelo termo (se preciso) e sempre pela confirmação; a janela "Concluir com saldo em aberto?" sai.
   - Verificar:

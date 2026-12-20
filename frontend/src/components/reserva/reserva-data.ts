@@ -1,5 +1,8 @@
 // Regras puras da reserva aberta, testadas em tests/reserva-data.test.mjs.
 
+import { formatCurrency } from "../../utils/format.ts";
+import { formatReservationCalendarDate, formatReservationDisplayDate, toReservationCalendarDate } from "../../utils/reservation.ts";
+
 export type StepState = "done" | "current" | "todo";
 export type PaymentStage = "Confirmacao" | "CheckIn" | "CheckOut";
 export type PaymentMethod = "Dinheiro" | "Pix" | "CartaoDebito" | "CartaoCredito";
@@ -84,6 +87,37 @@ export function financialSummary(detail: FinancialLike | null | undefined) {
 /** Concluir só pede confirmação quando o saldo é conhecido e maior que zero. */
 export function needsBalanceWarning(status: string, balance: number | null | undefined): boolean {
   return status === "EmAndamento" && typeof balance === "number" && balance > 0;
+}
+
+export interface ConclusionPrompt {
+  title: string;
+  description: string;
+  /** "Saída antecipada: …" quando hoje, no fuso do hotel, é antes do dia do check-out. */
+  earlyCheckout: string | null;
+  /** Texto do saldo em aberto, quando o saldo conhecido é maior que zero. */
+  balance: string | null;
+}
+
+/** Confirmação de "Concluir hospedagem": sempre aparece; avisa saída antecipada e saldo em aberto. */
+export function conclusionPrompt(input: {
+  guestName: string;
+  roomNumber: string | null;
+  checkOutDate: string;
+  balance: number | null | undefined;
+  now: Date;
+}): ConclusionPrompt {
+  const checkOutDay = toReservationCalendarDate(input.checkOutDate);
+  const checkOutLabel = formatReservationDisplayDate(input.checkOutDate, { day: "2-digit", month: "2-digit" });
+  const where = input.roomNumber ? `, quarto ${input.roomNumber}` : "";
+  const early = formatReservationCalendarDate(input.now) < checkOutDay;
+  return {
+    title: `Concluir a hospedagem de ${input.guestName}${where}?`,
+    description: `Check-out marcado para ${checkOutLabel}. Depois de concluir, a reserva não volta para Hospedada e o extrato final vai pelo WhatsApp do hóspede.`,
+    earlyCheckout: early ? `Saída antecipada: o check-out estava marcado para ${checkOutLabel}.` : null,
+    balance: typeof input.balance === "number" && input.balance > 0
+      ? `Ainda faltam ${formatCurrency(input.balance)} desta hospedagem. Concluir não apaga o saldo: ele continua a receber na reserva.`
+      : null,
+  };
 }
 
 /** Etapa sugerida para o próximo recebimento, pelo andamento da reserva. */

@@ -48,6 +48,8 @@ import {
   defaultPaymentStage,
   financialSummary,
   needsBalanceWarning,
+  conclusionPrompt,
+  type ConclusionPrompt,
   nextStep,
   parseMoneyInput,
   progressSteps,
@@ -140,7 +142,7 @@ export default function ReservationDrawer({
   // Andamento
   const [statusLoading, setStatusLoading] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [concludeBalance, setConcludeBalance] = useState<number | null>(null);
+  const [concludePrompt, setConcludePrompt] = useState<ConclusionPrompt | null>(null);
   const [occupiedWarning, setOccupiedWarning] = useState<string | null>(null);
   // Check-out com consumo: o termo vem antes do saldo; o motivo de "não assinou" vai junto na conclusão.
   const [termCheckout, setTermCheckout] = useState<{ consumptionsTotal: number | null } | null>(null);
@@ -415,11 +417,11 @@ export default function ReservationDrawer({
       termWaiverRef.current = null;
       formWaiverRef.current = null;
       setConfirmCancel(false);
-      setConcludeBalance(null);
+      setConcludePrompt(null);
       setOccupiedWarning(null);
     } catch (err) {
       setConfirmCancel(false);
-      setConcludeBalance(null);
+      setConcludePrompt(null);
       setOccupiedWarning(null);
       // Ficha de entrada sem assinatura: abre a ficha antes do check-in.
       if (newStatus === "EmAndamento" && checkInFormRequired(err)) {
@@ -459,7 +461,7 @@ export default function ReservationDrawer({
     }
   };
 
-  // Antes de concluir, confere o saldo: concluir com saldo pede confirmação e não apaga o que falta receber.
+  // Concluir: primeiro o termo (consumo sem assinatura), depois sempre a confirmação, com saldo e saída antecipada.
   const handleNextStep = async (termChecked = false) => {
     if (!step || statusSubmittingRef.current) return;
     // Check-in com dado faltando: mostra quem falta em vez de esbarrar no backend um erro por vez.
@@ -506,11 +508,13 @@ export default function ReservationDrawer({
       }
       setStatusLoading(false);
     }
-    if (balance > 0) {
-      setConcludeBalance(balance);
-      return;
-    }
-    await handleStatusChange("Concluída");
+    setConcludePrompt(conclusionPrompt({
+      guestName: clientName,
+      roomNumber,
+      checkOutDate: current.checkOutDate,
+      balance,
+      now: new Date(),
+    }));
   };
 
   // Salva só a identificação de um acompanhante; o backend mantém o preço se idade e regra não mudarem.
@@ -854,12 +858,16 @@ export default function ReservationDrawer({
       />
 
       <ConfirmDialog
-        open={concludeBalance !== null}
-        onOpenChange={(next) => { if (!next) setConcludeBalance(null); }}
-        title="Concluir com saldo em aberto?"
-        description={concludeBalance !== null
-          ? `Ainda faltam ${formatCurrency(concludeBalance)} desta hospedagem. Concluir não apaga o saldo: ele continua a receber na reserva.`
-          : ""}
+        open={concludePrompt !== null}
+        onOpenChange={(next) => { if (!next) setConcludePrompt(null); }}
+        title={concludePrompt?.title ?? ""}
+        description={concludePrompt ? (
+          <>
+            {concludePrompt.earlyCheckout && <strong className="mb-1.5 block font-semibold text-warn-fg">{concludePrompt.earlyCheckout}</strong>}
+            {concludePrompt.balance && <span className="mb-1.5 block text-fg">{concludePrompt.balance}</span>}
+            {concludePrompt.description}
+          </>
+        ) : ""}
         confirmLabel="Concluir hospedagem"
         busy={statusLoading}
         onConfirm={() => void handleStatusChange("Concluída")}

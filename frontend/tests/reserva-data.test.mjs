@@ -93,3 +93,23 @@ test('a última alteração vira texto em português, sem inventar quem fez', ()
   assert.equal(auditEntry({ action: 'created', actorType: null, occurredAt: null }).actor, null);
   assert.equal(auditEntry(undefined), null);
 });
+
+test('concluir sempre pergunta, com quarto e check-out; saída antecipada pelo dia do hotel', async () => {
+  const { conclusionPrompt } = await import('../src/components/reserva/reserva-data.ts');
+  const base = { guestName: 'Marcos', roomNumber: '104', checkOutDate: '2026-12-23T15:00:00.000Z', balance: 0 };
+  // 20/12 às 07:55 no hotel: três dias antes do check-out.
+  const early = conclusionPrompt({ ...base, now: new Date('2026-12-20T10:55:00Z') });
+  assert.equal(early.title, 'Concluir a hospedagem de Marcos, quarto 104?');
+  assert.match(early.description, /Check-out marcado para 23\/12/);
+  assert.equal(early.earlyCheckout, 'Saída antecipada: o check-out estava marcado para 23/12.');
+  assert.equal(early.balance, null);
+  // 23/12 às 01:30 em Brasília ainda é 23/12 no hotel, mesmo sendo 04:30 UTC.
+  assert.equal(conclusionPrompt({ ...base, now: new Date('2026-12-23T04:30:00Z') }).earlyCheckout, null);
+  // 22/12 às 23:30 no hotel já é 23/12 em UTC, mas ainda é antes do check-out.
+  assert.notEqual(conclusionPrompt({ ...base, now: new Date('2026-12-23T02:30:00Z') }).earlyCheckout, null);
+  assert.equal(conclusionPrompt({ ...base, now: new Date('2026-12-24T12:00:00Z') }).earlyCheckout, null);
+  const owing = conclusionPrompt({ ...base, roomNumber: null, balance: 240, now: new Date('2026-12-23T12:00:00Z') });
+  assert.equal(owing.title, 'Concluir a hospedagem de Marcos?');
+  assert.match(owing.balance, /Ainda faltam R\$\s240,00/);
+  assert.equal(conclusionPrompt({ ...base, balance: null, now: new Date('2026-12-23T12:00:00Z') }).balance, null);
+});
